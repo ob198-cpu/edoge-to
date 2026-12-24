@@ -29,7 +29,7 @@ window.buildHowto = function (E, ui) {
         ${call('atk', '攻撃力', '相手に与えるダメージ')}${call('hp', '体力', '0になると倒れる')}${call('cost', '値段', '雇うコインの枚数')}</div>` },
 
     { t: '「戦いへ」を押して戦う',
-      p: say(['オートなら、あとは自動で進みます。', 'マニュアルなら、攻撃する相手を選べます。'], ['攻撃力の分だけ、おたがいの体力が減ります。', '倒れた団員も、次の夜には戻ります。']),
+      p: say(['オートなら、あとは自動で進みます。', 'マニュアルなら、攻撃する相手を選べます。'], ['攻撃力の分だけ、両方の体力が減ります。', '倒れた団員も、次の夜には戻ります。']),
       s: `<div class="hs hboard hfight"><i class="hlb top">相手</i><i class="hlb bot">自分</i>
         <div class="hrow top">${unit('noraneko')}<div class="hfoe">${unit('kinoko')}<b class="hpop">-${m.atk}</b></div>${unit('taimatsu')}</div>
         <div class="hrow bot">${unit('hinoko')}<div class="hhit">${unit('hibana')}<b class="hpop">-${e.atk}</b></div>${unit('monban')}</div>

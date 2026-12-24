@@ -51,18 +51,18 @@ const KW = ['guard', 'ward', 'venom', 'twin', 'cleave', 'revive'];
 /* ---------- 団長 ---------- */
 const CAPTAINS = {
   gon:     { name: '大食らいのゴン', text: '体力55で始める。', art: { sp: 'bear', c: '#b98455', hat: 'chef', item: 'drum' } },
-  mina:    { name: '値切りのミナ', text: '毎ターン、最初の入れ替えが無料。', art: { sp: 'fox', c: '#f08a4b', item: 'fan', hat: 'flower' } },
+  mina:    { name: '値切りのミナ', text: '毎ターン、最初の入れ替えが2回無料。', art: { sp: 'fox', c: '#f08a4b', item: 'fan', hat: 'flower' } },
   roku:    { name: '目利きのロク', text: 'お店に並ぶ団員が1人多く、必ず1人は今のランク。今のランクの団員を雇うと、その団員に体力+1。', art: { sp: 'owl', c: '#9a8f86', item: 'mirror', hat: 'top' } },
   hagane:  { name: '鍛冶師ハガネ', text: '選んだ団員1人の攻撃力と体力に「お店のランク+1」を足す。', skill: { cost: 1, target: 'ally' }, art: { sp: 'human', c: '#e8b48c', h: '#3a2a22', item: 'hammer', hat: 'band', outfit: 1, a: '#7a4a2b' } },
-  zeni:    { name: '金庫番ゼニー', text: '第3夜から、毎晩コインを1枚多くもらえる。', art: { sp: 'raccoon', c: '#8c8c9c', item: 'coin', hat: 'top' } },
+  zeni:    { name: '金庫番ゼニー', text: '第2夜から、毎晩コインを1枚多くもらえる。', art: { sp: 'raccoon', c: '#8c8c9c', item: 'coin', hat: 'top' } },
   asa:     { name: '早起きのアサ', text: 'ランクを上げる値段が、いつもコイン2枚分安い。', art: { sp: 'bird', c: '#f6ecd6', a: '#e5484d', item: 'bell' } },
   tsumugi: { name: '糸紡ぎのツムギ', text: 'ターン終了時、いちばん左の団員の攻撃力に「お店のランク+3」を足す。', art: { sp: 'human', c: '#f3d2b3', h: '#5b3b6b', item: 'scroll', hat: 'flower', outfit: 1, a: '#c05a9a' } },
   raiden:  { name: '用心棒ライデン', text: '戦闘開始時、いちばん左の団員に「護符」を与える。', art: { sp: 'dog', c: '#d9b27a', item: 'shield', hat: 'helm', a: '#f6a93f' } },
   kagari:  { name: '篝火のカガリ', text: '戦闘開始時、敵全体に「お店のランク+1」ダメージ。', art: { sp: 'imp', c: '#e0624a', item: 'torch', hat: 'band', a: '#ffd24a' } },
-  suzu:    { name: '鈴鳴らしのスズ', text: '2夜に1回、ターン終了時にランダムなアイテムを1枚得る（2夜目から）。', art: { sp: 'rabbit', c: '#f5e9f0', item: 'bell', hat: 'witch', a: '#7a5fb8' } },
+  suzu:    { name: '鈴鳴らしのスズ', text: 'ターン終了時にランダムなアイテムを1枚得る（2夜目から）。', art: { sp: 'rabbit', c: '#f5e9f0', item: 'bell', hat: 'witch', a: '#7a5fb8' } },
   tome:    { name: '質屋のトメ', text: '団員を売ると、コインを1枚多くもらえる。毎晩の1人目だけは、3枚多い。', art: { sp: 'elder', c: '#e8c9a0', h: '#cfcfcf', item: 'coin', outfit: 1, a: '#3f6b5a' } },
   yami:    { name: '闇市のヤミ', text: '体力を1払い、コインを2枚もらう。', skill: { cost: 0, target: null }, art: { sp: 'cat', c: '#4a4458', c2: '#8f86a8', item: 'bottle', hat: 'hood', a: '#6f55ad' } },
-  hina:    { name: '雛壇のヒナ', text: '団員が「極」になるたび、コインを4枚もらい、お店の全員にずっと+2/+2（後から並ぶ団員にも付く）。', art: { sp: 'human', c: '#f6dcc6', h: '#2a2030', hat: 'crown', item: 'fan', outfit: 1, a: '#e5484d' } },
+  hina:    { name: '雛壇のヒナ', text: '団員が「極」になるたび、お店の全員にずっと+2/+2（後から並ぶ団員にも付く）。入れ替えるたび、舞台で最も多い種族の団員が必ず並ぶ。', art: { sp: 'human', c: '#f6dcc6', h: '#2a2030', hat: 'crown', item: 'fan', outfit: 1, a: '#e5484d' } },
   kiri:    { name: '霧隠れのキリ', text: '戦闘に負けたとき、受けるダメージが3分の2になる（端数は切り捨て、最低1）。', art: { sp: 'ghost', c: '#dfe7ef', hat: 'kasa', item: 'lantern' } },
   mari:    { name: '手毬のマリ', text: 'お店に並ぶ団員全員の攻撃力と体力に「お店のランク+1」を足す。', skill: { cost: 2, target: null }, art: { sp: 'squirrel', c: '#d98c5f', item: 'orb', hat: 'flower', a: '#58c79a' } },
   dai:     { name: '大工のダイ', text: '戦闘開始時、自分の全団員の体力に「お店のランク+1」を足す。', art: { sp: 'bear', c: '#8a6b52', item: 'pick', hat: 'helm', a: '#f6a93f' } }
@@ -115,7 +115,7 @@ function burn(g, p, s, mult) {
   p.board.slice().forEach(b => fire(b, 'onBurn', g, p, b, s));
   return true;
 }
-const bellNight = g => g.turn % 2 === 0;   // スズの力が働く夜
+const bellNight = g => g.turn >= 2;   // スズの力が働く夜
 function burnPlan(p, u) {   // 焔族の u を今舞台に出すと、だれが燃えて、どれだけもらえるか
   const q = Object.assign({}, p, { shop: p.shop.filter(x => x !== u), board: p.board.includes(u) ? p.board : p.board.concat([u]) }), f = fuelOf(q); if (!f) return null;
   const k = bond(q, 'homura') * m(u); return { f: f, a: Math.ceil(f.atk * k * BURN), h: Math.ceil(f.hp * k * BURN), kw: KW.filter(x => f[x] && x !== 'guard' && !u[x]) };
@@ -671,7 +671,7 @@ function mainClan(p) {   // 舞台でいちばん多い種族。同じ数なら�
 function rollShop(g, p, keep, noSpell, exclude) {
   if (!keep) { p.shop.forEach(u => toPool(g, u)); p.shop = []; if (!noSpell) p.spell = null; }
   const size = shopSize(p), top = ban(p, 'clan') && mainClan(p); if (top) exclude = (exclude || []).concat(BUYABLE.filter(id => D[id].clan === top));
-  const fc = !exclude && !ban(p, 'clan') && p.rank >= FAVOR[0] && mainClan(p), fav = fc && bondCount(p, fc) >= 2 ? (p.rank >= FAVOR[1] ? 2 : 1) : 0;
+  const fc = !exclude && !ban(p, 'clan') && (p.sorted || p.rank >= FAVOR[0]) && mainClan(p), fav = fc ? (p.rank >= FAVOR[0] && bondCount(p, fc) >= 2 ? (p.rank >= FAVOR[1] ? 2 : 1) : 0) + (p.sorted ? 1 : 0) : 0;
   const favNot = fav ? BUYABLE.filter(id => D[id].clan !== fc) : null; p.shop.forEach(u => { u.fav = false; });
   while (p.shop.length < size) {
     const own = fav && p.shop.filter(u => isC(u, fc)).length < Math.min(fav, size - 1) && drawId(g, p.rank, 0, favNot);
@@ -752,12 +752,12 @@ function makePairs(g) {
 function startTurn(g) {
   g.turn++;
   alivePlayers(g).forEach(p => {
-    p.gold = Math.min(10, 2 + g.turn) + (pw(p) === 'zeni' && g.turn >= 3 ? 1 : 0) + foeGold(g, p) + p.nextGold;
+    p.gold = Math.min(10, 2 + g.turn) + (pw(p) === 'zeni' && g.turn >= 2 ? 1 : 0) + foeGold(g, p) + p.nextGold;
     p.nextGold = 0; p.spellsCast = 0; p.kinds = {}; p.ended = false; p.skillUsed = false; p.freeBuy = 0; p.night = g.turn;
     p.bought = 0; if (p.rank < rankMax(p)) p.upCost = Math.max(0, p.upCost - 1);
     rollShop(g, p, p.frozen);
     p.frozen = false;
-    p.freeRerolls = pw(p) === 'mina' ? 1 : 0;
+    p.freeRerolls = pw(p) === 'mina' ? 2 : 0;
     p.board.slice().forEach(u => { fire(u, 'onTurnStart', g, p, u); });
   });
   makePairs(g);
@@ -784,7 +784,7 @@ function checkTriple(g, p) {
     gold.reward = true;
     p.hand.push(gold);
     p.lastTriple = hit;
-    if (pw(p) === 'hina') { p.gold += 4; p.shopUp = (p.shopUp || 0) + 2; p.shop.forEach(u => buff(u, 2, 2)); }
+    if (pw(p) === 'hina') { p.shopUp = (p.shopUp || 0) + 2; p.shop.forEach(u => buff(u, 2, 2)); }
   }
 }
 
@@ -942,7 +942,8 @@ function reroll(g, p) {
   else return 'コインが足りません';
   p.frozen = false;
   p.board.slice().forEach(b => fire(b, 'onReroll', g, p, b));   // 札が消える前に働く
-  rollShop(g, p, false);
+  p.sorted = pw(p) === 'hina';   // ヒナの入れ替えは、いちばん多い種族を必ず含む
+  rollShop(g, p, false); p.sorted = false;
   return null;
 }
 
