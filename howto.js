@@ -29,7 +29,7 @@ window.buildHowto = function (E, ui) {
         ${call('atk', '攻撃力', '相手に与えるダメージ')}${call('hp', '体力', '0になると倒れる')}${call('cost', '値段', '雇うコインの枚数')}</div>` },
 
     { t: '「戦いへ」を押して戦う',
-      p: say(['戦いは自動です。', '攻撃力の分だけ、おたがいの体力が減ります。'], ['戦いが終わると次の夜へ。', '倒れた団員も戻ります。']),
+      p: say(['オートなら、あとは自動で進みます。', 'マニュアルなら、攻撃する相手を選べます。'], ['攻撃力の分だけ、おたがいの体力が減ります。', '倒れた団員も、次の夜には戻ります。']),
       s: `<div class="hs hboard hfight"><i class="hlb top">相手</i><i class="hlb bot">自分</i>
         <div class="hrow top">${unit('noraneko')}<div class="hfoe">${unit('kinoko')}<b class="hpop">-${m.atk}</b></div>${unit('taimatsu')}</div>
         <div class="hrow bot">${unit('hinoko')}<div class="hhit">${unit('hibana')}<b class="hpop">-${e.atk}</b></div>${unit('monban')}</div>
@@ -50,8 +50,8 @@ window.buildHowto = function (E, ui) {
         <section><h4>お店のランクを上げる</h4><div><span class="hstar">1</span>${arrow()}<span class="hstar big">2</span></div><p>強い団員がお店に並ぶ</p></section></div>` },
 
     { t: '種族ごとに育て方が違う',
-      p: '同じ種族が4人そろうと、その種族の力が2倍。6人なら4倍です。<br><button class="lnk" data-act="rules">詳しいルールを読む</button><button class="lnk gon" data-act="guideOn">画面の案内をもう一度出す</button>',
-      s: `<div class="hs hkin">${[['kiko', '機巧どうしを重ねて合体'], ['mori', '毎晩、少しずつ育つ'], ['ushio', '「護符」が割れると育つ'], ['homura', 'お店の団員を燃やして育つ'], ['kage', '倒れるほど育つ'], ['hoshi', 'アイテムで育つ']].map(x => `<p><b style="--c:${x[0] === 'kage' ? '#b99cff' : E.CLANS[x[0]].col}">${E.CLANS[x[0]].name}</b><span>${x[1]}</span></p>`).join('')}</div>` }
+      p: '同じ種族が4人、6人とそろうほど、その種族の力が強くなります。<br><button class="lnk" data-act="rules">詳しいルールを読む</button><button class="lnk gon" data-act="guideOn">画面の案内をもう一度出す</button>',
+      s: `<div class="hs hkin">${[['kiko', 'アイテムと合体で巨大に'], ['mori', '毎晩育ち、2回攻撃する'], ['ushio', '「護符」が割れると育つ'], ['homura', '敵全員をまとめて攻撃'], ['kage', '倒れるほど育つ'], ['hoshi', 'アイテムを強化して使う']].map(x => `<p><b style="--c:${x[0] === 'kage' ? '#b99cff' : E.CLANS[x[0]].col}">${E.CLANS[x[0]].name}</b><span>${x[1]}</span></p>`).join('')}</div>` }
   ];
 };
 })();
