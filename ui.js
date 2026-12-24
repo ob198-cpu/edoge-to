@@ -1104,7 +1104,7 @@ const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ g: g, view: view, seed: seed }));
 /* 絵と書体: 画面ごとに要る絵がそろってから見せる。残りは、遊んでいるあいだに裏で読む */
 const Pics = (() => {
-  const st = {}, tries = {}, keep = window.__hoshiImgs = [], queue = []; let run = 0, job = null, box = null;
+  const st = {}, tries = {}, keep = window.__hoshiImgs = [], queue = []; let run = 0, job = null, box = document.getElementById('wait');
   const ui = 'plank plank_red go panel portrait coin coins tier atk hp frame1 frame2 frame3 frame4 frame_spell guard ward'.split(' ').map(x => 'ui_' + x);
   const units = a => Object.keys(D).filter(k => a.includes(D[k].tier)).map(x => 'u_' + x);
   const L = { boot: ['title', 'logo', 'ui_go', 'ui_plank', 'ui_plank_red'], level: ui.concat('hall', Object.keys(E.BANS).map(x => 'b_' + x)), caps: Object.keys(E.CAPTAINS).map(x => 'c_' + x) };
@@ -1137,7 +1137,9 @@ const Pics = (() => {
     if (bad) box.querySelector('button').onclick = () => { want(list); show(); };
   }
   function need(k, f) { if (have(k)) { f(); return; } job = { k: k, f: f }; want(L[k]); show(); }
-  const fonts = document.fonts ? Promise.race([Promise.all(['"Reggae One"', '"Kaisei Decol"', '"Zen Kaku Gothic New"', '"Lilita One"'].map((f, i) => document.fonts.load('700 20px ' + f, i < 3 ? 'あ団1' : '1').catch(() => 0))), new Promise(r => setTimeout(r, 6000))]) : Promise.resolve();
+  // 書体は画面を止めずに読む（media=print で受け取り、そろったら使う）
+  const sheets = Promise.all([...document.querySelectorAll('link.gf')].map(l => new Promise(r => { const ok = () => { l.media = 'all'; r(); }; if (l.sheet) ok(); else { l.onload = ok; l.onerror = r; } })));
+  const fonts = document.fonts ? Promise.race([sheets.then(() => Promise.all(['"Reggae One"', '"Kaisei Decol"', '"Zen Kaku Gothic New"', '"Lilita One"'].map((f, i) => document.fonts.load('700 20px ' + f, i < 3 ? 'あ団1' : '1').catch(() => 0)))), new Promise(r => setTimeout(r, 6000))]) : Promise.resolve();
   const boot = f => { fonts.then(() => { fontOk = true; show(); }); need('boot', () => { f(); L.all.forEach(n => { if (!st[n]) { st[n] = 'q'; queue.push(n); } }); pump(); }); };
   return { need: need, have: have, boot: boot };
 })();
