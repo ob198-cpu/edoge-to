@@ -8,7 +8,7 @@ const tipEl = document.getElementById('tip'), fxLayer = document.getElementById(
 const KW_MARK = {}; E.KW.forEach(k => { KW_MARK[k] = E.KEYWORDS[k].name; });   // 札の右側に出す名札
 const kwHTML = x => (x.parts && x.parts.length ? `<i class="k-join">合体${x.parts.length + 1}</i>` : '') + E.KW.filter(k => x[k]).map(k => `<i class="k-${k}">${KW_MARK[k]}</i>`).join('') + (x.ring ? `<i class="k-ring">年輪${x.ring}</i>` : '');
 /* 「+1/+2」は初めての人に読めないので、画面では言葉にする */
-const say = t => String(t).replace(/\+(\d+)\/\+(\d+)/g, '攻撃+$1・体力+$2').replace(/(\d+)\/(\d+)「護符」の/g, '攻撃$1・体力$2で「護符」を持つ').replace(/(\d+)\/(\d+)の/g, '攻撃$1・体力$2の');
+const say = t => String(t).replace(/\+(\d+)\/\+(\d+)/g, '攻撃+$1・体力+$2').replace(/(\d+)\/(\d+)「([^」]+)」の/g, '攻撃$1・体力$2で「$3」を持つ').replace(/(\d+)\/(\d+)の/g, '攻撃$1・体力$2の');
 const WORDS = [['名乗り', '控えから舞台に出したとき、1度だけ働く。'], ['形見', '戦いで倒れたときに働く。'], ['ターン開始時', 'お店が開いたときに働く。'], ['ターン終了時', '「戦いへ」を押したあと、戦いの前に働く。'], ['戦闘開始時', '最初の攻撃の前に働く。'], ['「極」', '同じ団員3人がそろった、2倍強い姿。']].concat(Object.values(E.TERMS).map(t => [t.name, t.desc]));
 /* 説明文に出てくる言葉の意味を、その場に並べる */
 function gloss(t, kws) {
