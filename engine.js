@@ -21,7 +21,7 @@ const CLANS = {
 };
 
 const TRAITS = {
-  kiko:   'アイテムで団員の攻撃力や体力が上がると、お店の機巧も同じだけずっと上がる（後から並ぶ機巧にも付く）。機巧どうしは、重ねると合体する。「腐食」の攻撃のほかは、受けるダメージが半分になる。',
+  kiko:   '機巧にアイテムを使って攻撃力や体力を上げると、お店の機巧も同じだけずっと上がる（後から並ぶ機巧にも付く）。機巧どうしは、重ねると合体する。「腐食」の攻撃のほかは、受けるダメージが半分になる。',
   mori:   'ターン終了時、+1/+1。「連撃」が得意。',
   ushio:  '「護符」が割れるたび、ずっと+3/+3。',
   homura: '舞台に出すと、自動でお店の団員を1人くべる。敵全員にまとめてダメージを与える「全体攻撃」が得意。',
@@ -265,8 +265,8 @@ U('inseki', '隕石拾い', 'hoshi', 3, 4, 5, {}, g => `名乗り: アイテム�
   onPlay(g, p, s) { times(m(s), () => giveSpell(g, p, 'hoshisuna')); } }, { sp: 'starkid', c: '#f4c95e', item: 'pick', hat: 'helm' });
 U('mekiki', '市場の目利き', 'none', 3, 3, 3, {}, g => `名乗り: お店でいちばんランクの高い団員を${g}人、ただで控えに加える。`, {
   onPlay(g, p, s) { times(m(s), () => { if (!p.shop.length || p.hand.length >= handMax(p)) return; let i = 0; p.shop.forEach((u, k) => { if (D[u.id].tier > D[p.shop[i].id].tier) i = k; }); p.hand.push(p.shop.splice(i, 1)[0]); }); checkTriple(g, p); } }, { sp: 'human', c: '#efd0b0', h: '#2f2a3a', hat: 'top', item: 'mirror', outfit: 1, a: '#6b4a8a' });
-U('shihan', '旅の師範', 'none', 3, 4, 5, {}, g => `名乗り: 両隣の味方の攻撃力を${g + 1}倍にする（増えるのは${10 * g}まで）。`, {
-  onPlay(g, p, s) { adjOf(p, s).forEach(u => buff(u, Math.min(u.atk * m(s), 10 * m(s)), 0)); } }, { sp: 'elder', c: '#e6c6a0', h: '#eeeeee', item: 'staff', hat: 'kasa', outfit: 1, a: '#7a5632' });
+U('shihan', '旅の師範', 'none', 3, 4, 5, {}, g => `名乗り: 両隣の味方の攻撃力を${g + 1}倍にする（増えるのは40まで）。`, {
+  onPlay(g, p, s) { adjOf(p, s).forEach(u => buff(u, Math.min(u.atk * m(s), 40), 0)); } }, { sp: 'elder', c: '#e6c6a0', h: '#eeeeee', item: 'staff', hat: 'kasa', outfit: 1, a: '#7a5632' });
 U('rikishi', '大食い力士', 'all', 3, 2, 4, { guard: 1 }, g => `これにアイテムを使うたび、さらに+${2 * g}/+${2 * g}。`, {
   onFed(g, p, s) { buff(s, 2 * m(s), 2 * m(s)); } }, { sp: 'bear', c: '#f0cba8', c2: '#f7e3cf', hat: 'band', a: '#3a4a8a', e: 'angry' });
 
@@ -831,9 +831,9 @@ function aimSpell(p, sid, targetUid) {   // 使う相手を調べる。{ t } か
 }
 function runSpell(g, p, sid, t) {
   const n = p.spellsCast ? 1 : repeat(p.board, 'futago');
-  const w = t || p.board[0], a0 = w ? w.atk : 0, h0 = w ? w.hp : 0;
+  const w = t ? (isC(t, 'kiko') ? t : null) : p.board.find(u => isC(u, 'kiko')), a0 = w ? w.atk : 0, h0 = w ? w.hp : 0;
   times(n, () => SPELLS[sid].fx(g, p, t));
-  if (w && p.board.some(u => isC(u, 'kiko')) && (w.atk > a0 || w.hp > h0)) { const k = bondK(p); addMk(p, Math.ceil((w.atk - a0) * k), Math.ceil((w.hp - h0) * k)); }   // 機巧の力
+  if (w && (w.atk > a0 || w.hp > h0)) { const k = bondK(p); addMk(p, Math.ceil((w.atk - a0) * k), Math.ceil((w.hp - h0) * k)); }   // 機巧の力
   if (t && sid !== 'utsushie') p.board.slice().forEach(b => { if (b.id === 'suisei' && b !== t) times(n * m(b), () => SPELLS[sid].fx(g, p, b)); });
   p.spellsCast++; p.spellsAll = (p.spellsAll || 0) + 1; (p.kinds = p.kinds || {})[sid] = 1;
   if (t) fire(t, 'onFed', g, p, t);
@@ -987,7 +987,7 @@ const BLAST = { hinoko: 1, taimatsu: 1, yogan: 1, funka: 2, hidori: 1.5, entei: 
 const GIVER = { drone: 1, tsukimi: 1, nagare: 1, inseki: 1, gakusha: 1, kenja: 1 };
 const V_DEATH = { ooname: c => Math.min(3, c.ward) * 5, hinoko: () => 3, hidori: () => 14, komori: c => c.n * .9, hakamori: c => c.n ? 7 : 0, kagefumi: c => 4 + c.used * 0, bakuretsu: () => 9, yoruou: () => 9, zenmai: () => 2, haihin: () => 4, kumitate: () => 8, seikou: () => 15, kagenui: () => 6, kageboshi: () => 5 };
 const V_END = { gakushi: c => c.kinds > 1 ? 4 : 0, kafun: c => Math.min(2, c.n) * 2, monban: c => c.guard + 1, mebuki: (c, u) => 2 + ring(u), kinoko: (c, u) => 2 + ring(u), kumanushi: (c, u) => 2 * (2 + ring(u)), wakagi: (c, u) => c.n * 2 * (1 + ring(u)), sennen: (c, u) => c.n * 2 * (2 + ring(u)), kataribe: c => c.n * 2 + c.rings * 2, eikyu: c => c.mk, miko: c => c.ward * 4.5, hifuki: c => c.fuel * .9, hanabi: c => Math.min(2, c.n) * c.fuel * .75, seiza: c => c.n * 2.2 * c.f };
-const V_PLAY = { donguri: c => Math.min(2, c.n) * 2, sumiuri: () => 2, tsukimi: c => 3 * c.f, noraneko: () => 2, nagare: (c, h) => 2.6 * c.f * h, kujiya: () => 3, ibara: c => c.n ? 8 : 0, tanemaki: c => c.end, inseki: c => 7 * c.f, mekiki: () => 7, shihan: c => Math.min(2, c.n) * 5, oyakata: c => c.n * 1.8, hokuto: c => c.used * 2, haguruma: c => (c.kiko ? 8 : 4) * c.f, nakagai: c => c.n ? 5 + c.pay : 0, banto: c => c.ward * 8, dairyu: c => c.fuel * 4 };
+const V_PLAY = { donguri: c => Math.min(2, c.n) * 2, sumiuri: () => 2, tsukimi: c => 3 * c.f, noraneko: () => 2, nagare: (c, h) => 2.6 * c.f * h, kujiya: () => 3, ibara: c => c.n ? 8 : 0, tanemaki: c => c.end, inseki: c => 7 * c.f, mekiki: () => 7, shihan: c => Math.min(2, c.n) * Math.min(20, Math.max(2, c.mean * .5)), oyakata: c => c.n * 1.8, hokuto: c => c.used * 2, haguruma: c => (c.kiko ? 8 : 4) * c.f, nakagai: c => c.n ? 5 + c.pay : 0, banto: c => c.ward * 8, dairyu: c => c.fuel * 4 };
 const V_ELSE = {
   hoshiuri: c => -2 + 2 * c.f, futago: (c, h) => 4 * c.f * h,
   koke: () => 3, kinoko: (c, h) => 1.6 * h, nakagai: (c, h) => 2.8 * h, amimoto: () => -2, taimatsu: c => 4 + c.burnt * .8, tozoku: () => 5, 
@@ -1062,6 +1062,7 @@ function botStar(g, p, all) {   // 星霊の力: 元が取れそうなら使う
   for (let i = 0; i < 8; i++) { const q = starPlan(g, p); if (!q || p.gold < 1) return; const c = context(p, null), t = p.night || 1, h = t <= 6 ? 3 : t <= 10 ? 2.4 : 1.7;
     if (q.pct / 100 * c.avg * (c.items + 1.2) * h * 1.3 < (all ? 1 : 4)) return; starUp(g, p); }
 }
+const KIKO_ITEMS = ['onigiri', 'toishi', 'kinotate', 'kubiwa', 'hoshisuna', 'ryuhige'];   // 団員1人の攻撃力や体力を上げるアイテム
 function botCastAll(g, p) {
   for (let n = 0; n < 12; n++) {
     const hi = p.hand.findIndex(c => c.sp);
@@ -1081,6 +1082,7 @@ function botCastAll(g, p) {
       else if ((sid === 'onigiri' || sid === 'hoshisuna') && b.some(u => u.id === 'rikishi')) t = b.find(u => u.id === 'rikishi');
       else if (sid === 'toishi') t = best(u => u.hp + (u.ward ? 5 : 0) + (u.twin ? 6 : 0) + (u.cleave ? 5 : 0));
       else t = best(u => unitValue(u, p));
+      if (t && !isC(t, 'kiko') && KIKO_ITEMS.includes(sid) && (p.fav === 'kiko' || b.filter(u => isC(u, 'kiko')).length > 1)) t = best(u => unitValue(u, p) - ((sid === 'kubiwa' || sid === 'kinotate') && u.guard ? 6 : 0), u => isC(u, 'kiko')) || t;
       if (!t) t = best(u => unitValue(u, p), s.ok);
       if (!t) { p.hand.splice(hi, 1); continue; }
     }
@@ -1095,7 +1097,8 @@ function botPos(p, u) {
   const top = f => { let i = 0; b.forEach((x, k) => { if (f(x) > f(b[i])) i = k; }); return i; };
   if (u.id === 'ibara') return top(x => x.hp + (x.guard ? 0 : 3));                     // 右隣に効く
   if (u.id === 'nakagai') return top(x => x.ward ? -1 : x.atk) + 1;                   // 左隣に効く
-  if (u.id === 'shihan' || u.id === 'donguri' || u.id === 'hanabi' || u.id === 'taisho') { let best = n, v = -1; for (let i = 0; i <= n; i++) { const w = (b[i - 1] ? Math.min(10, b[i - 1].atk) : 0) + (b[i] ? Math.min(10, b[i].atk) : 0); if (w > v) { v = w; best = i; } } return best; }
+  if (u.id === 'shihan') { let best = n, v = -1; for (let i = 0; i <= n; i++) { const w = (b[i - 1] ? Math.min(40, b[i - 1].atk) : 0) + (b[i] ? Math.min(40, b[i].atk) : 0); if (w > v) { v = w; best = i; } } return best; }
+  if (u.id === 'donguri' || u.id === 'hanabi' || u.id === 'taisho') { let best = n, v = -1; for (let i = 0; i <= n; i++) { const w = (b[i - 1] ? Math.min(10, b[i - 1].atk) : 0) + (b[i] ? Math.min(10, b[i].atk) : 0); if (w > v) { v = w; best = i; } } return best; }
   return n;
 }
 const canJoinAny = (p, u) => isC(u, 'kiko') && p.board.some(t => canJoin(u, t));
@@ -1349,7 +1352,7 @@ root.Engine = {
   MAX_BOARD, MAX_HAND, MAX_RANK, START_HP, COST_BUY, COST_REROLL, GAIN_SELL, SHOP_SIZE, UP_COST, POOL_COPIES,
   CLANS, TRAITS, KEYWORDS, TERMS, CAPTAINS, SPELLS, DEFS: D, KW,
   newGame, captainChoices, startTurn, prepFight, preview, forecast, endShopPhase, finishGame, simulate, combat, botTurn,
-  buy, buySpell, buyCast, cast, play, merge, mergeBoard, canJoin, endTurn, fuelOf, burnPlan, bellNight, starPlan, starUp, upItem, itemText, sell, sellValue, reroll, toggleFreeze, levelUp, move, pickDiscover, useSkill,
+  buy, buySpell, buyCast, cast, play, merge, mergeBoard, canJoin, endTurn, fuelOf, burnPlan, bellNight, starPlan, starUp, KIKO_ITEMS, upItem, itemText, sell, sellValue, reroll, toggleFreeze, levelUp, move, pickDiscover, useSkill,
   mainClan, isC, RACES, BANS, BOND, FAVOR, bondCount, bondOf: (n, c) => (c === 'kiko' ? { 2: 1.2, 4: 1.5 }[bondOf(n)] || 1 : bondOf(n)), LEVELS, drawBans, ban, handMax, boardMax, rankMax, canPlay, alivePlayers, shopSize, makeUnit, rand, isUnit, dmgCap
 };
 })(typeof window !== 'undefined' ? window : globalThis);

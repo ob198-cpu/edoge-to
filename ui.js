@@ -151,14 +151,15 @@ const TIPS = {
   up: `<h3>ランクを上げる</h3><p>強い団員が並ぶようになり、並ぶ人数も増えます。値段は、夜が来るたびに1枚ずつ安くなります。</p>`,
   reroll: `<h3>入れ替え</h3><p>並んでいる札を、すべて新しくします。何度でもできます。</p>`,
   freeze: `<h3>取り置き</h3><p>今の並びを、次の夜まで残します。コインが足りない夜に便利です。</p>`,
-  go: `<h3>戦いへ</h3><p>お店を閉じて、戦いを始めます。</p><p>オート（攻撃する相手は自動）か、マニュアル（自分で選ぶ）を選べます。</p>`,
+  go: `<h3>戦いへ</h3><p>お店を閉じて、戦いを始めます。</p>`,
+  way: `<h3>オートとマニュアル</h3><p>オート: 攻撃する相手は、自動で決まります。</p><p>マニュアル: 自分の団員が攻撃するたびに、相手を自分で選びます。</p><p>押すと切り替わります。選んだほうは、次の夜からも続きます。</p>`,
   get star() { return starTip(); }
 };
 function spellTip(id, zone) {
   const s = S[id], keep = s.target && id !== 'utsushie';
   const how = s.target ? [zone === 'shop' ? `コイン${s.cost}枚で買って、使いたい団員の上へ引っぱります。` : '使いたい団員の上へ引っぱって重ねます。', keep ? '効き目は、その団員にずっと残ります。' : '']
     : [zone === 'shop' ? `コイン${s.cost}枚で買って、舞台へ引っぱると働きます。` : '舞台へ引っぱると働きます。', id === 'shippo' ? '選んだアイテムは控えに入り、好きなときに使えます。' : ''];
-  return `<h3>${esc(s.name)}</h3><div class="sub">アイテム・ランク${s.rank}・コイン${s.cost}枚</div><p>${esc(say(E.itemText(id, me)))}</p>${me && me.itemUp && E.itemText(id, me) !== s.text ? `<p class="trait"><b style="color:${E.CLANS.hoshi.col}">アイテム強化 +${me.itemUp}%</b>もとの効き目は、${esc(say(s.text))}</p>` : ''}${gloss(s.text)}<div class="useit"><b>使い方</b>${how.join('')}</div>`;
+  return `<h3>${esc(s.name)}</h3><div class="sub">アイテム・ランク${s.rank}・コイン${s.cost}枚</div><p>${esc(say(E.itemText(id, me)))}</p>${me && me.itemUp && E.itemText(id, me) !== s.text ? `<p class="trait"><b style="color:${E.CLANS.hoshi.col}">アイテム強化 +${me.itemUp}%</b>もとの効き目は、${esc(say(s.text))}</p>` : ''}${me && view === 'shop' && (E.KIKO_ITEMS.includes(id) || id === 'ozara' || id === 'senryo') && me.board.some(u => E.isC(u, 'kiko')) ? `<p class="trait"><b style="color:${E.CLANS.kiko.col}">機巧の力</b>${s.target ? '機巧に使うと、お店の機巧もずっと同じだけ強くなります。' : '機巧がいるので、お店の機巧もずっと1人分だけ強くなります。'}</p>` : ''}${gloss(s.text)}<div class="useit"><b>使い方</b>${how.join('')}</div>`;
 }
 function tipHTML(key) {
   const k = key.slice(0, 1), v = key.slice(2);
@@ -235,7 +236,7 @@ const bondRule = () => `同じ種族が舞台に${E.BOND[0]}人そろうと、�
 const AFF = { homura: ['潮族・影', '大きい団員・機巧'], ushio: ['「腐食」を使って機巧', '焔族'], kage: ['「腐食」を使って機巧', '焔族'], kiko: ['焔族', '「腐食」を持つ相手'] };   // 得意・苦手
 const CHIP_TIP = {
   bond: () => { const b = topBond(); if (!b) return ''; const nm = E.CLANS[b.c].name, nx = E.BOND.find(x => x > b.n); return `<h3>${nm}の結束 ${b.n}人</h3><p>${b.k > 1 ? `${nm}の力が、今は${b.k}倍です。` : ''}${nx ? `あと${nx - b.n}人で${E.bondOf(nx, b.c)}倍になります。` : 'これが最大です。'}</p><p class="trait"><b style="color:${E.CLANS[b.c].col}">${nm}の力</b>${esc(say(E.TRAITS[b.c]))}</p>${AFF[b.c] ? `<p>得意な相手は${AFF[b.c][0]}、苦手な相手は${AFF[b.c][1]}です。</p>` : ''}${banned('clan') ? '' : `<p>お店のランク${E.FAVOR[0]}から、舞台でいちばん多い種族が必ず1人並びます。ランク${E.FAVOR[1]}からは2人です。</p>`}`; },
-  mk: () => `<h3>お店の機巧 +${me.mkA || 0}/+${me.mkH || 0}</h3><p>お店に並ぶ機巧と、これから手に入る機巧に、攻撃+${me.mkA || 0}・体力+${me.mkH || 0}が付いています。舞台に機巧がいるとき、アイテムで団員を強くすると増えます。</p>`,
+  mk: () => `<h3>お店の機巧 +${me.mkA || 0}/+${me.mkH || 0}</h3><p>お店に並ぶ機巧と、これから手に入る機巧に、攻撃+${me.mkA || 0}・体力+${me.mkH || 0}が付いています。舞台の機巧にアイテムを使って強くすると増えます。</p>`,
   up: () => `<h3>お店の団員 +${me.shopUp}</h3><p>お店に並ぶ団員と、これから並ぶ団員に、攻撃+${me.shopUp}・体力+${me.shopUp}が付いています。</p>`,
   burnt: () => `<h3>くべた数 ${me.burnt}</h3><p>このゲームで焔族がお店の団員をくべた回数です。「${D.funka.name}」のダメージの回数になります。</p>`,
   item: () => `<h3>アイテム強化 +${me.itemUp}%</h3><p>アイテムで上がる攻撃力と体力が、${me.itemUp}%増えています（端数は切り上げ）。</p><p>星霊が舞台にいる夜は、「アイテム強化」のボタンでさらに増やせます。</p>`
@@ -269,6 +270,8 @@ function banCard(k, i, flip) {
   return `<div class="bcard${flip ? ' flip' : ''}" style="--i:${i || 0}"><div class="bc-in"><div class="bc-front"><span class="bc-art" ${img('b', k)}><b class="bc-st">禁止</b></span><div class="bc-tx"><h3>${esc(b.name)}</h3><p>${esc(b.text)}${banNote(k)}</p></div></div>${flip ? `<div class="bc-back"><i>禁</i></div>` : ''}</div></div>`;
 }
 function banTip() { return `<h3>禁止カード（${E.LEVELS[g.level].name}）</h3>` + banIds().map(k => `<p><b>${esc(E.BANS[k].name)} 禁止</b><br>${esc(E.BANS[k].text)}${banNote(k)}</p>`).join(''); }
+const isMan = () => store.get('edogate-way') === 'manual' || (isMan.v && !store.get('edogate-way'));   // オートかマニュアルか。前に選んだほうを覚えておく
+const wayHTML = () => `<button class="waysw${isMan() ? ' man' : ''}" data-act="way" data-tip="b:way" role="switch" aria-checked="${isMan()}" aria-label="マニュアルで戦う"><i></i><span>オート</span><span>マニュアル</span></button>`;
 function banChips() { const L = me.ban ? banIds() : []; return L.length ? `<button class="banchip" data-act="bans" data-tip="x:1" aria-label="禁止カードを見る"><span class="bl">禁止</span>${L.map(k => `<i ${img('b', k)}></i>`).join('')}</button>` : ''; }
 function levelHTML() {
   return `<div class="select lvsel"><h2>難易度をえらぶ</h2><div class="lvls">${Object.keys(E.LEVELS).map((k, i) => { const l = E.LEVELS[k], t = LV_TEXT[k]; return `<button class="lvcard lv-${k}" style="--i:${i}" data-act="level" data-k="${k}"><span class="fan f${l.cards}">${l.cards ? cardBack.repeat(l.cards) : `<span class="ease" ${img('s', 'onigiri')}></span>`}</span><span class="lvtx"><span class="nm">${l.name}</span><b>${t[0]}</b><span class="tx">${t[1]}</span>${t[2] ? `<span class="rec">${t[2]}</span>` : ''}</span></button>`; }).join('')}</div>
@@ -326,7 +329,7 @@ function deckHTML(interactive) {
   const skill = banned('captain') ? `<span class="passive off" data-tip="c:${me.cap}">力は禁止</span>` : c.skill ? `<button class="btn small${mode === 'skill' ? ' on' : ''}" data-act="skill" data-tip="c:${me.cap}" ${!interactive || me.skillUsed || me.gold < c.skill.cost ? 'disabled' : ''}>${me.skillUsed ? '使用済み' : `力を使う <b>${c.skill.cost}</b>`}</button>` : `<span class="passive" data-tip="c:${me.cap}">${me.cap === 'suzu' ? (E.bellNight(g) ? '今夜もらえる' : '次は明日の夜') : me.cap === 'mina' ? (me.freeRerolls > 0 ? `無料あと${me.freeRerolls}回` : '無料は明日の夜') : 'いつも働く力'}</span>`;
   const hand = n ? me.hand.map((u, i) => tokHTML(u, { zone: interactive ? 'hand' : null, tri: interactive ? triKey(u) : '', i: i, a: i - (n - 1) / 2, sel: sel === u.uid, enter: interactive && !seen[u.uid] })).join('') : '';
   return `<footer class="deck"><div class="capbox">${por(me.cap, 'capMe', true)}<span class="hpb hp">${Math.max(0, view === 'combat' && !combatDone && rosterData ? rosterData[0].hp : me.hp)}</span><span class="hptag">体力</span><span class="hplab" data-tip="b:hp"><b>体力</b>0で脱落</span><span class="capnm">あなた</span>${skill}</div>
-    <div class="row hand${n >= 7 ? ' many' : ''}" id="handRow" style="--n:${Math.max(5, n)};--m:${Math.max(1, n)}">${hand || (interactive && isPort() ? '<span class="hempty">控え</span>' : '')}</div>${interactive && isPort() ? `<span class="hcount${n >= hm ? ' full' : ''}" role="status">控え <b>${n}</b>/${hm}</span>` : interactive && n >= Math.min(7, hm) ? `<span class="hcount${n >= hm ? ' full' : ''}${hm < 7 ? ' few' : ''}" role="status">控え <b>${n}</b>/${hm}　${n >= hm ? 'いっぱいです' : `あと${hm - n}枚`}</span>` : ''}
+    <div class="row hand${n >= 7 ? ' many' : ''}" id="handRow" style="--n:${Math.max(5, n)};--m:${Math.max(1, n)}">${hand || (interactive && isPort() ? '<span class="hempty">控え</span>' : '')}</div>${interactive && !isPort() && n >= Math.min(7, hm) ? `<span class="hcount${n >= hm ? ' full' : ''}${hm < 7 ? ' few' : ''}" role="status">控え <b>${n}</b>/${hm}　${n >= hm ? 'いっぱいです' : `あと${hm - n}枚`}</span>` : ''}
     ${isPort() ? '' : purseHTML(interactive)}</footer>`;
 }
 
@@ -411,7 +414,7 @@ function guideStep() {
   const s = selItem(), held = !!(s && s.zone === 'hand');   // 控えの札を選んだら、案内で隠さない
   const lost = report && report.human && report.human.winner === 1 ? report.human.dmg : 0;
   if (g.turn === 1) {
-    if (me.board.length) return { k: 'go', at: 'gong', t: '準備ができました', p: '「戦いへ」を押すと、オートかマニュアルを選んで、戦いが始まります。はじめはオートがおすすめです。' };
+    if (me.board.length) return { k: 'go', at: 'gong', t: '準備ができました', p: '「戦いへ」を押すと、戦いが始まります。攻撃する相手を自分で選びたいときは、「マニュアル」に切り替えます。' };
     if (me.hand.some(u => !u.sp)) return held ? null : { k: 'place', at: 'hand', t: '舞台に出しましょう', p: me.hand.some(u => isHom(u) && E.burnPlan(me, u)) ? '控えの団員を、青い舞台へ引っぱってください。焔族なので、「次に燃える」の団員が燃えて、その強さがもらえます。' : '雇った団員は下の控えにいます。青い舞台へ引っぱってください。' };
     if (me.gold >= E.COST_BUY) return { k: 'buy', at: 'purse', t: `コイン${E.COST_BUY}枚で1人雇えます`, p: '上に並んだ札を1枚、青い舞台へ引っぱってください。' };
     return null;
@@ -458,7 +461,7 @@ function shopHTML() {
       <div class="row" id="shopRow" style="--n:${Math.max(port ? 4 : 6, items)}">${shop || `<span class="empty">売り切れです。</span>`}</div><i class="zlb">お店</i>${port ? '' : chipsHTML()}<div class="sellzone" id="sellzone">ここに置いて売る</div></section>
     <section class="stage" id="stage"><i class="zlb">舞台</i><div class="row${me.board.length > 3 ? ' lanes' : ''}" id="boardRow" style="--n:7">${board}</div></section>
     ${port ? headHTML() + barHTML() + noteHTML() : `<div class="mid">${toast ? `<span class="toast" role="status">${esc(toast)}</span>` : ''}${actionBar()}</div>`}
-    <div class="gobox"><button class="gong${me.gold < 1 ? ' ready' : ''}" data-act="go" data-tip="b:go">戦いへ</button></div>${starBtn()}
+    <div class="gobox"><button class="gong${me.gold < 1 ? ' ready' : ''}" data-act="go" data-tip="b:go">戦いへ</button>${wayHTML()}</div>${starBtn()}
     ${port ? '' : `<div class="util"><button class="btn small" data-act="home">ホーム</button><button class="btn small" data-act="rules">ルール</button><button class="btn small" data-act="book">図鑑</button><button class="btn small" data-act="mute" aria-pressed="${!Sfx.muted}">${Sfx.muted ? '音なし' : '音あり'}</button></div>${banChips()}${guideHTML()}`}
     ${deckHTML(true)}</div>${discoverHTML()}${modalHTML()}`;
   me.shop.concat(me.board, me.hand).forEach(u => { seen[u.uid] = 1; });
@@ -499,11 +502,6 @@ function modalHTML() {
   }
   if (modal.bans && g) return `<div class="veil" data-act="close"><div class="dialog wide bansdlg" role="dialog" aria-label="禁止カード"><div class="dhead"><h2>禁止カード（${E.LEVELS[g.level].name}）</h2><button class="btn" data-act="close">閉じる</button></div><div class="bcards n${banIds().length}">${banIds().map((k, i) => banCard(k, i)).join('')}</div></div></div>`;
   if (modal.menu && g) return `<div class="veil" data-act="close"><div class="dialog menudlg" role="dialog" aria-label="メニュー"><h2>メニュー</h2><div class="menubtns"><button class="btn" data-act="home">ホーム</button><button class="btn" data-act="rules">ルール</button><button class="btn" data-act="book">図鑑</button>${me.ban && banIds().length ? '<button class="btn" data-act="bans">禁止カード</button>' : ''}<button class="btn" data-act="mute" aria-pressed="${!Sfx.muted}">音 ${Sfx.muted ? 'なし' : 'あり'}</button><button class="btn primary" data-act="close">ゲームへ戻る</button></div></div></div>`;
-  if (modal.go && g) {
-    const w = store.get('edogate-way') === 'manual' ? 'manual' : 'auto';
-    const b = (k, nm, tx, ic) => `<button class="way${w === k ? ' last' : ''}" data-act="${k}" id="way-${k}"><svg viewBox="0 0 64 64" aria-hidden="true">${ic}</svg><b>${nm}</b><span>${tx}</span></button>`;
-    return `<div class="veil" data-act="close"><div class="dialog godlg" role="dialog" aria-label="戦い方をえらぶ"><h2>戦い方をえらぶ</h2><div class="ways">${b('auto', 'オート', '攻撃する相手は、自動で決まります。', '<path d="M52 32a20 20 0 0 1-35 13M12 32a20 20 0 0 1 35-13"/><path d="M47 8v12H35M17 56V44h12"/>')}${b('manual', 'マニュアル', '自分の団員が攻撃するたびに、相手を自分で選びます。', '<circle cx="32" cy="32" r="18"/><circle cx="32" cy="32" r="4"/><path d="M32 6v14M32 44v14M6 32h14M44 32h14"/>')}</div><button class="btn" data-act="close">お店に戻る</button></div></div>`;
-  }
   if (modal.home && g) return `<div class="veil" data-act="close"><div class="dialog homedlg" role="alertdialog" aria-label="タイトルへ戻る確認"><h2>タイトルへ戻りますか？</h2>
       <p>これまでのゲーム（第${g.turn}夜まで）は消えます。<br>あとから続きを遊ぶことはできません。</p>
       <div class="homebtns"><button class="btn" data-act="close" id="homeNo">ゲームを続ける</button><button class="btn" data-act="homeYes">消してタイトルへ戻る</button></div></div></div>`;
@@ -887,7 +885,6 @@ function act(name, ds) {
   if (name === 'home') { if (!g) return; hideTip(); sel = null; mode = null; modal = { home: 1 }; Sfx.play('click'); render(); const n = document.getElementById('homeNo'); if (n) n.focus({ preventScroll: true }); return; }
   if (name === 'homeYes') { if (!modal || !modal.home) return; modal = null; sel = null; mode = null; toast = ''; playToken++; man = null; FX.clear(); Sfx.play('click'); act('again'); return; }
   if (name === 'guideOn') { guideOn = true; guideOk = {}; store.set('edogate-guide', ''); modal = null; Sfx.play('click'); render(); return; }
-  if (name === 'auto' || name === 'manual') { if (!modal || !modal.go) return; modal = null; store.set('edogate-way', name); goFight(name === 'manual'); return; }
   if (name === 'star' && modal) return;
   if (modal) return;
   if (name === 'guideOff') { guideEnd(); Sfx.play('click'); render(); return; }
@@ -915,6 +912,11 @@ function act(name, ds) {
       const s = E.starPlan(g, me);
       if (doIt(() => E.starUp(g, me), 'triple')) { toast = `アイテムで上がる攻撃力と体力が、ずっと${s.pct}%増えました（合わせて+${me.itemUp}%）。`; setTimeout(() => { const el = view === 'shop' && tokOf(s.uid); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width); pop(el, `強化\n+${s.pct}%`, 'buff keep'); } }, 60); }
     }
+    else if (name === 'way') {
+      const m = !isMan(); store.set('edogate-way', m ? 'manual' : 'auto'); isMan.v = m; Sfx.play('click'); sel = null; mode = null; hideTip();
+      toast = m ? 'マニュアルにしました。攻撃する相手を、自分で選びます。' : 'オートにしました。攻撃する相手は、自動で決まります。';
+      setTimeout(() => { const b = app.querySelector('.waysw'); if (b) { b.classList.toggle('man', !m); void b.offsetWidth; b.classList.toggle('man', m); } }, 0);   // つまみをすべらせる
+    }
     else if (name === 'freeze') { E.toggleFreeze(g, me); Sfx.play('freeze'); }
     else if (name === 'skill') {
       const sk = E.CAPTAINS[me.cap].skill;
@@ -924,9 +926,7 @@ function act(name, ds) {
     else if (name === 'pick') doIt(() => E.pickDiscover(g, me, +ds.i), 'coin');
     else if (name === 'go') {
       hideTip(); sel = null; mode = null; toast = '';
-      if (!me.board.length) { goFight(false); return; }   // 団員がいなければ、選ぶ攻撃がない
-      document.querySelectorAll('#fx .pop').forEach(e => e.remove()); modal = { go: 1 }; Sfx.play('click'); render();
-      const n = document.getElementById('way-' + (store.get('edogate-way') === 'manual' ? 'manual' : 'auto')); if (n) n.focus({ preventScroll: true });
+      goFight(isMan() && me.board.length > 0);   // 団員がいなければ、選ぶ攻撃がない
       return;
     }
   } else if (view === 'combat') {
