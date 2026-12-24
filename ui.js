@@ -162,7 +162,7 @@ function tipHTML(key) {
   const k = key.slice(0, 1), v = key.slice(2);
   if (k === 'd') return unitTip(proto(v));
   if (k === 's') return spellTip(v, 'shop');
-  if (k === 'c') { const c = E.CAPTAINS[v]; return `<h3>${esc(c.name)}</h3><div class="sub">団長${c.skill ? '・使う力（1夜に1回）' : '・いつも働く力'}</div><p>${c.skill && c.skill.cost ? `コイン${c.skill.cost}枚: ` : ''}${esc(say(c.text))}</p>${me && v === me.cap && me.shopUp ? `<p>今、お店の団員に付いている分: ${say(`+${me.shopUp}/+${me.shopUp}`)}</p>` : ''}${me && v === me.cap && banned('captain') ? '<p class="nope">禁止カードのため、この力は働きません。</p>' : ''}${gloss(c.text)}`; }
+  if (k === 'c') { const c = E.CAPTAINS[v]; return `<h3>${esc(c.name)}</h3><div class="sub">団長${c.skill ? '・使う力（1夜に1回）' : '・いつも働く力'}</div><p>${c.skill && c.skill.cost ? `コイン${c.skill.cost}枚: ` : ''}${esc(say(c.text))}</p>${me && g && v === 'suzu' && me.cap === 'suzu' && !banned('captain') ? `<p class="tritip">${E.bellNight(g) ? '今夜は、「戦いへ」を押すともらえる。' : '今夜はもらえない。次は明日の夜。'}</p>` : ''}${me && v === me.cap && me.shopUp ? `<p>今、お店の団員に付いている分: ${say(`+${me.shopUp}/+${me.shopUp}`)}</p>` : ''}${me && v === me.cap && banned('captain') ? '<p class="nope">禁止カードのため、この力は働きません。</p>' : ''}${gloss(c.text)}`; }
   if (k === 'x') return banTip();
   if (k === 'm') return CHIP_TIP[v]();
   if (k === 'b') return TIPS[v] || '';
@@ -314,7 +314,7 @@ function actionBar() {
 
 function deckHTML(interactive) {
   const c = E.CAPTAINS[me.cap], n = me.hand.length, hm = E.handMax(me);
-  const skill = banned('captain') ? '<span class="passive off">力は禁止</span>' : c.skill ? `<button class="btn small${mode === 'skill' ? ' on' : ''}" data-act="skill" data-tip="c:${me.cap}" ${!interactive || me.skillUsed || me.gold < c.skill.cost ? 'disabled' : ''}>${me.skillUsed ? '使用済み' : `力を使う <b>${c.skill.cost}</b>`}</button>` : `<span class="passive">いつも働く力</span>`;
+  const skill = banned('captain') ? `<span class="passive off" data-tip="c:${me.cap}">力は禁止</span>` : c.skill ? `<button class="btn small${mode === 'skill' ? ' on' : ''}" data-act="skill" data-tip="c:${me.cap}" ${!interactive || me.skillUsed || me.gold < c.skill.cost ? 'disabled' : ''}>${me.skillUsed ? '使用済み' : `力を使う <b>${c.skill.cost}</b>`}</button>` : `<span class="passive" data-tip="c:${me.cap}">${me.cap === 'suzu' ? (E.bellNight(g) ? '今夜もらえる' : '次は明日の夜') : 'いつも働く力'}</span>`;
   const hand = n ? me.hand.map((u, i) => tokHTML(u, { zone: interactive ? 'hand' : null, tri: interactive ? triKey(u) : '', i: i, a: i - (n - 1) / 2, sel: sel === u.uid, enter: interactive && !seen[u.uid] })).join('') : '';
   return `<footer class="deck"><div class="capbox">${por(me.cap, 'capMe', true)}<span class="hpb hp">${Math.max(0, view === 'combat' && !combatDone && rosterData ? rosterData[0].hp : me.hp)}</span><span class="hptag">体力</span><span class="hplab" data-tip="b:hp"><b>体力</b>0で脱落</span><span class="capnm">あなた</span>${skill}</div>
     <div class="row hand${n >= 7 ? ' many' : ''}" id="handRow" style="--n:${Math.max(5, n)};--m:${Math.max(1, n)}">${hand || (interactive && isPort() ? '<span class="hempty">控え</span>' : '')}</div>${interactive && isPort() ? `<span class="hcount${n >= hm ? ' full' : ''}" role="status">控え <b>${n}</b>/${hm}</span>` : interactive && n >= Math.min(7, hm) ? `<span class="hcount${n >= hm ? ' full' : ''}${hm < 7 ? ' few' : ''}" role="status">控え <b>${n}</b>/${hm}　${n >= hm ? 'いっぱいです' : `あと${hm - n}枚`}</span>` : ''}
@@ -528,7 +528,7 @@ function banner(t, cls) { bannerEl.className = ''; void bannerEl.offsetWidth; ba
 const wait = ms => (skip ? Promise.resolve() : new Promise(r => { const t = setTimeout(r, ms / speed); wake = () => { clearTimeout(t); r(); }; }));
 const cel = uid => app.querySelector(`.phase-combat .row .tok[data-uid="${uid}"]`);
 function mkTok(u) { const t = document.createElement('template'); t.innerHTML = tokHTML(u, {}).trim(); return t.content.firstChild; }
-function numCls(n) { const l = String(Math.max(0, n)).length; return l > 2 ? ' d' + Math.min(5, l) : ''; }   // 桁が増えたら字を縮めて札の中に収める
+function numCls(n) { const l = String(Math.max(0, n)).length; return l > 1 ? ' d' + Math.min(5, l) : ''; }   // 桁が増えたら字を縮めて札の中に収める
 function setNum(el, n) { el.textContent = n; const l = String(n).length; for (let i = 3; i < 6; i++) el.classList.toggle('d' + i, Math.min(5, l) === i); }
 function updateTok(el, u) {
   cmap[u.uid] = u;
@@ -762,6 +762,7 @@ function act(name, ds) {
   ds = ds || {};
   if (hurry() && name !== 'mute') return;
   noteKey = null;
+  if (GATE[name]) { const k = GATE[name](ds); if (!Pics.have(k)) { Pics.need(k, () => act(name, ds)); return; } }
   if (name === 'mute') { Sfx.toggle(); Sfx.play('click'); render(); return; }
   if (name === 'book') { modal = 'book'; Sfx.play('click'); render(); return; }
   if (name === 'howto') {
@@ -1101,17 +1102,47 @@ function start(data) {
 }
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => ({ g: g, view: view, seed: seed }));
-/* 絵と書体を先に全部読み込み、途中で欠けた画面を見せない */
-function preload() {
-  const list = ['board', 'title', 'hall', 'logo'].concat('frame1 frame2 frame3 frame4 frame_spell guard ward atk hp tier coin coins go plank plank_red panel portrait'.split(' ').map(x => 'ui_' + x), Object.keys(D).map(x => 'u_' + x), Object.keys(E.CAPTAINS).map(x => 'c_' + x), Object.keys(S).map(x => 's_' + x), Object.keys(E.BANS).map(x => 'b_' + x));
-  let done = 0; const bar = () => { app.innerHTML = `<div class="loading"><i style="width:${Math.round(done / list.length * 100)}%"></i></div>`; };
-  const keep = window.__hoshiImgs = []; bar();
-  const words = Object.values(D).map(d => d.name).concat(Object.values(E.BANS).map(b => b.name + b.text), Object.values(E.LEVELS).map(l => l.name), Object.values(E.TRAITS), Object.values(E.TERMS).map(t => t.name + t.desc), '難易度をえらぶ 禁止カード 団長へ もどる 合体 怨恨 年輪 くべる 次に燃える すぐ倒れる 星の輝き お店の機巧 ずっと',Object.values(E.CAPTAINS).map(c => c.name + c.text), Object.values(S).map(c => c.name), document.title, RULES.map(r => r.t).join(''), HOW.map(p => (p.t + p.p + p.s).replace(/<[^>]*>/g, '')).join('') + 'お店アイテムもどる次へはじめる閉じる位脱落今', '詳しいルール 次は はじめに コインで団員を雇う枚 並べて押す 団長の体力HPを守る 強くして最後まで残る 札の見方 値段 攻撃力 わかりました準備ができました舞台に出しましょう1人雇えます これがあなたの 毎晩もらえます 同じ団員を3人集める 画面の案内を見る アイテムを使う 連勝 できること 札の動かし方 使いどころ 符がなくなったあと 増やすには 力が働くとき 方法 引きつぎ 種族を育てる 攻撃の順番 倒れた団員 負けたときのダメージ 脱落と順位 相手の決まり方', '団長をえらぶ 第夜 先手後手 勝ち負け引き分け 優勝位でした 戦いへ はじめる もう一度 必殺護符 あそびかた団員図鑑 雇う並べるそろえる勝ち残る ごほうび ここに置いて売る ランクを上げる入れ替え取り置き中 持時間音機巧森霊潮族焔影星無所属アイテム極').join('');
-  const uniq = Array.from(new Set(words + '0123456789')).join('');
-  const fonts = document.fonts ? Promise.race([Promise.all(['"Reggae One"', '"Kaisei Decol"', '"Lilita One"', '"Zen Kaku Gothic New"'].map(f => document.fonts.load('700 20px ' + f, uniq).catch(() => 0))), new Promise(r => setTimeout(r, 6000))]) : 0;
-  return Promise.all(list.map(n => new Promise(r => { const m = new Image(); m.onload = m.onerror = () => { done++; if (done % 6 === 0) bar(); r(); }; m.src = `img/${n}.webp?v=${V}`; keep.push(m); })).concat(fonts));
-}
-preload().then(() => { if (hot && hot.ready) hot.ready(start); else start((hot && hot.data) || {}); });
+/* 絵と書体: 画面ごとに要る絵がそろってから見せる。残りは、遊んでいるあいだに裏で読む */
+const Pics = (() => {
+  const st = {}, tries = {}, keep = window.__hoshiImgs = [], queue = []; let run = 0, job = null, box = null;
+  const ui = 'plank plank_red go panel portrait coin coins tier atk hp frame1 frame2 frame3 frame4 frame_spell guard ward'.split(' ').map(x => 'ui_' + x);
+  const units = a => Object.keys(D).filter(k => a.includes(D[k].tier)).map(x => 'u_' + x);
+  const L = { boot: ['title', 'logo', 'ui_go', 'ui_plank', 'ui_plank_red'], level: ui.concat('hall', Object.keys(E.BANS).map(x => 'b_' + x)), caps: Object.keys(E.CAPTAINS).map(x => 'c_' + x) };
+  L.game = L.level.concat(L.caps, 'board', units([1, 2]), Object.keys(S).map(x => 's_' + x)); L.all = L.boot.concat(L.game, units([3]), units([4]), units([5, 6, 7]));
+  let fontOk = false;
+  const have = k => fontOk && L[k].every(n => st[n] === 'ok');
+  const pump = () => { while (run < 8 && queue.length) load(queue.shift()); };
+  function load(n) {
+    const m = new Image(); let tm = 0; run++; st[n] = 'l';
+    const end = ok => {
+      clearTimeout(tm); m.onload = m.onerror = null; run--;
+      if (ok) { st[n] = 'ok'; keep.push(m); }
+      else if ((tries[n] = (tries[n] || 0) + 1) % 4) { st[n] = 'w'; setTimeout(() => { if (st[n] === 'w') { st[n] = 'q'; queue.unshift(n); pump(); } }, 800); }
+      else { st[n] = 'ng'; setTimeout(() => { if (st[n] === 'ng') { st[n] = 'q'; queue.push(n); pump(); } }, 20000); }
+      show(); pump();
+    };
+    tm = setTimeout(() => end(false), 45000); m.onload = () => end(true); m.onerror = () => end(false); m.src = `img/${n}.webp?v=${V}`;
+  }
+  function want(list) {   // まだの絵を、列の先頭に入れる
+    const a = list.filter(n => !st[n] || st[n] === 'q' || st[n] === 'ng'); a.forEach(n => { const i = queue.indexOf(n); if (i >= 0) queue.splice(i, 1); st[n] = 'q'; });
+    queue.unshift(...a); pump();
+  }
+  function show() {
+    if (!job) return;
+    if (have(job.k)) { const f = job.f; job = null; if (box) { box.remove(); box = null; } f(); return; }
+    const list = L[job.k], ok = list.filter(n => st[n] === 'ok').length, ng = list.filter(n => st[n] === 'ng').length, n = Math.min(99, Math.round(ok / list.length * 100)), bad = ng && ok + ng === list.length;
+    if (!box) { box = document.createElement('div'); box.id = 'wait'; document.body.appendChild(box); }
+    box.className = job.k === 'boot' ? 'boot' : '';
+    box.innerHTML = `<div class="loading"><i style="width:${n}%"></i>` + (bad ? `<p>読みこめない絵が${ng}枚あります</p><p class="sm">電波のよい所で、もう一度ためしてください</p><button class="btn">もう一度読みこむ</button></div>` : `<p>絵を読みこんでいます　${n}%</p><p class="sm">はじめて開くときは、少し時間がかかります</p></div>`);
+    if (bad) box.querySelector('button').onclick = () => { want(list); show(); };
+  }
+  function need(k, f) { if (have(k)) { f(); return; } job = { k: k, f: f }; want(L[k]); show(); }
+  const fonts = document.fonts ? Promise.race([Promise.all(['"Reggae One"', '"Kaisei Decol"', '"Zen Kaku Gothic New"', '"Lilita One"'].map((f, i) => document.fonts.load('700 20px ' + f, i < 3 ? 'あ団1' : '1').catch(() => 0))), new Promise(r => setTimeout(r, 6000))]) : Promise.resolve();
+  const boot = f => { fonts.then(() => { fontOk = true; show(); }); need('boot', () => { f(); L.all.forEach(n => { if (!st[n]) { st[n] = 'q'; queue.push(n); } }); pump(); }); };
+  return { need: need, have: have, boot: boot };
+})();
+const GATE = { toSelect: () => 'level', level: ds => E.LEVELS[ds.k].cards ? 'level' : 'caps', toCaps: () => 'caps', start: () => 'game' };
+Pics.boot(() => { const go = d => d && d.g ? Pics.need('all', () => start(d)) : start(d || {}); if (hot && hot.ready) hot.ready(go); else go(hot && hot.data); });
 
 window.Hoshi = { get g() { return g; }, get view() { return view; }, act: act };
 })();

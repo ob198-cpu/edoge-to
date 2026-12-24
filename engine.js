@@ -58,7 +58,7 @@ const CAPTAINS = {
   tsumugi: { name: '糸紡ぎのツムギ', text: 'ターン終了時、いちばん左の団員の攻撃力に「お店のランク+3」を足す。', art: { sp: 'human', c: '#f3d2b3', h: '#5b3b6b', item: 'scroll', hat: 'flower', outfit: 1, a: '#c05a9a' } },
   raiden:  { name: '用心棒ライデン', text: '戦闘開始時、いちばん左の団員に「護符」を与える。', art: { sp: 'dog', c: '#d9b27a', item: 'shield', hat: 'helm', a: '#f6a93f' } },
   kagari:  { name: '篝火のカガリ', text: '戦闘開始時、敵全体に「お店のランク+1」ダメージ。', art: { sp: 'imp', c: '#e0624a', item: 'torch', hat: 'band', a: '#ffd24a' } },
-  suzu:    { name: '鈴鳴らしのスズ', text: 'ターン終了時、ランダムなアイテムを1枚得る。', art: { sp: 'rabbit', c: '#f5e9f0', item: 'bell', hat: 'witch', a: '#7a5fb8' } },
+  suzu:    { name: '鈴鳴らしのスズ', text: '2夜に1回、ターン終了時にランダムなアイテムを1枚得る（2夜目から）。', art: { sp: 'rabbit', c: '#f5e9f0', item: 'bell', hat: 'witch', a: '#7a5fb8' } },
   tome:    { name: '質屋のトメ', text: '団員を売ると、コインを1枚多くもらえる。毎晩の1人目だけは、3枚多い。', art: { sp: 'elder', c: '#e8c9a0', h: '#cfcfcf', item: 'coin', outfit: 1, a: '#3f6b5a' } },
   yami:    { name: '闇市のヤミ', text: '体力を1払い、コインを2枚もらう。', skill: { cost: 0, target: null }, art: { sp: 'cat', c: '#4a4458', c2: '#8f86a8', item: 'bottle', hat: 'hood', a: '#6f55ad' } },
   hina:    { name: '雛壇のヒナ', text: '団員が「極」になるたび、コインを4枚もらい、お店の全員にずっと+2/+2（後から並ぶ団員にも付く）。', art: { sp: 'human', c: '#f6dcc6', h: '#2a2030', hat: 'crown', item: 'fan', outfit: 1, a: '#e5484d' } },
@@ -96,6 +96,7 @@ function burn(g, p, s, mult) {
   p.board.slice().forEach(b => fire(b, 'onBurn', g, p, b, s));
   return true;
 }
+const bellNight = g => g.turn % 2 === 0;   // スズの力が働く夜
 function burnPlan(p, u) {   // 焔族の u を今舞台に出すと、だれが燃えて、どれだけもらえるか
   const q = Object.assign({}, p, { shop: p.shop.filter(x => x !== u), board: p.board.includes(u) ? p.board : p.board.concat([u]) }), f = fuelOf(q); if (!f) return null;
   const k = repeat(q.board, 'kisho') * bond(q, 'homura') * m(u); return { f: f, a: f.atk * k, h: f.hp * k, kw: KW.filter(x => f[x] && x !== 'guard' && !u[x]) };
@@ -1170,7 +1171,7 @@ function endTurn(g, p, steps) {
   step(p, steps, null, () => { const k = bond(p, 'mori'); p.board.forEach(u => { if (isC(u, 'mori')) buff(u, m(u) * k, 2 * m(u) * k); }); });   // 森霊の力
   endAll(g, p, null, steps);
   if (pw(p) === 'tsumugi' && p.board[0]) step(p, steps, null, () => buff(p.board[0], p.rank + 3, 0));
-  if (pw(p) === 'suzu') { const sid = randomSpell(g, p.rank); if (p.isHuman && !ban(p, 'item') && p.hand.length < handMax(p)) p.bell = SPELLS[sid].name; giveSpell(g, p, sid); }
+  if (pw(p) === 'suzu' && bellNight(g)) { const sid = randomSpell(g, p.rank); if (p.isHuman && !ban(p, 'item') && p.hand.length < handMax(p)) p.bell = SPELLS[sid].name; giveSpell(g, p, sid); }
   p.shown = cloneBoard(p.board); p.shownTurn = g.turn;
 }
 const infoOf = p => ({ bu: bond(p, 'ushio'), bk: bond(p, 'kage'), first: ban(p, 'first'), mk: p.mk || 0, burnt: p.burnt || 0, used: p.spellsCast || 0 });
@@ -1267,7 +1268,7 @@ root.Engine = {
   MAX_BOARD, MAX_HAND, MAX_RANK, START_HP, COST_BUY, COST_REROLL, GAIN_SELL, SHOP_SIZE, UP_COST, POOL_COPIES,
   CLANS, TRAITS, KEYWORDS, TERMS, CAPTAINS, SPELLS, DEFS: D, KW,
   newGame, captainChoices, startTurn, endShopPhase, finishGame, simulate, combat, botTurn,
-  buy, buySpell, buyCast, cast, play, merge, mergeBoard, canJoin, endTurn, fuelOf, burnPlan, sell, sellValue, reroll, toggleFreeze, levelUp, move, pickDiscover, useSkill,
+  buy, buySpell, buyCast, cast, play, merge, mergeBoard, canJoin, endTurn, fuelOf, burnPlan, bellNight, sell, sellValue, reroll, toggleFreeze, levelUp, move, pickDiscover, useSkill,
   mainClan, isC, RACES, BANS, BOND, FAVOR, bondCount, bondOf, LEVELS, drawBans, ban, handMax, boardMax, rankMax, canPlay, alivePlayers, shopSize, makeUnit, rand, isUnit, dmgCap
 };
 })(typeof window !== 'undefined' ? window : globalThis);
