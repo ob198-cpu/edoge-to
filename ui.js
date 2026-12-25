@@ -1707,7 +1707,7 @@ const Pics = (() => {
   const st = {}, tries = {}, keep = window.__hoshiImgs = [], queue = []; let run = 0, job = null, box = document.getElementById('wait');
   const ui = 'plank plank_red go panel portrait coin coins tier atk hp frame1 frame2 frame3 frame4 frame_spell guard ward'.split(' ').map(x => 'ui_' + x);
   const units = a => Object.keys(D).filter(k => a.includes(D[k].tier)).map(x => 'u_' + x);
-  const L = { boot: ['title', 'logo', 'ui_go', 'ui_plank', 'ui_plank_red'], level: ui.concat('hall', Object.keys(E.BANS).map(x => 'b_' + x)), caps: Object.keys(E.CAPTAINS).map(x => 'c_' + x) };
+  const L = { boot: ['title', 'logo', 'ui_go', 'ui_plank', 'ui_plank_red'], level: ui.concat('hall', 's_onigiri', 'c_yami', Object.keys(E.BANS).map(x => 'b_' + x)), caps: Object.keys(E.CAPTAINS).map(x => 'c_' + x) };
   L.game = L.level.concat(L.caps, 'board', units([1, 2]), Object.keys(S).map(x => 's_' + x), 'peddler'); L.all = L.boot.concat(L.game, units([3]), units([4]), units([5, 6, 7]));
   L.story = ui.concat('t0', TALES.map((t, i) => 'th' + (i + 1)), TALES.map(t => 'u_' + t.boss)); L.dawn = ['t8'];
   TALES.forEach((t, i) => { L['ch' + i] = L.story.concat('t' + (i + 1), L.caps, TALES.slice(0, i + 1).map(x => 'g_' + x.gift)); }); L.all = L.all.concat(L.story, TALES.map((t, i) => 't' + (i + 1)), TALES.map(t => 'g_' + t.gift), 't8');
