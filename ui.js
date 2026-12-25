@@ -6,7 +6,7 @@ const app = document.getElementById('app');
 const tipEl = document.getElementById('tip'), fxLayer = document.getElementById('fx'), dragLayer = document.getElementById('dragLayer');
 
 const KW_MARK = {}; E.KW.forEach(k => { KW_MARK[k] = E.KEYWORDS[k].name; });   // 札の右側に出す名札
-const kwHTML = x => (x.parts && x.parts.length ? `<i class="k-join">合体${x.parts.length + 1}</i>` : '') + E.KW.filter(k => x[k]).map(k => `<i class="k-${k}">${KW_MARK[k]}</i>`).join('') + (x.ring ? `<i class="k-ring">年輪${x.ring}</i>` : '') + (x.up ? `<i class="k-up">強化${x.up}</i>` : '');
+const kwHTML = x => (x.parts && x.parts.length ? `<i class="k-join">合体${x.parts.length + 1}</i>` : '') + E.KW.filter(k => x[k]).map(k => `<i class="k-${k}">${KW_MARK[k]}</i>`).join('') + (x.up ? `<i class="k-up">強化${x.up}</i>` : '');
 /* 「+1/+2」は初めての人に読めないので、画面では言葉にする */
 const say = t => String(t).replace(/\+(\d+)\/\+(\d+)/g, '攻撃+$1・体力+$2').replace(/(\d+)\/(\d+)「([^」]+)」の/g, '攻撃$1・体力$2で「$3」を持つ').replace(/(\d+)\/(\d+)の/g, '攻撃$1・体力$2の');
 const WORDS = [['名乗り', '舞台に出したとき、1度だけ働く。'], ['形見', '戦いで倒れたときに働く。'], ['ターン開始時', 'お店が開いたときに働く。'], ['ターン終了時', '「戦いへ」を押したあとに働く。'], ['戦闘開始時', '最初の攻撃の前に働く。'], ['「極」', '同じ団員3人がそろった、2倍強い姿。']];
@@ -102,10 +102,12 @@ const banned = k => !!(me && E.ban(me, k));
 function partsTip(u) {   // 合体した機巧が持っている、ほかの機巧の力
   if (!u.parts || !u.parts.length) return '';
   const c = {}; u.parts.forEach(x => { const k = x.id + (x.golden ? '*' : ''); c[k] = (c[k] || 0) + 1; });
-  const L = Object.keys(c).map(k => { const gold = k.endsWith('*'), x = D[k.replace('*', '')], t = x.text ? x.text(gold ? 2 : 1, u) : ''; return t && !t.startsWith('名乗り') ? `<p><b>${esc(x.name)}${gold ? '（極）' : ''}${c[k] > 1 ? '×' + c[k] : ''}</b>　${esc(say(t))}</p>` : ''; }).filter(Boolean);
+  const L = Object.keys(c).map(k => { const gold = k.endsWith('*'), x = D[k.replace('*', '')], t = x.text ? x.text(gold ? 2 : 1, u, ringNow(u)) : ''; return t && !t.startsWith('名乗り') ? `<p><b>${esc(x.name)}${gold ? '（極）' : ''}${c[k] > 1 ? '×' + c[k] : ''}</b>　${esc(say(t))}</p>` : ''; }).filter(Boolean);
   return `<div class="parts"><b class="ph1">${u.parts.length + 1}体が合体した姿</b>${L.slice(0, 4).join('')}${L.length > 4 ? `<p>ほかに${L.length - 4}つの力</p>` : ''}</div>`;
 }
 const isHom = u => !!u && !u.sp && E.isC(u, 'homura');
+/* 年輪の団員の文に入れる、今の年輪。図鑑や相手の団員では undefined で、式のまま出る */
+const ringNow = u => (view === 'shop' && !!me && (mineNow(u) || (me.discover && !modal)) ? me.ring || 0 : undefined);
 const mineNow = u => view === 'shop' && !!me && me.shop.concat(me.board, me.hand).includes(u);
 /* 潮族・影の力は、増える量がずっと大きくなる。説明には、今の量を出す */
 const plusNow = c => (c === 'ushio' ? E.WAVE + (me.wUp || 0) : E.SHADE + (me.kUp || 0));
@@ -122,9 +124,12 @@ function growNote(u) {
   if (view !== 'shop' || !me || !g || u.sp) return '';
   const q = x => `「${esc(D[x.id].name)}」`, P = t => `<p class="tritip">${t}</p>`, c = E.compOf(me, u); let h = '';
   if (c) h += P(`${u.id === 'daiseirei' ? `今は${1 + c.want / 100}倍。` : ''}例: 今の${q(c.t)}なら、攻撃${c.t.atk}→${c.t.atk + c.a}・体力${c.t.hp}→${c.t.hp + c.h}。${c.get < c.want ? (c.get ? `今夜の上限まで、あと+${c.get / 100}倍。` : '今夜はもう上限まで増えたので、小さく増えるだけ。') : ''}`);
-  if (['kataribe', 'tanemaki', 'daiseirei'].includes(u.id)) {
-    const L = (u.id === 'daiseirei' ? me.board : me.board.concat(me.hand)).filter(x => !x.sp && D[x.id].ring);
-    h += P(L.length ? `今たまっている年輪: ${L.map(x => `${q(x)}に${x.ring || 0}`).join('、')}` : '年輪がたまる味方は、今はいない。');
+  if (mineNow(u) && (D[u.id].rest || ['kataribe', 'tanemaki'].includes(u.id))) {   // 場の年輪が、今夜いくつになるか
+    const on = me.board.includes(u), r0 = me.ring || 0, n = E.tryNight(g, me, u), w = on || !D[u.id].rest || !me.hand.includes(u) ? null : E.holdPlan(g, me, u);
+    if (on) h += P(`年輪は、今夜${r0}→${n.field}になる。`);
+    else if (u.id === 'kataribe') h += P(`今の年輪は${r0}。`);
+    else h += P(`控えに置くと、今夜は年輪${r0}→${n.field}${D[u.id].rest ? `、自分は${say(`+${n.atk - u.atk}/+${n.hp - u.hp}`)}` : ''}。`);
+    if (w && w.wait !== w.now) h += P(`3夜たつと、${w.wait > w.now ? '控えで1夜待った' : 'すぐ舞台に出した'}ほうが、旅団の攻撃と体力が合わせて${Math.abs(w.wait - w.now)}多い。`);
   }
   return h;
 }
@@ -134,20 +139,10 @@ const inNote = () => isPort() && !modal && !(me && me.discover) && !!document.ge
 const impMine = u => view === 'shop' && !modal && !!me && me.shop.concat(me.board, me.hand).includes(u), impShown = u => (impFold() ? impOpen === u.uid : isPort() || !impMine(u) || sel === u.uid);   // 横長の画面では、札を押して選ぶと開く
 const IMP = 'これを強化する', impBtn = (t, u) => (t.includes(IMP) ? t.replace(IMP, `<button type="button" class="impr" data-imp="${u.uid}" aria-expanded="${impShown(u)}">${IMP}</button>`) : t);
 function howUp(u) {
-  const d = D[u.id], q = i => `「${esc(D[i].name)}」`, k = u.golden ? 2 : 1, L = [], up = E.upOf(u), mine = view === 'shop' && me && g && me.shop.concat(me.board, me.hand).includes(u);
-  if (d.ring) {
-    const n = mine ? E.tryNight(g, me, u) : null, on = mine && me.board.includes(u), r0 = u.ring || 0;
-    L.push(`<b>舞台</b>1回働くたびに、${u.id === 'sennen' ? `+${k / 100}倍` : `上がる量+${k}`}（年輪+1）。`);
-    if (on && n) L.push(`<b>次の夜</b>年輪${r0}→${n.ring}。${esc(d.text(k, n).replace(/^.*ターン終了時: /, '').replace(/し、これを強化する。$/, 'する。'))}`);
-    L.push(`<b>土中育成</b>控えに置くと、1夜で年輪+${view === 'shop' && me && g ? `${E.restOf(me)}（夜の数×2）` : '「夜の数×2」'}。自分も、年輪の数だけ育つ。`);
-    if (!on && n) L.push(`<b>1夜待つと</b>年輪${r0}→${n.ring}、${say(`+${n.atk - u.atk}/+${n.hp - u.hp}`)}。`);
-    const w = on || !n ? null : E.holdPlan(g, me, u); if (w) L.push(w.wait === w.now ? '<b>3夜たつと</b>すぐ出しても、1夜待っても同じ。' : `<b>3夜たつと</b>${w.wait > w.now ? '1夜待った' : 'すぐ出した'}ほうが、旅団全員の攻撃と体力が、合わせて${Math.abs(w.wait - w.now)}多い。`);
-    else if (!on && n && me.board.length >= E.boardMax(me)) L.push('舞台がいっぱいの夜も育つ。');
-    L.push(`<b>仲間</b>${q('kataribe')}を舞台に置くと毎晩+1、${q('tanemaki')}を控えに置くと毎晩+2。`);
-  } else if (up) {
+  const L = [], up = E.upOf(u);
+  if (up) {
     if (up.full) L.push(`いちばん上の${up.now}倍になっている。`);
     else L.push(`この力が働いた夜ごとに、+${up.step}倍（次は${up.next}倍）。`);
-    if (u.id === 'daiseirei') L.push(`舞台の年輪の合計のほうが大きければ、それを使う（40なら1.4倍）。`);
     if (!u.golden) L.push(`<b>「極」</b>${up.now}倍→${E.upOf(Object.assign({}, u, { golden: true })).now}倍。`);
     if (u.id !== 'kenja') L.push(`<b>上限</b>1人が1夜に増えるのは、合わせて1.5倍まで。`); if (up.lo) L.push(`<b>下限</b>小さい団員でも、${say(`+${up.lo}/+${up.lo}`)}。`);
   } else return '';
@@ -169,8 +164,7 @@ function markTip(u) {   // 札に付いた目印の意味
 function unitTip(u) {
   const d = D[u.id], gm = u.golden ? 2 : 1, kws = E.KW.filter(k => u[k]), tr = d.token ? '' : mineNow(u) ? traitNow(d.clan) : E.TRAITS[d.clan];
   let h = `<h3>${esc(d.name)}${u.golden ? '（極）' : ''}</h3><div class="sub">ランク${d.tier}・${E.CLANS[d.clan].name}<span class="st">・攻撃 ${u.atk} / 体力 ${Math.max(0, u.hp)}</span></div>`;
-  let t = d.text ? d.text(gm, u) : '';
-  if (d.ring && view === 'shop' && me && me.shop.concat(me.board, me.hand).includes(u)) { t = t.replace(/控えに置くと.*$/, ''); if (me.board.includes(u)) t = t.replace(/（次は[^）]*）/, ''); }   // 控えで待つとどうなるかは、下に実際の数で出す
+  const t = d.text ? d.text(gm, u, ringNow(u)) : '';
   if (t) h += `<p>${impBtn(esc(say(t)), u)}</p>`;
   if (!t && !kws.length && !tr) h += `<p>特別な力はない。</p>`;
   h += growNote(u) + (impShown(u) ? howUp(u) : !impFold() && t.includes(IMP) ? '<p class="imph">札を押すと、強化の仕方が出ます。</p>' : '') + markTip(u) + burnNote(u);
@@ -283,6 +277,7 @@ const CHIP_TIP = {
   mk: () => `<h3>お店の機巧 +${me.mkA || 0}/+${me.mkH || 0}</h3><p>お店の機巧に、攻撃+${me.mkA || 0}・体力+${me.mkH || 0}が付きます。舞台の機巧にアイテムを使うと増えます。</p>`,
   up: () => `<h3>お店の団員 +${me.shopUp}</h3><p>お店の団員全員に、攻撃+${me.shopUp}・体力+${me.shopUp}が付きます。</p>`,
   burnt: () => `<h3>くべた数 ${me.burnt}</h3><p>これまで団員をくべた数です。「炭」が大きくなり、「${D.taimatsu.name}」と「${D.funka.name}」のダメージが増えます。</p>`,
+  ring: () => `<h3>年輪 ${me.ring || 0}</h3><p>場に1つだけたまる数です。次の森霊が毎晩追加する量が、全員${me.ring || 0}ずつ増えています。</p><p>${E.RINGERS.map(i => `「${D[i].name}」`).join('')}</p><p>この4人と「${D.kataribe.name}」が舞台で働くたびに1、「土中育成」の団員を控えに置くと毎晩${E.REST}増えます。</p>`,
   wave: () => `<h3>潮族の力 +${plusNow('ushio')}/+${plusNow('ushio')}</h3><p>「護符」が割れるたびに、潮族がずっと増える量です。「${D.odoriko.name}」と「${D.banto.name}」が、この量を増やします。</p>`,
   shade: () => `<h3>影の力 +${plusNow('kage')}/+${plusNow('kage')}</h3><p>倒れるたびに、影がずっと増える量です。「${D.kagenui.name}」と「${D.nakime.name}」が、この量を増やします。</p>`,
   item: () => `<h3>アイテム強化 +${me.itemUp}%</h3><p>アイテムで上がる攻撃力と体力が、${me.itemUp}%増えています。</p>`
@@ -297,13 +292,15 @@ function chipsHTML() {
   const L = [], tb = topBond();
   if (tb && tb.n >= 2) { const nx = E.BOND.find(x => x > tb.n), nm = E.CLANS[tb.c].name; L.push(['bond', tb.c, nm + 'の結束', nm, `${tb.n}${nx ? `<i class="sl">/${nx}</i>` : ''}${tb.k > 1 ? `<i class="x">${tb.k}倍</i>` : ''}`]); }
   if (me.mkA || me.mkH) L.push(['mk', 'kiko', '機巧', '店の機巧', me.mkA === me.mkH ? '+' + me.mkA : `+${me.mkA || 0}/${me.mkH || 0}`]);
+  if (me.ring || me.board.concat(me.hand).some(u => !u.sp && (D[u.id].rest || u.id === 'kataribe' || u.id === 'tanemaki'))) L.push(['ring', 'mori', '年輪', '年輪', me.ring || 0]);
   if (me.wUp) L.push(['wave', 'ushio', '潮の力', '潮の力', '+' + plusNow('ushio')]);
   if (me.kUp) L.push(['shade', 'kage', '影の力', '影の力', '+' + plusNow('kage')]);
   if (me.burnt && me.board.concat(me.hand).some(u => ['funka', 'taimatsu', 'sumiuri', 'hifuki', 'hanabi'].includes(u.id))) L.push(['burnt', 'homura', 'くべ', 'くべ', me.burnt]);
   if (me.itemUp) L.push(['item', 'hoshi', 'アイテム', 'アイテム', `+${me.itemUp}%`]);
   if (me.shopUp) L.push(['up', 'none', '全員', '店の全員', '+' + me.shopUp]);
   if (isPort()) L.length = Math.min(L.length, banIds().length > 2 ? 2 : 3);   // 横木に入る数まで
-  return L.length ? `<div class="chips" style="--k:${L.length}">${L.map(c => `<span class="chip" data-tip="m:${c[0]}" data-chip="${c[0]}" style="--c:${E.CLANS[c[1]].col}"><i class="lg">${c[2]}</i><i class="sh1">${c[3]}</i><b>${c[4]}</b></span>`).join('')}</div>` : '';
+  const one = c => `<span class="chip" data-tip="m:${c[0]}" data-chip="${c[0]}" style="--c:${E.CLANS[c[1]].col}"><i class="lg">${c[2]}</i><i class="sh1">${c[3]}</i><b>${c[4]}</b></span>`, onStage = c => !isPort() && (c[0] === 'bond' || c[0] === 'ring');
+  return L.length ? `<div class="chips" style="--k:${L.length}">${L.filter(c => !onStage(c)).map(one).join('')}${L.some(onStage) ? `<div class="stk">${L.filter(onStage).map(one).join('')}</div>` : ''}</div>` : '';
 }
 
 /* ---------- 難易度と禁止カード ---------- */
@@ -654,7 +651,7 @@ const buffPops = {};
 function popBuff(el, uid, x, dy, cls) {
   const o = buffPops[uid];
   if (o && o.s && o.s.isConnected) o.s.remove();   // 前の数字が残っていたら消す。足した数は出さない
-  const parts = cls === 'keep sum' ? ['合計'] : []; if (x.a) parts.push('攻撃+' + x.a); if (x.h) parts.push('体力+' + x.h); x.kw.forEach(k => parts.push(k));
+  const small = el && el.dataset && el.dataset.zone === 'hand', parts = cls === 'keep sum' ? ['合計'] : []; if (x.a) parts.push((small ? '攻+' : '攻撃+') + x.a); if (x.h) parts.push((small ? '体+' : '体力+') + x.h); x.kw.forEach(k => parts.push(k));
   if (cls === 'keep' && view === 'combat') parts.push('ずっと');
   pop(el, parts.join('\n'), 'buff' + (cls ? ' ' + cls : '') + (el && el.dataset && el.dataset.zone === 'hand' ? ' hnd' : ''), dy); buffPops[uid] = { s: fxLayer.lastElementChild, x: x };
 }
@@ -836,11 +833,6 @@ async function growShow(steps) {
   const tk = ending = { fast: false, wake: null }, gm = app.querySelector('.phase-shop'), mid = app.querySelector('.mid'), T = Math.max(170, Math.min(480, 3600 / steps.length));
   const w = ms => tk.fast ? Promise.resolve() : new Promise(r => { const t = setTimeout(r, ms); tk.wake = () => { clearTimeout(t); r(); }; });
   const put = (el, a, h, ward) => { const p = el.querySelector('.t-atk'), q = el.querySelector('.t-hp'); setNum(p, a); setNum(q, h); if (ward) el.classList.add('has-ward'); }, tot = {};
-  const putRing = (el, n) => {   // 年輪の数も、働くたびにその場で変える
-    const k = el.querySelector('.t-kws'); if (!k || !n) return;
-    let i = k.querySelector('.k-ring'); if (!i) { k.insertAdjacentHTML('beforeend', '<i class="k-ring"></i>'); i = k.lastElementChild; }
-    if (i.textContent !== '年輪' + n) { i.textContent = '年輪' + n; i.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], 320); }
-  };
   gm.classList.add('ending'); if (mid) mid.innerHTML = '<span class="msg">ターン終了時の力</span>'; else { document.getElementById('ntx').innerHTML = '<p class="nt-msg">ターン終了時の力が働いています。</p><p class="nt-hint">画面を押すと、早く進みます。</p>'; document.getElementById('nbt').innerHTML = ''; } await w(320);
   for (const s of steps) {
     if (ending !== tk) return false;
@@ -848,8 +840,9 @@ async function growShow(steps) {
     s.fire.forEach((f, i) => { const el = tokOf(f.uid); if (el) { if (!tk.fast) burnFx({ r: el.getBoundingClientRect(), el: el.cloneNode(true) }, tokOf(f.to), i * 90); el.style.visibility = 'hidden'; } });
     if (s.fire.some(f => tokOf(f.uid))) await w(430);
     if (s.say && by && !tk.fast) popBuff(by, s.by, { a: 0, h: 0, kw: [s.say] }, 0);
-    s.ch.forEach(c => { const el = tokOf(c.uid); if (!el) return; put(el, c.atk, c.hp, c.ward); putRing(el, c.ring); const o = tot[c.uid] = tot[c.uid] || { a: 0, h: 0, n: 0 }; o.a += Math.max(0, c.a); o.h += Math.max(0, c.h); if (c.a || c.h) o.n++; if (tk.fast) return; const q = center(el); FX.buff(q.x, q.y, q.r.width); popBuff(el, c.uid, { a: Math.max(0, c.a), h: Math.max(0, c.h), kw: (s.fire.some(f => f.to === c.uid && f.id === 'sumi') ? ['炭をくべた'] : []).concat(c.ward ? [KW_MARK.ward] : []).concat(c.rup ? (c.a ? ['土中育成'] : []).concat('年輪+' + c.rup) : []) }, 0); });
+    s.ch.forEach(c => { const el = tokOf(c.uid); if (!el) return; put(el, c.atk, c.hp, c.ward); const o = tot[c.uid] = tot[c.uid] || { a: 0, h: 0, n: 0 }; o.a += Math.max(0, c.a); o.h += Math.max(0, c.h); if (c.a || c.h) o.n++; if (tk.fast) return; const q = center(el); FX.buff(q.x, q.y, q.r.width); popBuff(el, c.uid, { a: Math.max(0, c.a), h: Math.max(0, c.h), kw: (s.fire.some(f => f.to === c.uid && f.id === 'sumi') ? ['炭をくべた'] : []).concat(c.ward ? [KW_MARK.ward] : []).concat(c.rup ? ['年輪+' + c.rup] : []) }, 0); });
     if (s.up) { me.shop.forEach(u => { const el = tokOf(u.uid); if (el) { put(el, u.atk, u.hp); if (!tk.fast) popBuff(el, u.uid, { a: s.up, h: s.up, kw: [] }, 0); } }); const b = app.querySelector('[data-chip="up"] b'); if (b) b.textContent = '+' + s.upAll; }
+    const rc = s.ring === undefined ? null : app.querySelector('[data-chip=ring] b'); if (rc && rc.textContent !== String(s.ring)) { rc.textContent = s.ring; if (!tk.fast) rc.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }], 360); }   // 場の年輪も、その場で増やす
     if (!tk.fast) Sfx.play('buff');
     await w(T); if (by) by.classList.remove('fx');
   }
@@ -894,13 +887,14 @@ function bondUp(was) {   // 結束の段階が上がったら、その種族を�
   setTimeout(() => { if (view !== 'shop') return; Sfx.play('triple'); me.board.forEach(u => { const el = E.isC(u, c) && tokOf(u.uid); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width * .8); el.classList.add('fx'); setTimeout(() => el.classList.remove('fx'), 900); } }); const chip = app.querySelector('[data-chip="bond"]'); if (chip) chip.classList.add('up'); }, 420);
 }
 let starSaid = false;   // 星霊の力の案内は、1試合に1回だけ
+function triNote() { toast = `「${D[me.lastTriple].name}」が3人そろって「極」になりました。舞台に出すとごほうびがもらえます。`; Sfx.play('triple'); setTimeout(() => { const el = app.querySelector('#handRow .tok.golden:last-child'); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width); quake(false); } }, 60); }
 function doIt(fn, sound) {
   toast = ''; me.lastTriple = null; me.fire = [];
   const m0 = [me.mkA || 0, me.mkH || 0], st0 = E.starPlan(g, me); const was = view === 'shop' ? bondMap() : null, old = {}, cards = view === 'shop' ? grabShop() : {}; unitsOf().forEach(u => { old[u.uid] = Object.assign({}, u); });
   const err = fn(), fired = (me.fire || []).slice();
   if (err) { toast = err; Sfx.play('error'); return false; }
   lostNote(); showGain(old, cards, sound === 'spell' ? 50 : 250); if (was) bondUp(was);
-  if (me.lastTriple) { toast = `${D[me.lastTriple].name}が3人そろって「極」になりました。舞台に出すとごほうびがもらえます。`; Sfx.play('triple'); setTimeout(() => { const el = app.querySelector('#handRow .tok.golden:last-child'); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width); quake(false); } }, 60); }
+  if (me.lastTriple) triNote();
   else if (sound) Sfx.play(sound);
   if (!toast && fired.length) toast = burnSay(fired);
   if (!toast && ((me.mkA || 0) > m0[0] || (me.mkH || 0) > m0[1])) toast = `機巧の力で、お店の機巧もずっと${say(`+${(me.mkA || 0) - m0[0]}/+${(me.mkH || 0) - m0[1]}`)}になりました。`;
@@ -908,7 +902,7 @@ function doIt(fn, sound) {
   return true;
 }
 function bellNote() { if (me.bell && !toast) toast = `スズの力で、「${me.bell}」が控えに入りました。`; me.bell = null; }
-function enterShop() { view = 'shop'; lastGold = 0; if (guideOn && g.turn > 4) guideEnd(); sel = null; mode = null; toast = ''; lostNote(); lootNote(); bellNote(); banner(`第${g.turn}夜`); }
+function enterShop() { view = 'shop'; lastGold = 0; if (guideOn && g.turn > 4) guideEnd(); sel = null; mode = null; toast = ''; lostNote(); lootNote(); if (me.lastTriple && !toast) triNote(); bellNote(); banner(`第${g.turn}夜`); }
 function act(name, ds) {
   ds = ds || {};
   if (hurry() && name !== 'mute') return;
