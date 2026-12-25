@@ -134,7 +134,11 @@ function burnNote(u) {   // 今、くべるとどうなるか
   if (!mineNow(u) || !isHom(u) || !me.board.includes(u)) return '';
   const p = E.burnPlan(me, { atk: 0, hp: 0 }, u); return `<p class="tritip">今は、1人くべるたびに${say(`+${p.a}/+${p.h}`)}を上乗せ。</p>`;
 }
-function burnSay(L) {   // くべた結果
+function burnSay(L, old) {   // くべた結果
+  const R = me.board.map(u => [u, (u.comp || 0) - ((old[u.uid] || {}).comp || 0)]).filter(x => x[0].id === 'dairyu' && x[1] > 0), top = R.sort((x, y) => y[1] - x[1])[0];
+  return burnSay0(L) + (top ? `さらに「${D.dairyu.name}」が、自分の力で${+(1 + top[1] / 100).toFixed(2)}倍になりました。` : '');
+}
+function burnSay0(L) {
   const t = me.board.find(u => u.uid === L[0].to), one = L.every(f => f.to === L[0].to), a = L.reduce((n, f) => n + f.a, 0), h = L.reduce((n, f) => n + f.h, 0);
   const who = L.length > 1 ? `${L.length}人` : `「${D[L[0].id].name}」`; return one && t ? `${who}が燃えて、「${D[t.id].name}」が${say(`+${a}/+${h}`)}。` : `${who}が燃えて、味方が強くなりました。`;
 }
@@ -219,7 +223,7 @@ function tipHTML(key) {
   const k = key.slice(0, 1), v = key.slice(2);
   if (k === 'd') return unitTip(proto(v));
   if (k === 's') return spellTip(v, 'shop');
-  if (k === 'c') { const c = E.CAPTAINS[v]; return `<h3>${esc(c.name)}</h3><div class="sub">団長${c.skill ? '・使う力（1夜に1回）' : '・いつも働く力'}</div><p>${c.skill && c.skill.cost ? `コイン${c.skill.cost}枚: ` : ''}${esc(say(c.text))}</p>${me && g && v === 'suzu' && me.cap === 'suzu' && !banned('captain') ? `<p class="tritip">${E.bellNight(g) ? '今夜は、「戦いへ」を押すともらえる。' : '今夜はもらえない。次は明日の夜。'}</p>` : ''}${me && v === 'hagane' && me.cap === 'hagane' && !banned('captain') ? `<p class="tritip">今は、ボタン1回ごとに+${E.HAGANE * me.rank}%。${me.board.some(u => E.isC(u, 'hoshi')) ? '' : '舞台に星霊を出すと、右にボタンが出る。'}</p>` : ''}${me && v === 'hina' && me.cap === 'hina' && !banned('captain') ? `<p class="tritip">今は、毎晩${me.pay || 0}枚多く配られる。</p>` : ''}${me && v === me.cap && banned('captain') ? '<p class="nope">禁止カードのため、この力は働きません。</p>' : ''}${gloss(c.text)}`; }
+  if (k === 'c') { const c = E.CAPTAINS[v]; return `<h3>${esc(c.name)}</h3><div class="sub">団長${c.skill ? '・使う力（1夜に1回）' : '・いつも働く力'}</div><p>${c.skill && c.skill.cost ? `コイン${c.skill.cost}枚: ` : ''}${esc(say(c.text))}</p>${me && g && v === 'suzu' && me.cap === 'suzu' && !banned('captain') ? `<p class="tritip">${E.bellNight(g) ? '今夜は、「戦いへ」を押すともらえる。' : '今夜はもらえない。次は明日の夜。'}</p>` : ''}${me && v === 'hagane' && me.cap === 'hagane' && !banned('captain') ? `<p class="tritip">今は、ボタン1回ごとに+${E.HAGANE * me.rank}%。</p>` : ''}${me && v === 'hina' && me.cap === 'hina' && !banned('captain') ? `<p class="tritip">今は、毎晩${me.pay || 0}枚多く配られる。</p>` : ''}${me && v === me.cap && banned('captain') ? '<p class="nope">禁止カードのため、この力は働きません。</p>' : ''}${gloss(c.text)}`; }
   if (k === 'x') return banTip();
   if (k === 'm') return CHIP_TIP[v]();
   if (k === 'b') return TIPS[v] || '';
@@ -306,10 +310,11 @@ const CHIP_TIP = {
   item: () => `<h3>アイテム強化 +${me.itemUp}%</h3><p>アイテムで上がる攻撃力と体力が、${me.itemUp}%増えています。</p><p>${E.ITEMERS.map(i => `「${D[i].name}」`).join('')}の力にも乗ります。</p>`
 };
 /* 星霊の力: コイン1枚で、アイテムをずっと強くする */
-function starTip() { return `<h3>アイテム強化（星霊の力）</h3><p>コイン1枚で、アイテムで上がる攻撃力と体力が、ずっと「ランク×3」%増えます。</p><p>舞台の星霊1人につき、1夜に1回。</p>${me && me.cap === 'hagane' && !banned('captain') ? `<p class="tritip">「${E.CAPTAINS.hagane.name}」の力で、1回ごとにさらに+${E.HAGANE * me.rank}%（お店のランク${me.rank}×${E.HAGANE}）。</p>` : ''}${me && me.itemUp ? `<p>今は+${me.itemUp}%です。</p>` : ''}`; }
+const freeStar = () => !!me && me.cap === 'hagane' && !banned('captain');
+function starTip() { return `<h3>アイテム強化（星霊の力）</h3><p>${freeStar() ? '無料' : 'コイン1枚'}で、アイテムで上がる攻撃力と体力が、ずっと「ランク×3」%増えます。</p><p>舞台の星霊1人につき、1夜に1回。${freeStar() ? '星霊がいない夜も、1回使えます。' : ''}</p>${me && me.cap === 'hagane' && !banned('captain') ? `<p class="tritip">「${E.CAPTAINS.hagane.name}」の力で、1回ごとにさらに+${E.HAGANE * me.rank}%（お店のランク${me.rank}×${E.HAGANE}）。</p>` : ''}${me && me.itemUp ? `<p>今は+${me.itemUp}%です。</p>` : ''}`; }
 function starBtn() {
   const s = E.starPlan(g, me); if (!s) return '';
-  return `<button class="btn starup" data-act="star" data-tip="b:star" aria-label="アイテム強化 +${s.pct}% コイン1枚" ${me.gold < 1 ? 'disabled' : ''}><i>アイテム強化</i><em${s.pct > 99 ? ' class="w"' : ''}>+${s.pct}%</em>${s.smith ? `<s>ハガネ+${s.smith}%</s>` : ''}<span><b>1</b>${s.left > 1 ? `<u>あと${s.left}回</u>` : ''}</span></button>`;
+  return `<button class="btn starup" data-act="star" data-tip="b:star" aria-label="アイテム強化 +${s.pct}% ${s.cost ? 'コイン1枚' : '無料'}" ${me.gold < s.cost ? 'disabled' : ''}><i>アイテム強化</i><em${s.pct > 99 ? ' class="w"' : ''}>+${s.pct}%</em>${s.smith ? `<s>ハガネ+${s.smith}%</s>` : ''}<span>${s.cost ? '<b>1</b>' : '<q>無料</q>'}${s.left > 1 ? `<u>あと${s.left}回</u>` : ''}</span></button>`;
 }
 function chipsHTML() {
   const L = [], tb = topBond();
@@ -958,9 +963,9 @@ function doIt(fn, sound) {
   lostNote(); { const w = (me.wUp || 0) - pw0[0], k = (me.kUp || 0) - pw0[1]; if (!toast && !got && view === 'shop' && (w > 0 || k > 0)) toast = w > 0 ? `潮の力が${w}増えて、今は+${plusNow('ushio')}/+${plusNow('ushio')}。` : `影の力が${k}増えて、今は+${plusNow('kage')}/+${plusNow('kage')}。`; } if (got && !toast) toast = got; showGain(old, cards, sound === 'spell' ? 50 : 250); if (was) bondUp(was);
   if (me.lastTriple) triNote();
   else if (sound) Sfx.play(sound);
-  if (!toast && fired.length) toast = burnSay(fired);
+  if (!toast && fired.length) toast = burnSay(fired, old);
   if (!toast && ((me.mkA || 0) > m0[0] || (me.mkH || 0) > m0[1])) toast = `機巧の力で、お店の機巧もずっと${say(`+${(me.mkA || 0) - m0[0]}/+${(me.mkH || 0) - m0[1]}`)}になりました。`;
-  if (!toast && !st0 && !starSaid && E.starPlan(g, me)) { starSaid = true; toast = '星霊が舞台に出ました。「アイテム強化」のボタンで、コイン1枚からアイテムを強くできます。'; }
+  if (!toast && !st0 && !starSaid && (E.starPlan(g, me) || {}).cost) { starSaid = true; toast = '星霊が舞台に出ました。「アイテム強化」のボタンで、コイン1枚からアイテムを強くできます。'; }
   return true;
 }
 function bellNote() { if (me.bell && !toast) toast = `スズの力で、「${me.bell}」が控えに入りました。`; me.bell = null; }
@@ -995,7 +1000,7 @@ function act(name, ds) {
   if (name === 'bans') { modal = { bans: 1 }; Sfx.play('click'); render(); return; }
   if (name === 'peek') { modal = { peek: +ds.i }; Sfx.play('click'); render(); return; }
   if (name === 'close') { modal = null; render(); return; }
-  if (name === 'kin') { const r = document.getElementById('rpage'), t = ds.kin ? document.getElementById('kin-' + ds.kin) : r.querySelector('.kinl'); Sfx.play('pick'); r.scrollTop += t.getBoundingClientRect().top - r.getBoundingClientRect().top - (ds.kin ? 0 : 8); return; }
+  if (name === 'kin') { const r = document.getElementById('rpage'), t = ds.kin ? document.getElementById('kin-' + ds.kin) : r.querySelector('.kinl'); Sfx.play('pick'); { let y = 0; for (let e = t; e && e !== r; e = e.offsetParent) y += e.offsetTop; r.scrollTop = y - (ds.kin ? 0 : 8); } return; }
   if (name === 'menu') { hideTip(); sel = null; mode = null; modal = { menu: 1 }; Sfx.play('click'); render(); return; }
   if (name === 'home') { if (!g) return; hideTip(); sel = null; mode = null; modal = { home: 1 }; Sfx.play('click'); render(); const n = document.getElementById('homeNo'); if (n) n.focus({ preventScroll: true }); return; }
   if (name === 'homeYes') { if (!modal || !modal.home) return; modal = null; sel = null; mode = null; toast = ''; playToken++; man = null; FX.clear(); Sfx.play('click'); act('again'); return; }
@@ -1027,7 +1032,7 @@ function act(name, ds) {
     else if (name === 'reroll') { doIt(() => E.reroll(g, me), 'reroll'); sel = null; }
     else if (name === 'star') {
       const s = E.starPlan(g, me);
-      if (doIt(() => E.starUp(g, me), 'triple')) { toast = `アイテムで上がる攻撃力と体力が、ずっと${s.pct}%増えました（${s.smith ? `うちハガネの力で+${s.smith}%。` : ''}合わせて+${me.itemUp}%）。`; setTimeout(() => { const el = view === 'shop' && tokOf(s.uid); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width); pop(el, `強化\n+${s.pct}%`, 'buff keep'); } }, 60); }
+      if (doIt(() => E.starUp(g, me), 'triple')) { toast = `アイテムで上がる攻撃力と体力が、ずっと${s.pct}%増えました（${s.smith ? `うちハガネの力で+${s.smith}%。` : ''}合わせて+${me.itemUp}%）。`; setTimeout(() => { const el = view === 'shop' && (s.uid ? tokOf(s.uid) : document.getElementById('capMe')); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width); pop(el, `強化\n+${s.pct}%`, 'buff keep'); } }, 60); }
     }
     else if (name === 'way') {
       const m = !isMan(); store.set('edogate-way', m ? 'manual' : 'auto'); isMan.v = m; Sfx.play('click'); sel = null; mode = null; hideTip();
@@ -1179,7 +1184,7 @@ function aimBurn(d, x, y) {
 }
 function showJoin(d, el, burn) {
   d.jm.hidden = !el; if (d.over === el) return; d.over = el; d.jm.classList.toggle('burn', !!burn);
-  if (el) { const t = me.board.find(u => u.uid === el.dataset.uid), h = d.home.get(el); el.classList.add('join'); const bp = burn && E.burnPlan(me, d.item, t); d.jm.innerHTML = burn ? `<b>くべる</b><span>攻撃${t.atk + bp.a}・体力${t.hp + bp.h}</span>` : `<b>合体</b><span>攻撃${t.atk + d.item.atk}・体力${t.hp + d.item.hp}</span>`; d.jm.style.left = h[0] + 'px'; d.jm.style.top = h[1] + d.tw * .12 + 'px'; }
+  if (el) { const t = me.board.find(u => u.uid === el.dataset.uid), h = d.home.get(el); el.classList.add('join'); const bp = burn && (E.tryFeed(g, me, d.zone, d.zone === 'board' ? me.board.indexOf(d.item) : me.hand.indexOf(d.item), t.uid) || t); d.jm.innerHTML = burn ? `<b>くべる</b><span>攻撃${bp.atk}・体力${bp.hp}</span>` : `<b>合体</b><span>攻撃${t.atk + d.item.atk}・体力${t.hp + d.item.hp}</span>`; d.jm.style.left = h[0] + 'px'; d.jm.style.top = h[1] + d.tw * .12 + 'px'; }
 }
 function clearMarks() { app.querySelectorAll('#boardRow .target-ok').forEach(el => el.classList.remove('target-ok', 'aim')); const sz = document.getElementById('sellzone'); if (sz) sz.classList.remove('hot'); }
 const GROW = 1.14;
