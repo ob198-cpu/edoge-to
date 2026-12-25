@@ -38,7 +38,7 @@ window.buildRules = function (E, ui) {
       <p class="lead">お店には団員が数人と、アイテムが1枚並びます。どれも、お店のランク以下のものです。</p>
       <h3>できること</h3>
       ${table(['すること', 'コイン', 'くわしく'], [
-        ['団員を雇う', `${E.COST_BUY}`, 'どのランクでも同じです。'],
+        ['団員を雇う', `${E.COST_BUY}`, `どのランクでも同じです。団長が「${E.CAPTAINS.roku.name}」なら、今のランクの団員は1枚安くなります。`],
         ['アイテムを買う', `1～${Math.max(...Object.keys(S).map(k => S[k].cost))}`, '値段は札の下に出ます。'],
         ['団員を売る', `${E.GAIN_SELL}もらう`, '舞台の団員をお店へ引っぱります。「極」でも同じです。'],
         ['入れ替え', `${E.COST_REROLL}`, '並んでいる団員とアイテムを、すべて新しくします。何度でもできます。'],
@@ -178,7 +178,7 @@ window.buildRules = function (E, ui) {
       <ul><li>お店と控えの札: 焔族の上に重ねて少し待ち、「くべる」と出たら離します。</li><li>舞台の団員: 押して「くべる」をえらび、強さを渡す焔族を押します。</li><li>焔族がくべるたびに、さらに${ui.say(`+${E.FLAME}/+${E.FLAME}`)}。「極」と結束で増えます。</li><li>控えの「極」は、先に舞台へ出すまでくべられません。</li></ul>
       <h4>炭</h4>
       <p>くべるための団員です。もとは攻撃1・体力1。${E.COAL}人くべるごとに、どちらも1ずつ大きくなって出てきます。</p>
-      <ul><li><b>くべる</b>: 焔族を強くします。</li><li><b>売る</b>: 舞台に出してから売ると、コイン1枚です。</li><li><b>「極」にする</b>: 3人そろうと「極」になります。舞台に出すと、上のランクの団員を1人もらえます。</li><li><b>控えに加える団員</b>: ${names(['sumiuri'])}</li><li><b>そのままくべる団員</b>: ${names(['hifuki', 'hanabi'])}</li></ul>
+      <ul><li><b>くべる</b>: 焔族を強くします。</li><li><b>売る</b>: 舞台に出してから売ると、コイン1枚です。</li><li><b>「極」にする</b>: 3人そろうと「極」になります。舞台に出すと、上のランクの団員を1人もらえます。団長が「${E.CAPTAINS.yami.name}」のときは、なりません。</li><li><b>控えに加える団員</b>: ${names(['haikaburi', 'sumiuri'])}</li><li><b>そのままくべる団員</b>: ${names(['hifuki', 'bakuchiku', 'hanabi'])}</li></ul>
       <h4>炭といっしょに大きくなる力</h4>
       <p>${names(E.COALERS)}</p>
       <p>焔族の種族の力も、炭が${E.FSTEP}大きくなるごとに1増えます。</p>
@@ -188,7 +188,7 @@ window.buildRules = function (E, ui) {
       <p>敵全員に、同時にダメージを与えます。「怨恨」と、「護符が割れるたび」「倒れるたび」の力を働かせません。「形見」は働きます。</p>
       <h3 class="kinh" id="kin-kage">影の力（影）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <p>倒れるたびに、影がずっと増える量です。はじめは${ui.say(`+${E.SHADE}/+${E.SHADE}`)}です。</p>
-      <ul><li><b>増やす団員</b>: ${names(['kagenui', 'yotaka', 'nakime', 'kagemusha'])}</li><li><b>いっしょに大きくなる力</b>: ${names(E.SHADERS)}</li></ul>
+      <ul><li><b>増やす団員</b>: ${names(['kagenui', 'yotaka', 'nakime', 'kagemusha'])}</li><li><b>攻撃力だけを増やす団員</b>: ${names(['hakamori'])}</li><li><b>いっしょに大きくなる力</b>: ${names(E.SHADERS)}</li></ul>
       <h3 class="kinh" id="kin-hoshi">アイテム強化（星霊）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <p>舞台に星霊がいる夜は、コイン1枚で、アイテムで上がる攻撃力と体力を、ずっと「ランク×3」%増やせます。</p>
       <ul><li>星霊1人につき、1夜に1回。ランクの高い星霊から使います。</li><li>「極」と結束で、さらに増えます。</li><li>端数は切り上げ。${nm('s', 'onigiri')}（+2/+2）は、1%の強化でも+3/+3になります。</li><li><b>さらに増やす団員</b>: ${names(['deshi', 'kenja'])}</li><li>団長が${nm('c', 'hagane')}なら、ボタンは無料で、星霊がいない夜も1回使えます。1回ごとに、さらに「お店のランク×${E.HAGANE}」%多く増えます。</li><li><b>強化が乗る力</b>: ${names(E.ITEMERS)}</li></ul>
@@ -253,6 +253,16 @@ window.buildRules = function (E, ui) {
       <div class="list">${Object.keys(E.BANS).map(k => `<section><span class="ic" style="background-image:url(img/b_${k}.webp)"></span><div><h4>${esc(E.BANS[k].name)} 禁止</h4><p>${esc(ui.say(E.BANS[k].text))}</p></div></section>`).join('')}</div>
 ` },
 
+    { t: 'ストーリー', h: () => `
+      <p class="lead">タイトルの「ストーリー」から、${E.TALES.length}つの章を順に遊びます。</p>
+      <h3>ふつうの対戦とのちがい</h3>
+      <ul><li>相手は3人です。あなたが最後まで残ると、章をクリアします。</li><li>体力は${E.TALES[0].hp}で始まります（${E.CAPTAINS.gon.name}は、いつもどおり多く始まります）。</li><li>お店に並ぶ種族は、章ごとに決まっています。</li><li>章ごとに「きまり」とボスがいます。対戦中に「きまり」を押すと、内容とヒントを読めます。</li><li>禁止カードはありません。</li></ul>
+      <h3>クリアすると</h3>
+      <ul><li>相手だった団長が仲間になり、次の章から団長にえらべます。</li><li>「お土産」をもらえます。次の章から、1つだけ持っていけます。</li><li>「合言葉」が出ます。ほかのスマホやパソコンで入れると、続きから遊べます。</li></ul>
+      <h3>負けたとき</h3>
+      <p>何度でもやり直せます。負けるたびに応援が付き、毎晩のコインが1枚多くなります（${E.CHEER_MAX}枚まで）。</p>
+      <h3>お土産</h3>
+      ${table(['お土産', '力'], E.TALES.map(t => ['<span class="nw">' + E.GIFTS[t.gift].name + '</span>', E.GIFTS[t.gift].text]))}` },
     { t: '戦いと勝敗', h: () => `
       <p class="lead">どちらかの舞台の団員がいなくなると決着です。</p>
       <h3>オートとマニュアル</h3>

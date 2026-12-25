@@ -13,13 +13,15 @@ const WORDS = [['名乗り', '舞台に出したとき、1度だけ働く。'], 
 WORDS.unshift(...Object.values(E.TERMS).map(t => [t.name, t.desc]));   // このゲームだけの言葉を先に
 /* 説明文に出てくる言葉の意味を、その場に並べる */
 function gloss(t, kws) {
-  const L = E.KW.filter(k => (kws && kws.includes(k)) || t.includes(KW_MARK[k])).map(k => `<dt><i class="mk k-${k}">${KW_MARK[k]}</i></dt><dd>${E.KEYWORDS[k].desc}</dd>`)
+  const L = E.KW.filter(k => (kws && kws.includes(k)) || t.includes(KW_MARK[k])).filter(k => !t.includes('「' + KW_MARK[k] + '」を持つ：')).map(k => `<dt><i class="mk k-${k}">${KW_MARK[k]}</i></dt><dd>${E.KEYWORDS[k].desc}</dd>`)
     .concat(WORDS.filter(w => w[0] !== 'これを強化する' && t.includes(w[0])).map(w => `<dt>${w[0].replace(/[「」]/g, '')}</dt><dd>${w[1]}</dd>`));
   return L.length ? `<dl>${L.join('')}</dl>` : '';
 }
-const NICK = { gon: 'ゴン', mina: 'ミナ', roku: 'ロク', hagane: 'ハガネ', zeni: 'ゼニー', asa: 'アサ', tsumugi: 'ツムギ', raiden: 'ライデン', kagari: 'カガリ', suzu: 'スズ', tome: 'トメ', yami: 'ヤミ', hina: 'ヒナ', kiri: 'キリ', mari: 'マリ', dai: 'ダイ' };
+const NICK = { gon: 'ゴン', mina: 'ミナ', roku: 'ロク', hagane: 'ハガネ', zeni: 'ゼニー', asa: 'アサ', tsumugi: 'ツムギ', raiden: 'ライデン', kagari: 'カガリ', suzu: 'スズ', tome: 'トメ', yami: 'ヤミ', hina: 'ヒナ', kiri: 'キリ', mari: 'マリ', dai: 'ダイ', daiseirei: '大精霊', eikyu: '永久機関', daio: '大王', entei: '炎帝', kenja: '大賢者', tamakui: '魂喰らい', tokoyo: '女王' };
 let g = null, me = null;
-let view = 'title';              // title | shop | combat | over
+let view = 'title', tale = null;   // tale: 物語の会話の場面 { ch, part, i }
+const TL = window.HoshiTale, TALES = E.TALES;
+let talePick = null;              // title | shop | combat | over
 let sel = null, mode = null;     // 選択中の札のuid / 'skill'（団長の力の対象選び）
 let toast = '';
 let modal = null;                // null | 'book' | { peek: idx }
@@ -37,7 +39,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 /* ---------- 絵 ---------- */
 const V = window.HOSHI_V || 0;
 const img = (k, id) => `style="background-image:url(img/${k}_${id}.webp?v=${V})"`;
-const por = (cap, id, tip) => `<span class="por"${id ? ` id="${id}"` : ''}${tip ? ` data-tip="c:${cap}"` : ''}><span class="pic" ${img('c', cap)}></span></span>`;
+const por = (cap, id, tip) => `<span class="por"${id ? ` id="${id}"` : ''}${tip ? ` data-tip="c:${cap}"` : ''}><span class="pic" ${img(E.CAPTAINS[cap] ? 'c' : 'u', cap)}></span></span>`;
 const P = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--p')) || 1;
 
 /* 縦長の画面では4人ずつ2列に並べる。1〜4人目が前の列（相手に近い側）、5人目からが後ろの列。
@@ -52,7 +54,7 @@ function nameCls(n) { return n.length >= 8 ? ' xlong' : n.length >= 7 ? ' long' 
 const priceHTML = c => `<b class="price${me && me.gold < c ? ' short' : ''}" aria-label="コイン${c}枚">${c || 'ただ'}</b>`;
 /* 同じ団員があと何人いれば「極」になるか。'now': お店の札を雇えばそろう / 'pair': 2人いて、あと1人 */
 function triOf(id, extra) {
-  if (banned('kiwami')) return { own: 0, k: '' };
+  if (E.noTri(me, id)) return { own: 0, k: '' };
   const same = u => !u.sp && u.id === id && !u.golden, own = me.board.concat(me.hand).filter(same).length, shop = me.shop.filter(same).length + (extra || 0);
   return { own: own, k: own + shop >= 3 && shop ? 'now' : own === 2 ? 'pair' : '' };
 }
@@ -113,13 +115,14 @@ const numNow = u => (view === 'shop' && !!me && (mineNow(u) || (me.discover && !
 const mineNow = u => view === 'shop' && !!me && me.shop.concat(me.board, me.hand).includes(u);
 /* 潮族・影の力は、増える量がずっと大きくなる。説明には、今の量を出す */
 const plusNow = c => (c === 'ushio' ? E.WAVE + (me.wUp || 0) : E.SHADE + (me.kUp || 0));
-function traitNow(c) { const t = E.TRAITS[c]; if (view === 'shop' && me && c === 'mori') { const n = E.leafOf(me); return t.replace(`+${E.LEAF}/+${E.LEAF}`, `+${n}/+${n}`); } if (view === 'shop' && me && c === 'homura') { const n = E.flameOf(me); return t.replace(`+${E.FLAME}/+${E.FLAME}`, `+${n}/+${n}`).replace(/炭が.*$/, ''); } if (view !== 'shop' || !me || (c !== 'ushio' && c !== 'kage')) return t; const n = plusNow(c), o = c === 'ushio' ? E.WAVE : E.SHADE; return t.replace(`+${o}/+${o}`, `+${n}/+${n}`); }
+const shadeNow = () => `+${plusNow('kage') + (me.kA || 0)}/+${plusNow('kage')}`;
+function traitNow(c) { const t = E.TRAITS[c]; if (view === 'shop' && me && c === 'mori') { const n = E.leafOf(me); return t.replace(`+${E.LEAF}/+${E.LEAF}`, `+${n}/+${n}`); } if (view === 'shop' && me && c === 'homura') { const n = E.flameOf(me); return t.replace(`+${E.FLAME}/+${E.FLAME}`, `+${n}/+${n}`).replace(/炭が.*$/, ''); } if (view !== 'shop' || !me || (c !== 'ushio' && c !== 'kage')) return t; const n = plusNow(c), o = c === 'ushio' ? E.WAVE : E.SHADE; return t.replace(`+${o}/+${o}`, c === 'kage' ? shadeNow() : `+${n}/+${n}`); }
 /* 力の数が、何といっしょに大きくなるか */
 function srcNote(u) {
   if (!numNow(u)) return ''; const x = E.numsOf(me), i = u.id, P = t => `<p class="tritip src">${t}</p>`;
   if (E.COALERS.includes(i)) return P(`炭が大きいほど、数が増える（今の炭は${x.coal}/${x.coal}）。`);
   if (E.WAVERS.includes(i)) return P(`潮の力が大きいほど、数が増える（今は+${x.wave}）。`);
-  if (E.SHADERS.includes(i)) return P(`影の力が大きいほど、数が増える（今は+${x.shade}）。`);
+  if (E.SHADERS.includes(i)) return P(`影の力が大きいほど、数が増える（今は${x.shadeA === x.shade ? `+${x.shade}` : `攻撃+${x.shadeA}・体力+${x.shade}`}）。`);
   if (E.RINGERS.includes(i) || E.HALFERS.includes(i)) return P(`年輪が多いほど、数が増える（今の年輪は${me.ring || 0}）。`);
   if (i === 'futago') return P((me.twice || 0) >= E.TWICE ? '今夜の分は、もう使った。' : me.board.includes(u) ? `今夜は、あと${E.TWICE - (me.twice || 0)}枚、アイテムが${E.twiceOf(me)}回働く。` : '舞台に出すと、今夜から働く。');
   if (i === 'sennen') return P(`年輪が多いほど、倍率が上がる（今の年輪は${me.ring || 0}）。`);
@@ -223,11 +226,12 @@ function tipHTML(key) {
   const k = key.slice(0, 1), v = key.slice(2);
   if (k === 'd') return unitTip(proto(v));
   if (k === 's') return spellTip(v, 'shop');
-  if (k === 'c') { const c = E.CAPTAINS[v]; return `<h3>${esc(c.name)}</h3><div class="sub">団長${c.skill ? '・使う力（1夜に1回）' : '・いつも働く力'}</div><p>${c.skill && c.skill.cost ? `コイン${c.skill.cost}枚: ` : ''}${esc(say(c.text))}</p>${me && g && v === 'suzu' && me.cap === 'suzu' && !banned('captain') ? `<p class="tritip">${E.bellNight(g) ? '今夜は、「戦いへ」を押すともらえる。' : '今夜はもらえない。次は明日の夜。'}</p>` : ''}${me && v === 'hagane' && me.cap === 'hagane' && !banned('captain') ? `<p class="tritip">今は、ボタン1回ごとに+${E.HAGANE * me.rank}%。</p>` : ''}${me && v === 'hina' && me.cap === 'hina' && !banned('captain') ? `<p class="tritip">今は、毎晩${me.pay || 0}枚多く配られる。</p>` : ''}${me && v === me.cap && banned('captain') ? '<p class="nope">禁止カードのため、この力は働きません。</p>' : ''}${gloss(c.text)}`; }
+  if (k === 'c') { const c = E.capOf(v); return `<h3>${esc(c.name)}</h3><div class="sub">${E.BOSSES[v] ? 'この章のボス' : '団長'}${c.skill ? '・使う力（1夜に1回）' : '・いつも働く力'}</div><p>${c.skill && c.skill.cost ? `コイン${c.skill.cost}枚: ` : ''}${esc(say(c.text))}</p>${me && g && v === 'suzu' && me.cap === 'suzu' && !banned('captain') ? `<p class="tritip">${E.bellNight(g) ? '今夜は、「戦いへ」を押すともらえる。' : '今夜はもらえない。次は明日の夜。'}</p>` : ''}${me && v === 'hagane' && me.cap === 'hagane' && !banned('captain') ? `<p class="tritip">今は、ボタン1回ごとに+${E.HAGANE * me.rank}%。</p>` : ''}${me && v === 'hina' && me.cap === 'hina' && !banned('captain') ? `<p class="tritip">今は、毎晩${me.pay || 0}枚多く配られる。</p>` : ''}${me && v === me.cap && banned('captain') ? '<p class="nope">禁止カードのため、この力は働きません。</p>' : ''}${gloss(c.text)}`; }
   if (k === 'x') return banTip();
   if (k === 'm') return CHIP_TIP[v]();
-  if (k === 'b') return TIPS[v] || '';
-  if (k === 'p') { const p = g.players[+v], c = E.CAPTAINS[p.cap]; return `<h3>${esc(p.name)}</h3><div class="sub">${rankText(+v)}</div>${p.alive && !noRank() ? '<p>順位は、体力の多い順です。</p>' : ''}<p>${esc(say(c.text))}</p><p>押すと、最後に見た旅団を確認できます。</p>`; }
+  if (k === 'b') return v === 'coin' && me && me.cap === 'roku' ? TIPS.coin.replace('枚、入れ替え', `枚（今のランクは${E.COST_BUY - 1}枚）、入れ替え`) : TIPS[v] || '';
+  if (k === 'y') return landTip();
+  if (k === 'p') { const p = g.players[+v], c = E.capOf(p.cap); return `<h3>${esc(p.name)}</h3><div class="sub">${rankText(+v)}</div>${p.alive && !noRank() ? '<p>順位は、体力の多い順です。</p>' : ''}<p>${esc(say(c.text))}</p><p>押すと、最後に見た旅団を確認できます。</p>`; }
   if (k === 'u') {
     if (v === 'shopspell' && me && me.spell) return spellTip(me.spell, 'shop');
     const all = me ? me.shop.concat(me.board, me.hand) : [];
@@ -306,7 +310,7 @@ const CHIP_TIP = {
   burnt: () => { const n = E.coalOf(me), b = me.burnt || 0; return `<h3>炭 ${n}/${n}</h3><p>今、出てくる「炭」の攻撃力と体力です。3人くべるごとに、1ずつ大きくなります。これまで${b}人くべたので、あと${E.COAL - b % E.COAL}人で${n + 1}/${n + 1}です。</p><p>炭が大きくなるほど、次の団員の力も大きくなります。</p><p>${E.COALERS.map(i => D[i].name).join('・')}</p><p>焔族の種族の力は、炭が${E.FSTEP}大きくなるごとに+1/+1。今は${say(`+${E.flameOf(me)}/+${E.flameOf(me)}`)}です。</p>`; },
   ring: () => `<h3>年輪 ${me.ring || 0}</h3><p>場に1つだけたまる数です。森霊の力で増える攻撃力と体力が、今は次の分だけ大きくなっています。</p><p><b>+${me.ring || 0}</b>（年輪の数）${E.RINGERS.map(i => D[i].name + (i === 'tsuta' ? '（この2倍）' : '')).join('・')}</p><p><b>+${E.halfOf(me.ring || 0)}</b>（年輪の半分）${E.HALFERS.map(i => D[i].name).join('・')}</p><p><b>+${E.leafOf(me) - E.LEAF}</b>（年輪${E.RSTEP}ごとに1）森霊の種族の力</p><p>「年輪を1増やす」団員が働くたびに増えます。「土中育成」の団員を控えに置くと、毎晩${E.REST}増えます。</p>`,
   wave: () => `<h3>潮族の力 +${plusNow('ushio')}/+${plusNow('ushio')}</h3><p>「護符」が割れるたびに、潮族がずっと増える量です。「${D.odoriko.name}」と「${D.banto.name}」が、この量を増やします。</p><p>${E.WAVERS.map(i => `「${D[i].name}」`).join('と')}の力も、いっしょに大きくなります。</p>`,
-  shade: () => `<h3>影の力 +${plusNow('kage')}/+${plusNow('kage')}</h3><p>倒れるたびに、影がずっと増える量です。「${D.kagenui.name}」「${D.yotaka.name}」「${D.nakime.name}」「${D.kagemusha.name}」が、この量を増やします。</p><p>${E.SHADERS.map(i => `「${D[i].name}」`).join('')}の力も、いっしょに大きくなります。</p>`,
+  shade: () => `<h3>影の力 ${shadeNow()}</h3><p>倒れるたびに、影がずっと増える量です。「${D.kagenui.name}」「${D.yotaka.name}」「${D.nakime.name}」「${D.kagemusha.name}」が、この量を増やします。「${D.hakamori.name}」は、攻撃力だけを増やします。</p><p>${E.SHADERS.map(i => `「${D[i].name}」`).join('')}の力も、いっしょに大きくなります。</p>`,
   item: () => `<h3>アイテム強化 +${me.itemUp}%</h3><p>アイテムで上がる攻撃力と体力が、${me.itemUp}%増えています。</p><p>${E.ITEMERS.map(i => `「${D[i].name}」`).join('')}の力にも乗ります。</p>`
 };
 /* 星霊の力: コイン1枚で、アイテムをずっと強くする */
@@ -322,7 +326,7 @@ function chipsHTML() {
   if (me.mkA || me.mkH) L.push(['mk', 'kiko', '機巧', '店の機巧', me.mkA === me.mkH ? '+' + me.mkA : `+${me.mkA || 0}/${me.mkH || 0}`]);
   if (me.ring || me.board.concat(me.hand).some(u => !u.sp && (D[u.id].rest || ['kataribe', 'tanemaki', 'okina'].includes(u.id)))) L.push(['ring', 'mori', '年輪', '年輪', me.ring || 0]);
   if (me.wUp || me.board.concat(me.hand).some(u => E.WAVERS.includes(u.id))) L.push(['wave', 'ushio', '潮の力', '潮の力', '+' + plusNow('ushio')]);
-  if (me.kUp || me.board.concat(me.hand).some(u => E.SHADERS.includes(u.id))) L.push(['shade', 'kage', '影の力', '影の力', '+' + plusNow('kage')]);
+  if (me.kUp || me.kA || me.board.concat(me.hand).some(u => E.SHADERS.includes(u.id))) L.push(['shade', 'kage', '影の力', '影の力', me.kA ? shadeNow() : '+' + plusNow('kage')]);
   if (me.board.concat(me.hand).some(u => !u.sp && (E.COALERS.concat(['sumiuri', 'hifuki', 'hanabi']).includes(u.id) || (me.burnt && E.isC(u, 'homura'))))) L.push(['burnt', 'homura', '炭', '炭', E.coalOf(me)]);
   if (me.itemUp) L.push(['item', 'hoshi', 'アイテム', 'アイテム', `+${me.itemUp}%`]);
   if (me.pay) L.push(['pay', 'none', '毎晩コイン', '毎晩のコイン', '+' + me.pay]);
@@ -347,7 +351,7 @@ function banCard(k, i, flip) {
 function banTip() { return `<h3>禁止カード（${E.LEVELS[g.level].name}）</h3>` + banIds().map(k => `<p><b>${esc(E.BANS[k].name)} 禁止</b><br>${esc(E.BANS[k].text)}${banNote(k)}</p>`).join(''); }
 const isMan = () => store.get('edogate-way') === 'manual' || (isMan.v && !store.get('edogate-way'));   // オートかマニュアルか。前に選んだほうを覚えておく
 const wayHTML = () => `<button class="waysw${isMan() ? ' man' : ''}" data-act="way" data-tip="b:way" role="switch" aria-checked="${isMan()}" aria-label="マニュアルで戦う"><i></i><span>オート</span><span>マニュアル</span></button>`;
-function banChips() { const L = me.ban ? banIds() : []; return L.length ? `<button class="banchip" data-act="bans" data-tip="x:1" aria-label="禁止カードを見る"><span class="bl">禁止</span>${L.map(k => `<i ${img('b', k)}></i>`).join('')}</button>` : ''; }
+function banChips() { if (g.tale) return `<button class="banchip landchip" data-act="land" data-tip="y:1" aria-label="この章のきまりを見る"><span class="bl">きまり</span><b>${E.LANDS[me.land].name}</b></button>`; const L = me.ban ? banIds() : []; return L.length ? `<button class="banchip" data-act="bans" data-tip="x:1" aria-label="禁止カードを見る"><span class="bl">禁止</span>${L.map(k => `<i ${img('b', k)}></i>`).join('')}</button>` : ''; }
 function levelHTML() {
   return `<div class="select lvsel"><h2>難易度をえらぶ</h2><div class="lvls">${Object.keys(E.LEVELS).map((k, i) => { const l = E.LEVELS[k], t = LV_TEXT[k]; return `<button class="lvcard lv-${k}" style="--i:${i}" data-act="level" data-k="${k}"><span class="fan f${l.cards}">${l.cards ? cardBack.repeat(l.cards) : `<span class="ease" ${img('s', 'onigiri')}></span>`}</span><span class="lvtx"><span class="nm">${l.name}</span><b>${t[0]}</b><span class="tx">${t[1]}</span>${t[2] ? `<span class="rec">${t[2]}</span>` : ''}</span></button>`; }).join('')}</div>
     <p class="lvnote">禁止カードは、毎回くじで決まります。相手のコインが変わるのは、第3夜からです。</p><button class="btn" data-act="toTitle">もどる</button></div>`;
@@ -356,9 +360,105 @@ function bansHTML() {
   return `<div class="select bansel"><h2>${E.LEVELS[level].name}の禁止カード</h2><div class="bcards n${bans.length}">${bans.map((k, i) => banCard(k, i, true)).join('')}</div><button class="gong ready next" data-act="toCaps" style="--i:${bans.length}">団長へ</button><p class="lvnote" style="--i:${bans.length}">最後の夜まで続きます。あなただけにかかります。</p></div>`;
 }
 
+/* ---------- 物語 ---------- */
+/* 記録: done=クリアした章の数、lose=章ごとの負けた回数、gift・cap=前に選んだもの、best=章ごとの残り体力 */
+let taleRec = (() => { try { const r = JSON.parse(store.get('edogate-story') || '{}'); return r && typeof r === 'object' ? r : {}; } catch (e) { return {}; } })();
+function taleSave() { store.set('edogate-story', JSON.stringify(taleRec)); }
+const taleKept = () => { try { return JSON.parse(store.get('edogate-story') || '{}').done === taleRec.done; } catch (e) { return false; } };   // この画面で記録が残るか
+const taleDone = () => Math.max(0, Math.min(TALES.length, taleRec.done | 0));
+const taleTeam = () => ['mina', 'suzu'].concat(...TALES.slice(0, taleDone()).map(t => t.foes));
+const taleGifts = () => TALES.slice(0, taleDone()).map(t => t.gift);
+const taleNo = i => `第${i + 1}章`;
+const cheerOf = ch => (taleDone() > ch ? 0 : Math.min(E.CHEER_MAX, (taleRec.lose || {})[ch] | 0));
+const bgImg = n => `style="background-image:url(img/${n}.webp?v=${V})"`;
+function storyHTML() {
+  const d = taleDone();
+  return `<div class="story"><div class="sthead"><h2>${TL.title}</h2><p class="fires" aria-label="集めた種火 ${Math.min(6, d)}こ">種火 ${TALES.slice(0, 6).map((t, i) => `<i class="${i < d ? 'on' : ''}"></i>`).join('')}</p></div>
+    <ol class="chaps">${TL.chapters.map((c, i) => { const ok = i <= d, b = (taleRec.best || {})[i]; return `<li><button class="chap${i < d ? ' done' : i === d ? ' now' : ' lock'}" style="--i:${i}" data-act="taleCh" data-ch="${i}" ${ok ? '' : 'disabled'}><span class="cimg" ${bgImg('th' + (i + 1))}></span><span class="cno">${taleNo(i)}</span><span class="cnm">${ok ? c.name : '？？？'}</span>${i < d ? `<span class="cst">クリア${b ? `<small>体力${b}で優勝</small>` : ''}</span>` : i === d ? '<span class="cst go">ここへ進む</span>' : ''}${ok ? por(TALES[i].boss) : ''}</button></li>`; }).join('')}</ol>
+    <div class="stfoot"><button class="btn" data-act="toTitle">もどる</button><button class="btn" data-act="taleCode">合言葉を入れる</button></div></div>${modalHTML()}`;
+}
+function sceneLines() { const c = TL.chapters[tale.ch]; return tale.part === 'open' ? TL.opening : tale.part === 'end' ? TL.ending : c[tale.part]; }
+const sceneBg = () => (tale.part === 'open' ? 't0' : tale.part === 'end' ? 't8' : 't' + (tale.ch + 1));
+function sceneHTML() {
+  const L = sceneLines(), [who, tx] = L[tale.i], left = x => x === 'mina' || x === 'suzu', seen = L.slice(0, tale.i + 1).map(x => x[0]).filter(Boolean);
+  const l = seen.filter(left).pop(), r = seen.filter(x => !left(x)).pop(), face = (id, side) => (id ? `<span class="face ${side}${id === who ? ' on' : ''}${E.BOSSES[id] ? ' boss' : ''}${id === who && (tale.i === 0 || L[tale.i - 1][0] !== who) ? ' in' : ''}" ${img(E.CAPTAINS[id] ? 'c' : 'u', id)}></span>` : '');
+  return `<div class="scene" data-act="sceneNext"><div class="faces">${face(l, 'l')}${face(r, 'r')}</div><button class="btn skipb" data-act="sceneSkip">とばす</button>
+    <div class="say${who ? '' : ' tell'}">${who ? `<b class="who ${left(who) ? 'l' : 'r'}">${esc(E.capOf(who).name)}</b>` : ''}<p id="sayT" aria-live="polite">${esc(tx)}</p><button class="nexts" data-act="sceneNext" aria-label="次へ">${tale.i + 1 < L.length ? '次へ' : 'すすむ'}</button></div></div>`;
+}
+/* セリフを1文字ずつ出す。押すと全部出る */
+let typing = null;
+function typeOut() {
+  const p = document.getElementById('sayT'); if (!p) return; clearInterval(typing); const C = Array.from(p.textContent); let n = 0;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { typing = null; return; }
+  p.innerHTML = C.map(c => `<i>${esc(c)}</i>`).join(''); const S = p.children;
+  typing = setInterval(() => { for (let k = 0; k < 2 && n < S.length; k++) S[n++].className = 'on'; if (n >= S.length) { clearInterval(typing); typing = null; } }, 50);
+}
+function sceneGo(ch, part) { tale = { ch: ch, part: part, i: 0 }; view = 'scene'; render(); typeOut(); }
+function sceneEnd() {
+  clearInterval(typing); typing = null; const t = tale;
+  if (t.part === 'open') { sceneGo(0, 'before'); return; }
+  if (t.part === 'before') { taleReady(t.ch); return; }
+  if (t.part === 'after' && t.ch === TALES.length - 1) { Pics.need('dawn', () => { sceneGo(t.ch, 'end'); Sfx.play('win'); fires(7); }); return; }
+  view = 'over'; render(); Sfx.play('triple');
+}
+const fires = n => { for (let i = 0; i < n; i++) setTimeout(() => FX.firework(innerWidth * (.1 + Math.random() * .8), innerHeight * (.12 + Math.random() * .4), 110 * P()), i * 330); };
+/* 準備: 団長とお土産を選ぶ */
+function taleReady(ch) {
+  const team = taleTeam(), gs = taleGifts(); talePick = { ch: ch, cap: team.includes(taleRec.cap) ? taleRec.cap : 'mina', gift: gs.includes(taleRec.gift) ? taleRec.gift : gs[gs.length - 1] || null };
+  tale = null; view = 'prep'; render();
+}
+const landTxt = k => `<b>${esc(E.LANDS[k].name)}</b><span>${esc(E.LANDS[k].text)}</span>`;
+function prepHTML() {
+  const q = talePick, t = TALES[q.ch], c = E.CAPTAINS[q.cap], gs = taleGifts(), ch = cheerOf(q.ch), team = taleTeam();
+  const box = (h, body, cls) => `<section class="pbox ${cls || ''}"><h3>${h}</h3>${body}</section>`;
+  return `<div class="prep"><h2>${taleNo(q.ch)}　${TL.chapters[q.ch].name}</h2><div class="pcols"><div class="pcol">
+      ${box('この章のきまり', `<p class="land">${landTxt(t.land)}</p><p class="plan">お店に並ぶ種族: ${t.clans.length > 5 ? 'すべて' : t.clans.map(x => E.CLANS[x].name).join('・')}</p>`)}
+      ${box('相手は3人。最後まで残れば勝ち', `<div class="pfoe">${por(t.boss)}<p><b>${esc(E.BOSSES[t.boss].name)}</b>${esc(E.BOSSES[t.boss].text)}</p></div><p class="pals">${t.foes.map(f => `${por(f)}<span>${NICK[f]}</span>`).join('')}</p>`)}</div><div class="pcol">
+      ${box('団長をえらぶ', `<div class="pcaps${team.length > 4 ? '' : ' few'}" role="radiogroup" aria-label="団長">${team.map(id => `<button class="pc${id === q.cap ? ' on' : ''}" role="radio" aria-checked="${id === q.cap}" data-act="taleCap" data-cap="${id}" aria-label="${esc(E.CAPTAINS[id].name)}">${por(id)}<span>${NICK[id]}</span></button>`).join('')}</div><p class="ptx"><b>${esc(c.name)}</b>${esc(say(c.text))}</p>`)}
+      ${gs.length ? box('お土産を1つ持っていく', `<div class="pgifts" role="radiogroup" aria-label="お土産">${gs.map(k => `<button class="pg${k === q.gift ? ' on' : ''}" role="radio" aria-checked="${k === q.gift}" data-act="taleGift" data-k="${k}" aria-label="${E.GIFTS[k].name}"><i ${bgImg('g_' + k)}></i></button>`).join('')}</div><p class="ptx"><b>${E.GIFTS[q.gift].name}</b>${E.GIFTS[q.gift].text}</p>`) : ''}</div></div>
+    <div class="pgo"><button class="btn" data-act="story">地図へもどる</button><button class="gong ready" data-act="taleGo">出発</button><p class="pcheer">${ch ? `応援で、毎晩のコインが${ch}枚多くなります。` : ''}</p></div></div>`;
+}
+/* 結果 */
+function taleOver() {
+  const i = g.tale.ch, t = TALES[i], c = TL.chapters[i], win = me.place === 1;
+  if (!win) { const n = cheerOf(i); return `<div class="over tover"><h1>${me.place}位でした</h1><p>${taleNo(i)}「${c.name}」　第${g.tale.out || g.turn}夜で脱落</p>
+    <section class="pbox"><h3>この章のヒント</h3><p>${c.hint}</p></section>${n ? `<p class="pcheer">応援で、次は毎晩のコインが${n}枚多くなります。</p>` : ''}<div class="tbtn"><button class="btn" data-act="story">地図へもどる</button><button class="gong ready" data-act="taleRetry">もう一度</button></div></div>`; }
+  return `<div class="over tover"><h1>${taleNo(i)} クリア</h1><p>残り体力 ${me.hp}・第${g.turn}夜で優勝</p><div class="gains">
+    <section class="pbox"><h3>団長が仲間になった</h3><div class="gcaps">${t.foes.map(f => `<span data-tip="c:${f}">${por(f)}<b>${NICK[f]}</b></span>`).join('')}</div><p>次の章から、団長にえらべます。</p></section>
+    <section class="pbox"><h3>お土産をもらった</h3><i class="gimg" ${bgImg('g_' + t.gift)}></i><p><b>${E.GIFTS[t.gift].name}</b>${E.GIFTS[t.gift].text}</p></section>
+    <section class="pbox"><h3>つづきの合言葉</h3><p class="word">${c.word}</p><p>${taleKept() ? 'ほかのスマホやパソコンでも、これを入れると続きから遊べます。' : 'この画面では記録が残りません。次に開いたとき、これを入れると続きから遊べます。'}</p></section></div>
+    <button class="gong ready" data-act="story">${i + 1 < TALES.length ? 'つづける' : '地図へ'}</button></div>`;
+}
+function taleWon() {   // 記録を付ける。同じ試合で2度は付けない
+  if (g.tale.saved) return; g.tale.saved = 1; const i = g.tale.ch;
+  if (me.place === 1) { taleRec.done = Math.max(taleDone(), i + 1); (taleRec.best = taleRec.best || {})[i] = Math.max((taleRec.best || {})[i] | 0, me.hp); }
+  else { taleRec.lose = taleRec.lose || {}; taleRec.lose[i] = (taleRec.lose[i] | 0) + 1; }
+  taleSave();
+}
+const plainWord = s => String(s).normalize('NFKC').replace(/[\s　]/g, '').replace(/[ァ-ヶ]/g, x => String.fromCharCode(x.charCodeAt(0) - 96));
+function codeHTML() {
+  return `<div class="veil" data-act="close"><div class="dialog homedlg codedlg" role="dialog" aria-label="合言葉を入れる"><h2>合言葉を入れる</h2><p>章をクリアしたときに出た合言葉を入れると、その次の章から遊べます。</p>
+    <input id="taleWord" type="text" maxlength="12" autocomplete="off" enterkeyhint="done" aria-label="合言葉" placeholder="ひらがなで入れる"><p class="codemsg" id="codeMsg" role="status">${modal.msg || ''}</p><div class="homebtns"><button class="btn" data-act="close">やめる</button><button class="btn primary" data-act="taleWord">決める</button></div></div></div>`;
+}
+/* 対戦中: 土地のきまりとボスの力 */
+const landTip = () => { const t = TALES[g.tale.ch], G = g.tale.gift; return `<h3>${taleNo(g.tale.ch)} ${TL.chapters[g.tale.ch].name}</h3><p><b>${E.LANDS[t.land].name}</b><br>${E.LANDS[t.land].text}</p><p><b>ボス ${E.BOSSES[t.boss].name}</b><br>${say(E.BOSSES[t.boss].text)}</p>${G ? `<p><b>お土産 ${E.GIFTS[G].name}</b><br>${E.GIFTS[G].text}${G === 'suzu' ? (me.rung ? '（もう鳴りました）' : '（まだ使えます）') : ''}</p>` : ''}${me.cheer ? `<p><b>応援</b><br>毎晩のコインが${me.cheer}枚多い。</p>` : ''}`; };
+function landDlg() { const t = TALES[g.tale.ch], G = g.tale.gift; return `<div class="veil" data-act="close"><div class="dialog homedlg landdlg" role="dialog" aria-label="この章のきまり"><h2>${taleNo(g.tale.ch)}　${TL.chapters[g.tale.ch].name}</h2><section><h3>きまり: ${E.LANDS[t.land].name}</h3><p>${E.LANDS[t.land].text}</p></section><section><h3>ボス: ${E.BOSSES[t.boss].name}</h3><p>${say(E.BOSSES[t.boss].text)}</p></section>${G ? `<section><h3>お土産: ${E.GIFTS[G].name}</h3><p>${E.GIFTS[G].text}</p></section>` : ''}<section><h3>ヒント</h3><p>${TL.chapters[g.tale.ch].hint}</p></section><div class="homebtns"><button class="btn primary" data-act="close">閉じる</button></div></div></div>`; }
+function taleNote() {   // 夜の始まりに、届いたものと、章のきまりを知らせる
+  if (!g.tale) return; const L = []; if (me.rang) L.push(`「影の鈴」が鳴り、体力${me.hp}で持ちこたえました。`); me.rang = 0;
+  if (me.gift === 'tane' && (g.turn === 4 || g.turn === 8)) L.push('「炎のかけら」で、コインを4枚多くもらいました。');
+  if (g.turn === 1) L.push(`きまり「${E.LANDS[me.land].name}」: ${E.LANDS[me.land].text}`);
+  const by = {}; (me.came || []).forEach(x => { (by[x[0]] = by[x[0]] || []).push(`「${x[1]}」`); }); me.came = null; if (g.turn > 1 || !L.length || by[E.GIFTS.kagi.name]) Object.keys(by).forEach(k => L.push(`${k}で、${by[k].join('')}が控えに入りました。`));
+  if (L.length) toast = L.concat(toast || []).join(' ');
+}
+function rowSay(si, text) {
+  const row = document.getElementById(si === 0 ? 'rowA' : 'rowB'), T = row ? Array.from(row.querySelectorAll('.tok')) : []; if (!T.length) return;
+  const R = T.map(x => x.getBoundingClientRect()), s = document.createElement('span'), x = (Math.min(...R.map(r => r.left)) + Math.max(...R.map(r => r.right))) / 2; s.className = 'pop who'; s.textContent = text; s.style.left = x + 'px'; s.style.top = Math.min(...R.map(r => r.top)) + 'px';
+  fxLayer.appendChild(s); const w = s.offsetWidth / 2 + 4; s.style.left = Math.max(w, Math.min(innerWidth - w, x)) + 'px'; setTimeout(() => s.remove(), 1700);
+}
+
 /* ---------- 画面 ---------- */
 function titleHTML() {
-  return `<div class="title"><img class="logo" src="img/logo.webp?v=${V}" alt="ミユキッス"><button class="gong ready" data-act="toSelect">はじめる</button>
+  return `<div class="title"><img class="logo" src="img/logo.webp?v=${V}" alt="ミユキッス"><div class="starts"><button class="gong ready" data-act="toSelect">はじめる</button><button class="btn primary storyin" data-act="story">ストーリー<span>${taleDone() >= TALES.length ? '全章クリア' : taleDone() ? `第${taleDone() + 1}章から` : '全7章'}</span></button></div>
     <div class="opts"><button class="btn" data-act="howto">あそびかた</button><button class="btn" data-act="rules">詳しいルール</button><button class="btn" data-act="book">団員図鑑</button><button class="btn" data-act="mute" aria-pressed="${!Sfx.muted}">音 ${Sfx.muted ? 'なし' : 'あり'}</button></div><div class="ver">${verText()}</div></div>${modalHTML()}`;
 }
 /* 開いたままの古いページを、新しい版に切りかえる。ゲームの途中では切りかえず、次のゲームの前に行う */
@@ -376,6 +476,7 @@ function askNew() {
   document.head.appendChild(s);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) askNew(); });
+document.addEventListener('keydown', e => { if (e.isComposing) return; if (e.key === 'Enter' && e.target && e.target.id === 'taleWord') { e.preventDefault(); act('taleWord'); } else if (view === 'scene' && (e.key === 'Enter' || e.key === ' ') && !(e.target && e.target.closest && e.target.closest('button'))) { e.preventDefault(); act('sceneNext'); } });
 window.addEventListener('focus', askNew); window.addEventListener('pageshow', askNew); setInterval(() => { if (!document.hidden) askNew(); }, 60000);
 function selectHTML() {
   const off = bans.includes('captain');
@@ -392,7 +493,7 @@ function actionBar() {
   if (mode === 'burn' && s) return `<span class="msg">「${esc(D[s.item.id].name)}」を燃やして、強さを渡します。相手を、光っている焔族から選んでください。</span><button class="btn small" data-act="cancel">やめる</button>`;
   if (!s) return '';
   const bb = s.zone !== 'shop' && burnsOf(s.item).length ? '<button class="btn burnb" data-act="burn">くべる</button>' : '';
-  if (s.zone === 'shop') return `<button class="btn primary" data-act="buy" data-i="${s.i}">${handFull() && me.board.length < E.boardMax(me) ? lab('雇って舞台に出す', '雇って出す') : '雇う'} <b>${me.freeBuy > 0 ? 0 : E.COST_BUY}</b></button>`;
+  if (s.zone === 'shop') return `<button class="btn primary" data-act="buy" data-i="${s.i}">${handFull() && me.board.length < E.boardMax(me) ? lab('雇って舞台に出す', '雇って出す') : '雇う'} <b>${E.buyCost(me, s.item)}</b></button>`;
   if (s.zone === 'spell' && handFull() && S[me.spell].target && me.gold >= S[me.spell].cost) return `<span class="msg">${me.board.length ? '控えがいっぱいです。光っている団員を押すと、買ってすぐ使えます。' : '控えがいっぱいです。先に団員を舞台に出してください。'}</span>`;
   if (s.zone === 'spell') return `<button class="btn primary" data-act="buySpell">${handFull() && !S[me.spell].target ? lab('買ってすぐ使う', '買って使う') : lab('アイテムを買う', '買う')} <b>${S[me.spell].cost}</b></button>`;
   if (s.zone === 'hand') {
@@ -441,7 +542,7 @@ function refreshNote() {
 function dropTip(e) { if (e && e.target.closest && e.target.closest('.note, .gong')) return; hideTip(); if (noteKey) { noteKey = null; refreshNote(); } }
 app.addEventListener('scroll', e => { if (e.target.id === 'ntx') moreMark(); }, true);
 const nightText = () => `第${g.turn}夜`;
-const purseHTML = on => `<div class="purse${me.gold < 1 ? ' none' : ''}" data-tip="b:coin" aria-label="コイン ${me.gold}枚"><span class="c"></span><span class="lb">コイン</span><span class="amt"><b class="n">${me.gold}</b>枚</span><span class="use">${!on ? '毎晩もらえます' : me.gold >= E.COST_BUY ? '団員を雇うお金' : me.gold > 0 ? '入れ替えなどに' : '使いきりました'}</span></div>`;
+const purseHTML = on => `<div class="purse${me.gold < 1 ? ' none' : ''}" data-tip="b:coin" aria-label="コイン ${me.gold}枚"><span class="c"></span><span class="lb">コイン</span><span class="amt"><b class="n">${me.gold}</b>枚</span><span class="use">${!on ? '毎晩もらえます' : me.gold >= Math.min(E.COST_BUY, ...me.shop.map(u => E.buyCost(me, u))) ? '団員を雇うお金' : me.gold > 0 ? '入れ替えなどに' : '使いきりました'}</span></div>`;
 const headHTML = () => `<div class="phead"><button class="btn" data-act="menu">メニュー</button><span class="night">${nightText()}</span>${purseHTML(true)}</div>`;
 const barHTML = () => `<div class="hbar"><b class="cnt">舞台 ${me.board.length}/${E.boardMax(me)}</b>${chipsHTML()}${banChips()}</div>`;
 /* 攻撃する相手を選ぶ */
@@ -525,7 +626,7 @@ function howtoHTML() {
 
 function shopHTML() {
   const maxed = me.rank >= E.rankMax(me);
-  const shop = me.shop.map((u, i) => tokHTML(u, { zone: 'shop', cls: banned('buy') && me.bought ? 'cant' : '', tri: triKey(u) === 'now' ? 'now' : '', price: me.freeBuy > 0 ? 0 : E.COST_BUY, i: i, sel: sel === u.uid, enter: !seen[u.uid] })).join('')
+  const shop = me.shop.map((u, i) => tokHTML(u, { zone: 'shop', cls: banned('buy') && me.bought ? 'cant' : '', tri: triKey(u) === 'now' ? 'now' : '', price: E.buyCost(me, u), i: i, sel: sel === u.uid, enter: !seen[u.uid] })).join('')
     + (me.spell ? tokHTML({ uid: 'shopspell', sp: me.spell }, { zone: 'spell', i: 0, sel: sel === 'shopspell', price: S[me.spell].cost, enter: !seen['sp' + g.turn + me.spell] }) : '');
   const items = me.shop.length + (me.spell ? 1 : 0), port = app.classList.contains('port');
   const s = selItem(), castTarget = (s && (s.zone === 'hand' || (s.zone === 'spell' && handFull() && me.gold >= S[me.spell].cost)) && s.item.sp && S[s.item.sp].target) || mode === 'skill';
@@ -580,13 +681,15 @@ function modalHTML() {
       <div class="rbody"><div class="rnav" role="tablist" aria-label="ルールの項目">${RULES.map((x, i) => `<button role="tab" id="rtab${i}" aria-selected="${i === modal.rules}" aria-controls="rpage" data-act="rules" data-i="${i}">${x.t}</button>`).join('')}</div>
       <div class="rpage" id="rpage" role="tabpanel" aria-labelledby="rtab${modal.rules}" tabindex="0"><h2>${c.t}</h2>${c.h()}<div class="rnext">${last ? '' : `<button class="btn" data-act="rules" data-i="${modal.rules + 1}">次は「${RULES[modal.rules + 1].t}」</button>`}</div></div></div></div></div>`;
   }
+  if (modal.code) return codeHTML();
+  if (modal.land && g) return landDlg();
   if (modal.bans && g) return `<div class="veil" data-act="close"><div class="dialog wide bansdlg" role="dialog" aria-label="禁止カード"><div class="dhead"><h2>禁止カード（${E.LEVELS[g.level].name}）</h2><button class="btn" data-act="close">閉じる</button></div><div class="bcards n${banIds().length}">${banIds().map((k, i) => banCard(k, i)).join('')}</div></div></div>`;
-  if (modal.menu && g) return `<div class="veil" data-act="close"><div class="dialog menudlg" role="dialog" aria-label="メニュー"><h2>メニュー</h2><div class="menubtns"><button class="btn" data-act="home">ホーム</button><button class="btn" data-act="rules">ルール</button><button class="btn" data-act="book">図鑑</button>${me.ban && banIds().length ? '<button class="btn" data-act="bans">禁止カード</button>' : ''}<button class="btn" data-act="mute" aria-pressed="${!Sfx.muted}">音 ${Sfx.muted ? 'なし' : 'あり'}</button><button class="btn primary" data-act="close">ゲームへ戻る</button></div></div></div>`;
-  if (modal.home && g) return `<div class="veil" data-act="close"><div class="dialog homedlg" role="alertdialog" aria-label="タイトルへ戻る確認"><h2>タイトルへ戻りますか？</h2>
-      <p>これまでのゲーム（第${g.turn}夜まで）は消えます。<br>あとから続きを遊ぶことはできません。</p>
-      <div class="homebtns"><button class="btn" data-act="close" id="homeNo">ゲームを続ける</button><button class="btn" data-act="homeYes">消してタイトルへ戻る</button></div></div></div>`;
+  if (modal.menu && g) return `<div class="veil" data-act="close"><div class="dialog menudlg" role="dialog" aria-label="メニュー"><h2>メニュー</h2><div class="menubtns"><button class="btn" data-act="home">ホーム</button><button class="btn" data-act="rules">ルール</button><button class="btn" data-act="book">図鑑</button>${g.tale ? '<button class="btn" data-act="land">章のきまり</button>' : ''}${me.ban && banIds().length ? '<button class="btn" data-act="bans">禁止カード</button>' : ''}<button class="btn" data-act="mute" aria-pressed="${!Sfx.muted}">音 ${Sfx.muted ? 'なし' : 'あり'}</button><button class="btn primary" data-act="close">ゲームへ戻る</button></div></div></div>`;
+  if (modal.home && g) return `<div class="veil" data-act="close"><div class="dialog homedlg" role="alertdialog" aria-label="${g.tale ? '地図' : 'タイトル'}へ戻る確認"><h2>${g.tale ? '地図' : 'タイトル'}へ戻りますか？</h2>
+      <p>${g.tale ? `この章のゲーム（第${g.turn}夜まで）は消えます。<br>クリアした章の記録は残ります。` : `これまでのゲーム（第${g.turn}夜まで）は消えます。<br>あとから続きを遊ぶことはできません。`}</p>
+      <div class="homebtns"><button class="btn" data-act="close" id="homeNo">ゲームを続ける</button><button class="btn" data-act="homeYes">消して${g.tale ? '地図' : 'タイトル'}へ戻る</button></div></div></div>`;
   if (modal.peek != null && g) {
-    const p = g.players[modal.peek], c = E.CAPTAINS[p.cap];
+    const p = g.players[modal.peek], c = E.capOf(p.cap);
     const b = p.shown && p.shown.length ? p.shown.map(u => tokHTML(u, { tip: 'd:' + u.id })).join('') : `<span class="empty">まだ旅団を見ていません。</span>`;
     return `<div class="veil" data-act="close"><div class="dialog wide" role="dialog" aria-label="団長の情報"><div class="dhead"><h2>${esc(p.name)}</h2><button class="btn" data-act="close">閉じる</button></div>
       <p>${esc(say(c.text))}</p><p>${rankText(p.idx)}${p.shownTurn ? `・第${p.shownTurn}夜の戦い前の旅団` : ''}</p><div class="row">${b}</div></div></div>`;
@@ -605,6 +708,7 @@ function combatHTML() {
 }
 
 function overHTML() {
+  if (g.tale) return taleOver();
   const ps = g.players.slice().sort((a, b) => a.place - b.place), place = me.place;
   const head = place === 1 ? '優勝！' : `${place}位でした`;
   const sub = place === 1 ? '最後まで灯りを守り抜きました。' : place <= 4 ? '上位入賞です。次は優勝を狙いましょう。' : 'もう一度挑戦しましょう。';
@@ -621,9 +725,13 @@ function render() {
   document.body.classList.remove('drag-board', 'drag-place', 'drag-target');
   const old = new Map(); if (view === 'shop') app.querySelectorAll('.phase-shop .row .tok').forEach(el => old.set(el.dataset.uid, el.getBoundingClientRect()));
   if (dropRect) old.set(dropRect.uid, dropRect.r);
-  const bg = document.getElementById('bg'); bg.className = view === 'title' ? 'full' : ['level', 'bans', 'select', 'over'].includes(view) ? 'hall' : '';
-  bg.style.backgroundImage = `url(img/${view === 'title' ? 'title' : ['level', 'bans', 'select', 'over'].includes(view) ? 'hall' : 'board'}.webp?v=${V})`;
+  const tbg = view === 'scene' ? sceneBg() : view === 'story' ? (taleDone() >= TALES.length ? 't8' : 't0') : view === 'prep' ? 't' + (talePick.ch + 1) : view === 'over' && g.tale ? 't' + (g.tale.ch + 1) : '';
+  const bg = document.getElementById('bg'); bg.className = tbg ? (view === 'scene' ? 'full' : 'far') : view === 'title' ? 'full' : ['level', 'bans', 'select', 'over'].includes(view) ? 'hall' : '';
+  bg.style.backgroundImage = `url(img/${tbg || view === 'title' ? tbg || 'title' : ['level', 'bans', 'select', 'over'].includes(view) ? 'hall' : 'board'}.webp?v=${V})`;
   if (view === 'title') app.innerHTML = titleHTML();
+  else if (view === 'story') { app.innerHTML = storyHTML(); const n = app.querySelector('.chap.now'); if (n && isPort()) n.scrollIntoView({ block: 'nearest' }); }
+  else if (view === 'scene') app.innerHTML = sceneHTML();
+  else if (view === 'prep') app.innerHTML = prepHTML();
   else if (view === 'level') app.innerHTML = levelHTML();
   else if (view === 'bans') app.innerHTML = bansHTML();
   else if (view === 'select') app.innerHTML = selectHTML();
@@ -791,6 +899,11 @@ async function playCombat() {
     if (e.boards) { last = e.boards; lastBoards = last; }
     if (skip || catchUp) continue;
     if (e.t === 'start') { syncRows(e.boards, true); banner(e.first === 0 ? '先手' : '後手'); await wait(1250); }
+    else if (e.t === 'say') {   // 物語: 土地のきまりとボスの力を、名前つきで見せる
+      const nm = e.boss ? `「${E.BOSSES[e.boss].name}」の力` : `きまり「${E.LANDS[e.land].name}」`; rowSay(e.side, nm); msg(nm); Sfx.play('spell');
+      if (e.boss) { const c = document.getElementById('foePic'); if (c) { c.classList.remove('pulse'); void c.offsetWidth; c.classList.add('pulse'); } }
+      await wait(420); (e.pops || []).forEach(x => { const el = cel(x[0]); if (el) { pop(el, x[1], 'cut'); el.classList.remove('hitshake'); void el.offsetWidth; el.classList.add('hitshake'); } }); if ((e.pops || []).length) { quake(false); Sfx.play('hit'); } await wait(620);
+    }
     else if (e.t === 'cap') { const c = document.getElementById(e.side === 0 ? 'capMe' : 'foePic'); if (c) { c.classList.remove('pulse'); void c.offsetWidth; c.classList.add('pulse'); } msg(e.side === 0 ? 'あなたの団長の力' : '相手の団長の力'); await wait(380); }
     else if (e.t === 'fx') { const el = cel(e.uid); if (el) { el.classList.add('fx'); setTimeout(() => el.classList.remove('fx'), 600 / speed); if (e.ban) { pop(el, '禁止', 'forbid'); quake(true); Sfx.play('bighit'); } msg(e.ban ? `禁止カード「${E.BANS[e.ban].name}」` : D[cmap[e.uid].id].name + 'の力'); } await wait(380); }
     else if (e.t === 'attack') { syncRows(e.boards); cur = { from: e.from, to: e.to }; msg(''); await lunge(e.from, e.to, e.safe); }
@@ -960,7 +1073,7 @@ function doIt(fn, sound) {
   twinMsg = ''; const err = fn(), fired = (me.fire || []).slice(); if (!err && twinMsg) toast = twinMsg;
   if (err) { toast = err; Sfx.play('error'); return false; }
   const got = view === 'shop' && sound !== 'coin' && me.discover && !d0 && !S[me.discover[0]] ? gainSay(old, h0) : ''; if (!me.discover || !d0) discSay = got; if (got) discHold = setTimeout(discOpen, 1700);
-  lostNote(); { const w = (me.wUp || 0) - pw0[0], k = (me.kUp || 0) - pw0[1]; if (!toast && !got && view === 'shop' && (w > 0 || k > 0)) toast = w > 0 ? `潮の力が${w}増えて、今は+${plusNow('ushio')}/+${plusNow('ushio')}。` : `影の力が${k}増えて、今は+${plusNow('kage')}/+${plusNow('kage')}。`; } if (got && !toast) toast = got; showGain(old, cards, sound === 'spell' ? 50 : 250); if (was) bondUp(was);
+  lostNote(); { const w = (me.wUp || 0) - pw0[0], k = (me.kUp || 0) - pw0[1]; if (!toast && !got && view === 'shop' && (w > 0 || k > 0)) toast = w > 0 ? `潮の力が${w}増えて、今は+${plusNow('ushio')}/+${plusNow('ushio')}。` : `影の力が${k}増えて、今は${shadeNow()}。`; } if (got && !toast) toast = got; showGain(old, cards, sound === 'spell' ? 50 : 250); if (was) bondUp(was);
   if (me.lastTriple) triNote();
   else if (sound) Sfx.play(sound);
   if (!toast && fired.length) toast = burnSay(fired, old);
@@ -969,7 +1082,7 @@ function doIt(fn, sound) {
   return true;
 }
 function bellNote() { if (me.bell && !toast) toast = `スズの力で、「${me.bell}」が控えに入りました。`; me.bell = null; }
-function enterShop() { view = 'shop'; lastGold = 0; if (guideOn && g.turn > 4) guideEnd(); sel = null; mode = null; toast = ''; lostNote(); lootNote(); if (me.lastTriple && !toast) triNote(); bellNote(); banner(`第${g.turn}夜`); }
+function enterShop() { view = 'shop'; lastGold = 0; if (guideOn && g.turn > 4) guideEnd(); sel = null; mode = null; toast = ''; lostNote(); lootNote(); if (me.lastTriple && !toast) triNote(); bellNote(); taleNote(); banner(`第${g.turn}夜`); }
 function act(name, ds) {
   ds = ds || {};
   if (hurry() && name !== 'mute') return;
@@ -982,6 +1095,7 @@ function act(name, ds) {
     const n = document.getElementById('hnext'); if (from && n) n.focus({ preventScroll: true });
     return;
   }
+  if (name === 'taleKey') return;
   if (name === 'howStart') { modal = null; act('toSelect'); return; }
   if (name === 'rules') {
     const from = modal && modal.rules != null, i = ds.i != null ? +ds.i : lastRule;
@@ -996,6 +1110,28 @@ function act(name, ds) {
     bans.forEach((k, i) => setTimeout(() => { if (view === 'bans') { Sfx.play('swing'); setTimeout(() => { const el = view === 'bans' && app.querySelectorAll('.bc-st')[i]; if (el) { const q = center(el); FX.hit(q.x, q.y, q.r.width * 1.6); quake(false); Sfx.play('hit'); } }, 620); } }, 420 + i * 420));
     return;
   }
+  if (name === 'story') { hideTip(); modal = null; tale = null; g = null; me = null; view = 'story'; Sfx.play('start'); render(); return; }
+  if (name === 'taleCode') { modal = { code: 1 }; Sfx.play('click'); render(); const n = document.getElementById('taleWord'); if (n) n.focus({ preventScroll: true }); return; }
+  if (name === 'taleWord') {
+    const n = document.getElementById('taleWord'), w = n ? plainWord(n.value) : '', k = TL.chapters.findIndex(c => c.word === w);
+    if (k < 0) { const m = document.getElementById('codeMsg'); if (m) m.textContent = w ? 'この合言葉は見つかりません。もう一度たしかめてください。' : '合言葉を入れてください。'; Sfx.play('click'); if (n) n.focus({ preventScroll: true }); return; }
+    if (k + 1 > taleDone()) { taleRec.done = k + 1; taleSave(); } modal = null; Sfx.play('win'); render(); return;
+  }
+  if (name === 'taleCh') { const ch = +ds.ch; if (ch > taleDone()) return; Sfx.play('start'); if (ch === 0 && !taleDone()) sceneGo(0, 'open'); else sceneGo(ch, 'before'); return; }
+  if (name === 'sceneNext') {
+    if (view !== 'scene') return; if (typing) { clearInterval(typing); typing = null; const p = document.getElementById('sayT'); if (p) p.textContent = p.textContent; return; }
+    if (tale.i + 1 < sceneLines().length) { tale.i++; Sfx.play('pick'); render(); typeOut(); } else sceneEnd(); return;
+  }
+  if (name === 'sceneSkip') { if (view !== 'scene') return; Sfx.play('click'); if (tale.part === 'open') tale.part = 'before'; sceneEnd(); return; }
+  if (name === 'taleCap') { talePick.cap = taleRec.cap = ds.cap; taleSave(); Sfx.play('pick'); render(); return; }
+  if (name === 'taleGift') { talePick.gift = taleRec.gift = ds.k; taleSave(); Sfx.play('pick'); render(); return; }
+  if (name === 'taleRetry') { const c = g.tale.ch; g = null; me = null; taleReady(c); Sfx.play('start'); return; }
+  if (name === 'taleGo') {
+    if (view !== 'prep') return; const q = talePick; seed = (seed * 1103515245 + 12345) | 0; bans = []; level = null;
+    g = E.newGame(seed, q.cap, { tale: { ch: q.ch, gift: q.gift, cheer: cheerOf(q.ch) } }); kept = []; keptSeen = 0; me = g.players[0]; seen = {}; report = null; man = null; starSaid = false;
+    E.startTurn(g); enterShop(); Sfx.play('level'); render(); return;
+  }
+  if (name === 'land') { if (!g || !g.tale) return; hideTip(); modal = { land: 1 }; Sfx.play('click'); render(); return; }
   if (name === 'toCaps') { view = 'select'; Sfx.play('start'); render(); return; }
   if (name === 'bans') { modal = { bans: 1 }; Sfx.play('click'); render(); return; }
   if (name === 'peek') { modal = { peek: +ds.i }; Sfx.play('click'); render(); return; }
@@ -1012,6 +1148,8 @@ function act(name, ds) {
   if (name === 'start') {
     g = E.newGame(seed, ds.cap, { bans: bans, level: level || 'easy' }); kept = []; keptSeen = 0; me = g.players[0]; seen = {}; report = null; man = null; starSaid = false;
     E.startTurn(g); enterShop(); Sfx.play('level');
+  } else if (name === 'again' && g && g.tale) {
+    act('story'); return;
   } else if (name === 'again') {
     seed = (seed * 1103515245 + 12345) | 0; g = null; me = null; view = 'title'; setTimeout(toNew, 0);
   } else if (view === 'shop') {
@@ -1058,7 +1196,8 @@ function act(name, ds) {
     if (name === 'hit') { if (man && man.ask && man.sel) man.done(man.sel); return; }
     if (name === 'next' && combatDone) {
       playToken++; fxLayer.innerHTML = ''; FX.clear(); lastBoards = null;
-      if (!me.alive || g.over) { E.finishGame(g); view = 'over'; Sfx.play(me.place === 1 ? 'win' : 'lose'); if (me.place === 1) for (let i = 0; i < 9; i++) setTimeout(() => FX.firework(innerWidth * (.1 + Math.random() * .8), innerHeight * (.12 + Math.random() * .4), 110 * P()), i * 330); }
+      if ((!me.alive || g.over) && g.tale) { g.tale.out = g.turn; E.finishGame(g); taleWon(); if (me.place === 1) { Sfx.play('win'); fires(7); sceneGo(g.tale.ch, 'after'); return; } view = 'over'; Sfx.play('lose'); }
+      else if (!me.alive || g.over) { E.finishGame(g); view = 'over'; Sfx.play(me.place === 1 ? 'win' : 'lose'); if (me.place === 1) for (let i = 0; i < 9; i++) setTimeout(() => FX.firework(innerWidth * (.1 + Math.random() * .8), innerHeight * (.12 + Math.random() * .4), 110 * P()), i * 330); }
       else { E.startTurn(g); enterShop(); showKept(); }
     } else return;
   }
@@ -1339,9 +1478,9 @@ function start(data) {
       g = data.g; me = g.players[0]; seed = data.seed || seed;
       if (data.view === 'shop') { level = g.level; bans = Object.keys(me.ban || {}); enterShop(); }
       else if (data.view === 'combat') { level = g.level; bans = Object.keys(me.ban || {}); if (data.picks) return resume(data.picks); if (!me.alive || g.over) { E.finishGame(g); view = 'over'; } else { E.startTurn(g); enterShop(); } }
-      else if (data.view === 'over') view = 'over';
+      else if (data.view === 'over' || (data.view === 'scene' && g.tale)) view = 'over';
       else { g = null; me = null; view = 'title'; }
-    }
+    } else if (data && ['story', 'scene', 'prep'].includes(data.view)) view = 'story';
   } catch (err) { g = null; me = null; view = 'title'; }
   render();
 }
@@ -1354,6 +1493,8 @@ const Pics = (() => {
   const units = a => Object.keys(D).filter(k => a.includes(D[k].tier)).map(x => 'u_' + x);
   const L = { boot: ['title', 'logo', 'ui_go', 'ui_plank', 'ui_plank_red'], level: ui.concat('hall', Object.keys(E.BANS).map(x => 'b_' + x)), caps: Object.keys(E.CAPTAINS).map(x => 'c_' + x) };
   L.game = L.level.concat(L.caps, 'board', units([1, 2]), Object.keys(S).map(x => 's_' + x)); L.all = L.boot.concat(L.game, units([3]), units([4]), units([5, 6, 7]));
+  L.story = ui.concat('t0', TALES.map((t, i) => 'th' + (i + 1)), TALES.map(t => 'u_' + t.boss)); L.dawn = ['t8'];
+  TALES.forEach((t, i) => { L['ch' + i] = L.story.concat('t' + (i + 1), L.caps, TALES.slice(0, i + 1).map(x => 'g_' + x.gift)); }); L.all = L.all.concat(L.story, TALES.map((t, i) => 't' + (i + 1)), TALES.map(t => 'g_' + t.gift), 't8');
   let fontOk = false;
   const have = k => fontOk && L[k].every(n => st[n] === 'ok');
   const pump = () => { while (run < 8 && queue.length) load(queue.shift()); };
@@ -1388,7 +1529,7 @@ const Pics = (() => {
   const boot = f => { fonts.then(() => { fontOk = true; show(); }); need('boot', () => { f(); L.all.forEach(n => { if (!st[n]) { st[n] = 'q'; queue.push(n); } }); pump(); }); };
   return { need: need, have: have, boot: boot };
 })();
-const GATE = { toSelect: () => 'level', level: ds => E.LEVELS[ds.k].cards ? 'level' : 'caps', toCaps: () => 'caps', start: () => 'game' };
+const GATE = { story: () => (taleDone() >= TALES.length && !Pics.have('dawn') ? 'dawn' : 'story'), taleCh: ds => 'ch' + ds.ch, taleGo: () => 'game', toSelect: () => 'level', level: ds => E.LEVELS[ds.k].cards ? 'level' : 'caps', toCaps: () => 'caps', start: () => 'game' };
 Pics.boot(() => { const go = d => d && d.g ? Pics.need('all', () => start(d)) : start(d || {}); if (hot && hot.ready) hot.ready(go); else go(hot && hot.data); });
 
 window.Hoshi = { get g() { return g; }, get view() { return view; }, act: act };
