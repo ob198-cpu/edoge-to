@@ -219,7 +219,7 @@ function tipHTML(key) {
   const k = key.slice(0, 1), v = key.slice(2);
   if (k === 'd') return unitTip(proto(v));
   if (k === 's') return spellTip(v, 'shop');
-  if (k === 'c') { const c = E.CAPTAINS[v]; return `<h3>${esc(c.name)}</h3><div class="sub">団長${c.skill ? '・使う力（1夜に1回）' : '・いつも働く力'}</div><p>${c.skill && c.skill.cost ? `コイン${c.skill.cost}枚: ` : ''}${esc(say(c.text))}</p>${me && g && v === 'suzu' && me.cap === 'suzu' && !banned('captain') ? `<p class="tritip">${E.bellNight(g) ? '今夜は、「戦いへ」を押すともらえる。' : '今夜はもらえない。次は明日の夜。'}</p>` : ''}${me && v === 'hina' && me.cap === 'hina' && !banned('captain') ? `<p class="tritip">今は、毎晩${me.pay || 0}枚多く配られる。</p>` : ''}${me && v === me.cap && banned('captain') ? '<p class="nope">禁止カードのため、この力は働きません。</p>' : ''}${gloss(c.text)}`; }
+  if (k === 'c') { const c = E.CAPTAINS[v]; return `<h3>${esc(c.name)}</h3><div class="sub">団長${c.skill ? '・使う力（1夜に1回）' : '・いつも働く力'}</div><p>${c.skill && c.skill.cost ? `コイン${c.skill.cost}枚: ` : ''}${esc(say(c.text))}</p>${me && g && v === 'suzu' && me.cap === 'suzu' && !banned('captain') ? `<p class="tritip">${E.bellNight(g) ? '今夜は、「戦いへ」を押すともらえる。' : '今夜はもらえない。次は明日の夜。'}</p>` : ''}${me && v === 'hagane' && me.cap === 'hagane' && !banned('captain') ? `<p class="tritip">今は、ボタン1回ごとに+${E.HAGANE * me.rank}%。${me.board.some(u => E.isC(u, 'hoshi')) ? '' : '舞台に星霊を出すと、右にボタンが出る。'}</p>` : ''}${me && v === 'hina' && me.cap === 'hina' && !banned('captain') ? `<p class="tritip">今は、毎晩${me.pay || 0}枚多く配られる。</p>` : ''}${me && v === me.cap && banned('captain') ? '<p class="nope">禁止カードのため、この力は働きません。</p>' : ''}${gloss(c.text)}`; }
   if (k === 'x') return banTip();
   if (k === 'm') return CHIP_TIP[v]();
   if (k === 'b') return TIPS[v] || '';
@@ -306,10 +306,10 @@ const CHIP_TIP = {
   item: () => `<h3>アイテム強化 +${me.itemUp}%</h3><p>アイテムで上がる攻撃力と体力が、${me.itemUp}%増えています。</p><p>${E.ITEMERS.map(i => `「${D[i].name}」`).join('')}の力にも乗ります。</p>`
 };
 /* 星霊の力: コイン1枚で、アイテムをずっと強くする */
-function starTip() { return `<h3>アイテム強化（星霊の力）</h3><p>コイン1枚で、アイテムで上がる攻撃力と体力が、ずっと「ランク×3」%増えます。</p><p>舞台の星霊1人につき、1夜に1回。</p>${me && me.itemUp ? `<p>今は+${me.itemUp}%です。</p>` : ''}`; }
+function starTip() { return `<h3>アイテム強化（星霊の力）</h3><p>コイン1枚で、アイテムで上がる攻撃力と体力が、ずっと「ランク×3」%増えます。</p><p>舞台の星霊1人につき、1夜に1回。</p>${me && me.cap === 'hagane' && !banned('captain') ? `<p class="tritip">「${E.CAPTAINS.hagane.name}」の力で、1回ごとにさらに+${E.HAGANE * me.rank}%（お店のランク${me.rank}×${E.HAGANE}）。</p>` : ''}${me && me.itemUp ? `<p>今は+${me.itemUp}%です。</p>` : ''}`; }
 function starBtn() {
   const s = E.starPlan(g, me); if (!s) return '';
-  return `<button class="btn starup" data-act="star" data-tip="b:star" aria-label="アイテム強化 +${s.pct}% コイン1枚" ${me.gold < 1 ? 'disabled' : ''}><i>アイテム強化</i><em${s.pct > 99 ? ' class="w"' : ''}>+${s.pct}%</em><span><b>1</b>${s.left > 1 ? `<u>あと${s.left}回</u>` : ''}</span></button>`;
+  return `<button class="btn starup" data-act="star" data-tip="b:star" aria-label="アイテム強化 +${s.pct}% コイン1枚" ${me.gold < 1 ? 'disabled' : ''}><i>アイテム強化</i><em${s.pct > 99 ? ' class="w"' : ''}>+${s.pct}%</em>${s.smith ? `<s>ハガネ+${s.smith}%</s>` : ''}<span><b>1</b>${s.left > 1 ? `<u>あと${s.left}回</u>` : ''}</span></button>`;
 }
 function chipsHTML() {
   const L = [], tb = topBond();
@@ -444,7 +444,7 @@ const aimOf = uid => (man && man.ask ? man.ask.can.find(c => c.uid === uid) : nu
 const touchy = () => ptr !== 'mouse';
 function aimTip(uid) {
   const c = aimOf(uid); if (!c) return ''; const a = cmap[man.ask.from], t = cmap[uid]; if (!a || !t) return '';
-  const g1 = c.ward ? '「護符」が割れるだけで、ダメージはない' : `${c.give}ダメージで、${c.kill ? '倒せる' : `相手の体力は残り${c.left}`}`;
+  const g1 = c.ward ? '「護符」が割れるだけで、ダメージはない' : `${c.half ? '「かばう」で半分の' : ''}${c.give}ダメージで、${c.kill ? '倒せる' : `相手の体力は残り${c.left}`}`;
   const k1 = man.ask.first ? '「連撃」の1回目なので、打ち返しは受けない' : c.take ? `打ち返しの${c.take}ダメージで、${c.lose ? '自分も倒れる' : `自分の体力は残り${a.hp - c.take}`}` : '打ち返しのダメージは受けない';
   return `<p class="tritip"><b>「${esc(D[a.id].name)}」が攻撃すると</b><br>${g1}。${k1}。${man.ask.cleave ? '両隣の敵にも当たる。' : ''}</p>`;
 }
@@ -673,7 +673,7 @@ function pop(el, text, cls, dy) {
   const c = center(el), s = document.createElement('span');
   s.className = 'pop' + (cls ? ' ' + cls : ''); s.textContent = text;
   s.style.left = c.x + 'px'; s.style.top = (c.y + (dy || 0)) + 'px';
-  fxLayer.appendChild(s); setTimeout(() => s.remove(), /sum/.test(cls) ? 1300 : 900);
+  fxLayer.appendChild(s); if (cls === 'half') { const w = s.offsetWidth / 2 + 4; s.style.left = Math.max(w, Math.min(innerWidth - w, c.x)) + 'px'; } setTimeout(() => s.remove(), /sum/.test(cls) ? 1300 : 900);
 }
 const buffPops = {};
 function popBuff(el, uid, x, dy, cls) {
@@ -729,14 +729,25 @@ async function lunge(from, to, safe) {
   an.onfinish = () => { a.style.zIndex = ''; a.classList.remove('fx'); };
   await wait(dur * .3); Sfx.play('swing'); await wait(dur * .22);
 }
+function whoShow(L) {   // 自分のほかの団員を強くした力だけ。返すのは、強くなった団員の数
+  const S = {}, up = {};
+  L.forEach(b => { if (!b.by || b.by.uid === b.uid || !(b.a || b.h || b.kw)) return; const s = S[b.by.side] = S[b.by.side] || {}, k = b.by.h === 'onDeath' ? '形見' : '力'; (s[k] = s[k] || []).includes(b.by.id) || s[k].push(b.by.id); up[b.uid] = 1; });
+  Object.keys(S).forEach(si => {
+    const row = document.getElementById(si === '0' ? 'rowA' : 'rowB'), T = row ? Array.from(row.querySelectorAll('.tok')) : []; if (!T.length) return;
+    const R = T.map(x => x.getBoundingClientRect()), x0 = Math.min(...R.map(r => r.left)), x1 = Math.max(...R.map(r => r.right)), y = Math.min(...R.map(r => r.top)), s = document.createElement('span');
+    s.className = 'pop who'; s.textContent = Object.keys(S[si]).map(k => S[si][k].slice(0, 2).map(i => `「${D[i].name}」`).join('') + (S[si][k].length > 2 ? 'ほか' : '') + 'の' + k).join('、');
+    s.style.left = (x0 + x1) / 2 + 'px'; s.style.top = y + 'px'; fxLayer.appendChild(s); const w = s.offsetWidth / 2 + 4; s.style.left = Math.max(w, Math.min(innerWidth - w, (x0 + x1) / 2)) + 'px'; setTimeout(() => s.remove(), 1700);
+  });
+  return Object.keys(up).length;
+}
 async function showHit(e, cur) {
   const ranged = e.hits.filter(h => h.src && !blasting[h.src] && !(cur && (h.src === cur.from || h.src === cur.to)));
   if (ranged.length) { ranged.forEach(h => orb(cel(h.src), cel(h.uid))); Sfx.play('zap'); await wait(300); }
-  blasting = {}; const sum = {}, blocked = {}, bit = {}, safe = {};
-  e.hits.forEach(h => { if (h.safe) safe[h.uid] = 1; else if (h.ward) blocked[h.uid] = 1; else { sum[h.uid] = (sum[h.uid] || 0) + h.amt; if (h.bite) bit[h.uid] = 1; } });
+  blasting = {}; const sum = {}, blocked = {}, bit = {}, half = {}, safe = {};
+  e.hits.forEach(h => { if (h.safe) safe[h.uid] = 1; else if (h.ward) blocked[h.uid] = 1; else { sum[h.uid] = (sum[h.uid] || 0) + h.amt; if (h.bite) bit[h.uid] = 1; if (h.half) half[h.uid] = 1; } });
   // 数字と揺れ
   let total = 0, worst = 0;
-  Object.keys(sum).forEach(uid => { const el = cel(uid); if (!el) return; total += sum[uid]; const q = center(el), big = sum[uid] >= 8; FX.hit(q.x, q.y, q.r.width, big); worst = Math.max(worst, sum[uid]); pop(el, sum[uid] >= 999 ? '必殺' : '-' + sum[uid]); if (bit[uid] && sum[uid] < 999) pop(el, '腐食', 'venom', -44); el.classList.remove('hitshake'); void el.offsetWidth; el.classList.add('hitshake'); const ar = el.querySelector('.t-art'); if (ar) ar.animate([{ filter: 'brightness(2.4) saturate(.3)' }, { filter: 'none' }], { duration: 200 }); });
+  Object.keys(sum).forEach(uid => { const el = cel(uid); if (!el) return; total += sum[uid]; const q = center(el), big = sum[uid] >= 8; FX.hit(q.x, q.y, q.r.width, big); worst = Math.max(worst, sum[uid]); pop(el, '-' + sum[uid]); if (bit[uid]) pop(el, '腐食', 'venom', -Math.max(44, q.r.width * .42)); if (half[uid]) pop(el, 'かばうで半分', 'half', q.r.width * .4); el.classList.remove('hitshake'); void el.offsetWidth; el.classList.add('hitshake'); const ar = el.querySelector('.t-art'); if (ar) ar.animate([{ filter: 'brightness(2.4) saturate(.3)' }, { filter: 'none' }], { duration: 200 }); });
   Object.keys(blocked).forEach(uid => { const el = cel(uid); if (el) { const q = center(el); FX.ward(q.x, q.y, q.r.width); pop(el, '護符', 'block', -10); } });
   Object.keys(safe).forEach(uid => { const el = cel(uid); if (el) { const q = center(el); FX.ward(q.x, q.y, q.r.width); pop(el, '無敵', 'safe', -10); } });
   if (total > 0) quake(worst >= 8);
@@ -746,9 +757,10 @@ async function showHit(e, cur) {
   (e.buffs || []).forEach(b => { const x = bsum[b.uid] || (bsum[b.uid] = { a: 0, h: 0, kw: [] }); if (b.keep) x.keep = 1; if (b.say) { x.kw.push(b.say); x.keep = 1; } else if (b.kw) x.kw.push(E.KEYWORDS[b.kw].name); else { x.a += b.a; x.h += b.h; } });
   Object.keys(bsum).forEach(uid => { const el = cel(uid), x = bsum[uid]; if (!el) return; const q = center(el); FX.buff(q.x, q.y, q.r.width); popBuff(el, uid, x, sum[uid] ? 26 : 0, x.keep ? 'keep' : ''); });
   if (Object.keys(bsum).length && !total) Sfx.play('buff');
+  const whoN = whoShow(e.buffs || []);
   // 数値の更新（倒れた団員はまだ消さない）
   e.boards.forEach(units => units.forEach(u => { const el = cel(u.uid); if (el) updateTok(el, u); }));
-  await wait(ranged.length || total ? 430 : 300);
+  await wait((ranged.length || total ? 430 : 300) + (whoN > 1 ? 650 : whoN ? 200 : 0));
 }
 /* 焔族の全体攻撃: 相手の列を炎がなめる。腐食が付くと緑になる */
 let blasting = {};
@@ -1015,7 +1027,7 @@ function act(name, ds) {
     else if (name === 'reroll') { doIt(() => E.reroll(g, me), 'reroll'); sel = null; }
     else if (name === 'star') {
       const s = E.starPlan(g, me);
-      if (doIt(() => E.starUp(g, me), 'triple')) { toast = `アイテムで上がる攻撃力と体力が、ずっと${s.pct}%増えました（合わせて+${me.itemUp}%）。`; setTimeout(() => { const el = view === 'shop' && tokOf(s.uid); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width); pop(el, `強化\n+${s.pct}%`, 'buff keep'); } }, 60); }
+      if (doIt(() => E.starUp(g, me), 'triple')) { toast = `アイテムで上がる攻撃力と体力が、ずっと${s.pct}%増えました（${s.smith ? `うちハガネの力で+${s.smith}%。` : ''}合わせて+${me.itemUp}%）。`; setTimeout(() => { const el = view === 'shop' && tokOf(s.uid); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width); pop(el, `強化\n+${s.pct}%`, 'buff keep'); } }, 60); }
     }
     else if (name === 'way') {
       const m = !isMan(); store.set('edogate-way', m ? 'manual' : 'auto'); isMan.v = m; Sfx.play('click'); sel = null; mode = null; hideTip();

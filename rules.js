@@ -81,7 +81,7 @@ window.buildRules = function (E, ui) {
       <p>${E.KW.map(k => `「${E.KEYWORDS[k].name}」`).join('')}の${E.KW.length}つです。持っている団員は、札の右側に名前が出ます。</p>
       <div class="marks">${[
         ['ward', 'shiomaneki', '最初に受けるダメージを0にして、割れます。「腐食」も防ぎます。次の夜には元に戻ります。'],
-        ['guard', 'monban', '敵の攻撃を、先に受けます。攻撃されたときに受けるダメージは、半分です。「全体攻撃」も半分になりますが、「腐食」で増える分は半分になりません。自分から攻撃したときと、攻撃でないダメージは、そのまま受けます。'],
+        ['guard', 'monban', '敵の攻撃を、先に受けます。攻撃されたときに受けるダメージは、「全体攻撃」も「腐食」で増えた分も、ぜんぶ半分です。戦いでは「かばうで半分」と出ます。自分から攻撃したときの打ち返しと、攻撃でないダメージは、そのまま受けます。'],
         ['venom', 'dokutoge', '攻撃し合った相手に、今の体力の半分を追加でダメージ。攻撃力4で体力10の相手を攻撃すると、4＋5で9ダメージです。機巧には9割になります。'],
         ['twin', 'nagare', '2回続けて攻撃します。1回目はダメージを受けません。'],
         ['cleave', 'dairyu', 'ねらった相手の両隣にも、同じダメージ。打ち返してくるのは、ねらった相手だけです。'],
@@ -191,7 +191,7 @@ window.buildRules = function (E, ui) {
       <ul><li><b>増やす団員</b>: ${names(['kagenui', 'yotaka', 'nakime', 'kagemusha'])}</li><li><b>いっしょに大きくなる力</b>: ${names(E.SHADERS)}</li></ul>
       <h3 class="kinh" id="kin-hoshi">アイテム強化（星霊）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <p>舞台に星霊がいる夜は、コイン1枚で、アイテムで上がる攻撃力と体力を、ずっと「ランク×3」%増やせます。</p>
-      <ul><li>星霊1人につき、1夜に1回。ランクの高い星霊から使います。</li><li>「極」と結束で、さらに増えます。</li><li>端数は切り上げ。${nm('s', 'onigiri')}（+2/+2）は、1%の強化でも+3/+3になります。</li><li><b>さらに増やす団員</b>: ${names(['deshi', 'kenja'])}</li><li>団長が${nm('c', 'hagane')}なら、星霊がいなくても、力を使うたびに+（お店のランク×${E.HAGANE}）%増えます。</li><li><b>強化が乗る力</b>: ${names(E.ITEMERS)}</li></ul>
+      <ul><li>星霊1人につき、1夜に1回。ランクの高い星霊から使います。</li><li>「極」と結束で、さらに増えます。</li><li>端数は切り上げ。${nm('s', 'onigiri')}（+2/+2）は、1%の強化でも+3/+3になります。</li><li><b>さらに増やす団員</b>: ${names(['deshi', 'kenja'])}</li><li>団長が${nm('c', 'hagane')}なら、ボタン1回ごとに、さらに「お店のランク×${E.HAGANE}」%多く増えます。</li><li><b>強化が乗る力</b>: ${names(E.ITEMERS)}</li></ul>
       <h3 class="kinh" id="kin-rank">お店のランク（そのほか）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <p>次の団員の力は、お店のランクが上がると大きくなります。</p>
       <p>${names(E.RANKERS)}</p>
