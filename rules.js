@@ -81,7 +81,7 @@ window.buildRules = function (E, ui) {
       <p>${E.KW.map(k => `「${E.KEYWORDS[k].name}」`).join('')}の${E.KW.length}つです。持っている団員は、札の右側に名前が出ます。</p>
       <div class="marks">${[
         ['ward', 'shiomaneki', '最初に受けるダメージを0にして、割れます。「腐食」も防ぎます。次の夜には元に戻ります。'],
-        ['guard', 'monban', '敵の攻撃を、先に受けます。攻撃でないダメージは引きつけません。機巧が持つと、受けるダメージも半分になります（「腐食」のほか）。'],
+        ['guard', 'monban', '敵の攻撃を、先に受けます。攻撃されたときに受けるダメージは、半分です。「全体攻撃」も半分になりますが、「腐食」で増える分は半分になりません。自分から攻撃したときと、攻撃でないダメージは、そのまま受けます。'],
         ['venom', 'dokutoge', '攻撃し合った相手に、今の体力の半分を追加でダメージ。攻撃力4で体力10の相手を攻撃すると、4＋5で9ダメージです。機巧には9割になります。'],
         ['twin', 'nagare', '2回続けて攻撃します。1回目はダメージを受けません。'],
         ['cleave', 'dairyu', 'ねらった相手の両隣にも、同じダメージ。打ち返してくるのは、ねらった相手だけです。'],
@@ -111,7 +111,7 @@ window.buildRules = function (E, ui) {
       <h3>1. 3人そろえて「極」にする</h3>
       <div class="kiwami"><div class="mc">${card(ex)}</div><b>＋</b><div class="mc">${card(ex)}</div><b>＋</b><div class="mc">${card(ex, { atk: base.atk + 1, hp: base.hp + 2 })}</div><b>→</b><div class="mc">${card(ex, { golden: true, atk: g3.atk, hp: g3.hp })}</div></div>
       <p class="cap">「${esc(base.name)}」（${base.atk}/${base.hp}）3人のうち、1人だけ+1/+2されていた場合。${base.atk * 2}/${base.hp * 2}に、増えた分の+1/+2が足されて${g3.atk}/${g3.hp}になります。</p>
-      <ul><li>舞台と控えで3人そろうと、自動で1人の「極」になり、控えに入ります。</li><li>元の攻撃力と体力は2倍。3人がそれまでに増やした分と、符も引きつぎます。</li><li>団員の力も2倍になります（${names(['dancho'])}のほか）。</li><li>舞台に出すと、お店のランクより1つ上の団員を、3人の中から1人もらえます（最高はランク${E.MAX_RANK}）。</li></ul>
+      <ul><li>舞台と控えで3人そろうと、自動で1人の「極」になり、控えに入ります。</li><li>元の攻撃力と体力は2倍。3人がそれまでに増やした分と、符も引きつぎます。</li><li>団員の力も2倍になります。</li><li>舞台に出すと、お店のランクより1つ上の団員を、3人の中から1人もらえます（最高はランク${E.MAX_RANK}）。</li></ul>
       <h3>2. お店のランクを上げる</h3><p>強い団員が並びます。勝ったときに相手へ与えるダメージも、「お店のランク」で決まる力も大きくなります。</p>
       <h3>3. アイテムを使う</h3><p>増えた攻撃力と体力も、付けた符も、ずっと残ります。</p>
       <h3>4. 団員と団長の力で育てる</h3>
@@ -120,7 +120,7 @@ window.buildRules = function (E, ui) {
       <h3>「これを強化する」</h3>
       <p>この文がある力は、働くほど強くなります。団員を押して「これを強化する」を押すと、強化の仕方が出ます。</p>
       ${table(['「' + D.eikyu.name + '」なら', '攻撃力', '増えた分'], (() => { let v = 40; return [0, 1, 2].map(k => { const r = E.upOf({ id: 'eikyu', up: k }).now, w = Math.ceil(v * r - 1e-9), o = [(k + 1) + '夜目 ' + r + '倍', v + ' → ' + w, '+' + (w - v)]; v = w; return o; }); })())}
-      <ul><li>札の「強化2」は、2回強化したしるしです。</li><li>1人の団員が1夜に増えるのは、合わせて今の${E.COMP_X}倍までです。小さい団員には、最低で増える量があります。</li></ul>
+      <ul><li>${names(['gishi'])}は、倍率ではなく、増える量そのものが大きくなります。団員を雇うたびに強化されます。</li><li>札の「強化2」は、2回強化したしるしです。</li><li>1人の団員が1夜に増えるのは、合わせて今の${E.COMP_X}倍までです。小さい団員には、最低で増える量があります。</li></ul>
       <h3>5. 種族の力で育てる</h3><p>次の2ページにあります。</p>` },
 
     { t: '種族の力', h: () => `
@@ -151,21 +151,21 @@ window.buildRules = function (E, ui) {
       <div class="kinl"><button type="button" data-act="kin" data-kin="kiko"><b>店の機巧</b>${kin('kiko')}<i>お店の機巧に付く強化。機巧にアイテムを使うと増える。</i></button><button type="button" data-act="kin" data-kin="mori"><b>年輪</b>${kin('mori')}<i>場に1つだけたまる数。森霊を舞台や控えに置くと増える。</i></button><button type="button" data-act="kin" data-kin="ushio"><b>潮の力</b>${kin('ushio')}<i>「護符」が割れたとき、潮族の攻撃力と体力が増える量。</i></button><button type="button" data-act="kin" data-kin="homura"><b>炭</b>${kin('homura')}<i>くべるための団員。3人くべるごとに大きくなる。</i></button><button type="button" data-act="kin" data-kin="kage"><b>影の力</b>${kin('kage')}<i>倒れたとき、影の攻撃力と体力が増える量。</i></button><button type="button" data-act="kin" data-kin="hoshi"><b>アイテム強化</b>${kin('hoshi')}<i>アイテムの効き目が増える割合。コイン1枚で増やす。</i></button><button type="button" data-act="kin" data-kin="rank"><b>お店のランク</b><span>そのほか</span><i>種族に関係なく、力の数を大きくする。</i></button></div>
       <h3 class="kinh" id="kin-kiko">店の機巧（機巧）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <p>舞台の機巧にアイテムを使うと、上がった分だけ、お店の機巧もずっと上がります。</p>
-      <ul><li>「店の機巧 +5/7」は、攻撃力5、体力7のことです。</li><li>${nm('s', 'ozara')}のように味方全員に効くアイテムは、1人分だけ数えます。</li><li>戦いで出てくる機巧にも、この半分が付きます。<br>${names(['zenmai', 'haihin', 'kumitate', 'seikou'])}</li><li>${names(['bakuretsu'])}のダメージも、攻撃力の半分だけ増えます。</li></ul>
+      <ul><li>「店の機巧 +5/7」は、攻撃力5、体力7のことです。</li><li>${nm('s', 'ozara')}のように味方全員に効くアイテムは、1人分だけ数えます。</li><li>${names(['zenmai', 'haihin'])}が戦いで出す機巧には、この半分が付きます。</li><li>${names(['kumitate', 'seikou'])}が出す歯車兵は、出した団員の大きさで決まります。合体して大きくするほど、歯車兵も大きくなります。</li><li>${names(['bakuretsu'])}のダメージも、攻撃力の半分だけ増えます。</li></ul>
       <h4>合体</h4>
       <p>お店か控えの機巧を、舞台の機巧に重ねると1体になります。攻撃力、体力、符、力を全部足します。元には戻せません。</p>
-      <ul><li>「かばう」を持つ機巧を重ねると、合体した1体の受けるダメージが半分になります。</li><li>舞台の機巧どうしは、片方を押して「合体する」をえらび、残す機巧を押します。</li><li>重ねるときにも「名乗り」は働きます。</li><li>舞台がいっぱいでも合体できます。</li><li>${names(['nejimaki'])}に重ねると、重ねた機巧の攻撃力と体力の半分が、さらに足されます。</li><li>重ねたほうの機巧を「素材」と言います。${names(['shiro'])}がいると、素材の攻撃力と体力の一部が、味方全員に足されます。</li></ul>
+      <ul><li>舞台の機巧どうしは、片方を押して「合体する」をえらび、残す機巧を押します。</li><li>重ねるときにも「名乗り」は働きます。</li><li>舞台がいっぱいでも合体できます。</li><li>${names(['nejimaki'])}に重ねると、重ねた機巧の攻撃力と体力の半分が、さらに足されます。</li><li>重ねたほうの機巧を「素材」と言います。${names(['shiro'])}がいると、素材の攻撃力と体力の一部が、味方全員に足されます。</li></ul>
       <h3 class="kinh" id="kin-mori">年輪（森霊）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <p>場に1つだけたまる数です。団員を売っても減りません。</p>
       ${defs([
-        ['自分を強くする力', `年輪の数だけ大きくなります。<br>${names(E.RINGERS)}`],
-        ['味方を強くする力', `年輪の半分だけ大きくなります。<br>${names(E.HALFERS)}`],
+        ['年輪の数だけ大きくなる力', `${names(E.RINGERS)}<br>${names(['tsuta'])}は、この2倍です。`],
+        ['年輪の半分だけ大きくなる力', names(E.HALFERS)],
         ['森霊の種族の力', `年輪${E.RSTEP}ごとに、1大きくなります。`]
       ])}
       <p>たとえば、「${D.kumanushi.name}」が自分に足す量、「${D.wakagi.name}」が味方に足す量、種族の力は、こう変わります。</p>
       ${table(['年輪', '森の主', '若木', '種族'], [0, 10, 20, 40].map(n => [String(n), '+' + (5 + n), '+' + (2 + E.halfOf(n)), '+' + E.leafOf({ ring: n })]))}
       <h4>年輪の増やし方</h4>
-      <ul><li><b>舞台</b>: ${names(['mebuki', 'kinoko', 'kataribe', 'kumanushi', 'wakagi'])}の力が1回働くたびに、1増えます。</li><li><b>控え</b>: ${names(Object.keys(D).filter(id => D[id].rest).concat('tanemaki'))}を置くと、1人につき毎晩${E.REST}増えます。何人置いても、その分だけ重なります。</li><li>「極」は、増える量も、増やす年輪も2倍です。</li><li>今夜増えた分は、舞台の団員には次の夜から効きます。</li></ul>
+      <ul><li><b>舞台</b>: ${names(['mebuki', 'kinoko', 'kataribe', 'kumanushi', 'wakagi'])}の力が1回働くたびに、1増えます。${names(['okina'])}は、毎晩4増やします（年輪を2増やす力が、自分の力で2回働くため）。</li><li><b>控え</b>: ${names(Object.keys(D).filter(id => D[id].rest).concat('tanemaki'))}を置くと、1人につき毎晩${E.REST}増えます。何人置いても、その分だけ重なります。</li><li>「極」は、増える量も、増やす年輪も2倍です。</li><li>今夜増えた分は、舞台の団員には次の夜から効きます。</li></ul>
       <h4>土中育成</h4>
       <p>控えに置くと、毎晩、年輪を${E.REST}増やします。そのあと、自分の攻撃力と体力も、年輪の数だけ上がります。</p>
       <ul><li>${names(['sennen'])}は、控えにいても、毎晩「ターン終了時」の力で舞台の味方を強くします。年輪が1たまるごとに、倍率が${E.SAP / 100}倍上がります。</li><li>控えの団員は戦えません。舞台がいっぱいの夜は、控えに置くだけ得です。</li></ul>
@@ -218,7 +218,8 @@ window.buildRules = function (E, ui) {
         ['「腐食」を付ける', `${names(['shinen'])}　大きく育った機巧によく効きます。`],
         ['味方が敵を倒して全員を育てる', names(['karitori'])],
         ['ほかの種族にくべさせる', names(['hanabi'])],
-        ['お店の団員を強くする', names(['gishi'])],
+        ['お店の団員を強くする', `${names(['gishi'])}　雇うたびに、増える量も大きくなります。`],
+        ['味方を出すたびに全員を育てる', names(['yakusha'])],
         ['「ターン終了時」を増やす', `${names(['okina', 'tanemaki'])}　${names(['hifuki', 'odoriko', 'kagenui', 'eikyu'])}と組めます。`],
         ['アイテムを強くする', `${names(['deshi', 'kenja'])}　${names(['odorite', 'furashi', 'suisei'])}がいると、さらに伸びます。`],
         ['アイテムを使うたびに育つ', `${names(['hokuto', 'rikishi'])}　${names(['hokuto'])}は、ゲームを通して使ったアイテムが多いほど、1回に増える量も大きくなります。`],
@@ -226,8 +227,8 @@ window.buildRules = function (E, ui) {
         ['味方が攻撃するたびに育つ', `${names(['kensei'])}　「連撃」を持つ味方が多いほど、早く育ちます。`]
       ])}
       <h3>回数を増やす</h3>
-      <p>${names(['yakusha'])}は「名乗り」を、${names(['okina'])}は「ターン終了時」を、${names(['komori'])}は「形見」を、${names(['futago'])}は毎晩1回だけアイテムを、2回働かせます。「極」なら3回です。同じ団員が2人いても、回数は増えません。</p>
-      <p>${names(['futago'])}が2回働かせるのは、${E.STACK.map(i => nm('s', i)).join('')}です。ほかのアイテムを先に使っても、その夜の1回は残ります。</p>
+      <p>${names(['yakusha'])}は「名乗り」を、${names(['okina'])}は「ターン終了時」を、${names(['komori'])}は「形見」を、${names(['futago'])}は毎晩${E.TWICE}回までアイテムを、2回働かせます。「極」なら3回です。同じ団員が2人いても、回数は増えません。</p>
+      <p>${names(['futago'])}が2回働かせるのは、${E.STACK.map(i => nm('s', i)).join('')}です。ほかのアイテムは、回数に数えません。</p>
       <h3>かばう</h3>
       <p>${names(['monban', 'soken'])}は、「かばう」を持つ味方が多いほど強くなります。アイテム${nm('s', 'kinotate')}${nm('s', 'kubiwa')}で増やせます。</p>
       <h3>種族を混ぜる</h3>
