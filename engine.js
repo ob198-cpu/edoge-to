@@ -874,11 +874,12 @@ function newGame(seed, humanCap, opts) {
   BUYABLE.forEach(id => { g.pool[id] = POOL_COPIES[D[id].tier]; });
   let caps = shuffle(g, Object.keys(CAPTAINS));
   if (humanCap) caps = [humanCap].concat(caps.filter(c => c !== humanCap));
+  const seats = opts.seats || null; if (seats) caps = seats.map(x => x.cap).concat(caps.filter(c => !seats.some(x => x.cap === c)));
   if (opts.tale) caps = [humanCap || 'mina'].concat(TALES[opts.tale.ch].foes, TALES[opts.tale.ch].boss);
   for (let i = 0; i < Math.min(8, caps.length); i++) {
     const cap = caps[i];
     g.players.push({
-      idx: i, cap: cap, name: capOf(cap).name, isHuman: i === 0 && !opts.allBots,
+      idx: i, cap: cap, name: seats && seats[i] ? seats[i].name : capOf(cap).name, isHuman: i < (seats ? seats.length : 1) && !opts.allBots,
       hp: cap === 'gon' ? GON_HP : START_HP, maxHp: cap === 'gon' ? GON_HP : START_HP, rank: 1, gold: 0, upCost: 0,
       board: [], hand: [], shop: [], spell: null, frozen: false, freeRerolls: 0, freeBuy: 0, nextGold: 0, spellsCast: 0, skillUsed: false,
       discover: null, alive: true, place: 0, lastOpp: -1, nextOpp: -1, streak: 0, shown: [], shownTurn: 0,
@@ -886,9 +887,9 @@ function newGame(seed, humanCap, opts) {
     });
   }
   if (opts.bans) {   // 禁止カードは、人間の団長だけに付く
-    const p = g.players[0]; p.ban = {}; opts.bans.forEach(k => { p.ban[k] = 1; });
-    if (ban(p, 'captain')) p.hp = p.maxHp = 50;
+    g.players.slice(0, seats ? seats.length : 1).forEach(p => { p.ban = {}; opts.bans.forEach(k => { p.ban[k] = 1; }); if (ban(p, 'captain')) p.hp = p.maxHp = 50; });
   }
+  if (seats) g.seats = seats.length;
   g.level = opts.level || null; if (opts.tale) taleSetup(g, opts.tale);
   g.players.forEach(p => { p.upCost = baseUpCost(p) + 1; });  // 1ターン目の開始時に1下がる
   return g;
@@ -901,7 +902,7 @@ const LEVELS = {   // foe: 第3夜から、相手がもらうコインの増減�
   hard: { name: 'ハード', cards: 2, foe: -1, each: 2 },
   inferno: { name: 'インフェルノ', cards: 3, foe: 0, each: 1 }
 };
-const foeGold = (g, p) => { const l = g.tale ? TALES[g.tale.ch] : LEVELS[g.level]; return l && p.idx && g.turn >= 3 && g.turn % l.each === 0 ? l.foe : 0; };
+const foeGold = (g, p) => { const l = g.tale ? TALES[g.tale.ch] : LEVELS[g.level]; return l && p.idx >= (g.seats || 1) && g.turn >= 3 && g.turn % l.each === 0 ? l.foe : 0; };
 const POINTLESS = { item: ['suzu'], reroll: ['mina'], kiwami: ['hina'], captain: [] };   // 禁止カードのせいで力が無意味になる団長は、候補に出さない
 
 function captainChoices(seed, n, bans) {
@@ -1547,22 +1548,26 @@ const ownRnd = g => { const f = { rs: g.fs }; return () => rand(f); };
 /* 選んだところまでの戦いを、本物の団員は変えずに計算する。続きを選ぶ必要があれば need が付く */
 function preview(g, picks) {
   prepFight(g);
-  const pr = g.pairs.find(x => x.some(i => i >= 0 && g.players[i].isHuman)); if (!pr) return null;
+  const pr = g.pairs.find(x => x.some(i => i >= 0 && g.players[i].isHuman)); if (!pr) return null;   // 相手を選ぶ戦いは、人間が1人のときだけ
   const me = g.players.find(p => p.isHuman), oi = pr[0] === me.idx ? pr[1] : pr[0], b = oi >= 0 ? g.players[oi] : null, gh = b || g.ghost || NOBODY;
   const r = bout(g, me, b, ownRnd(g), true, picks || null, true);
   return { opp: gh.idx, oppName: gh.name + (b ? '' : 'の幻'), oppCap: gh.cap, ghost: !b, events: r.events, need: r.need || null, boards: r.boards, winner: r.winner };
+}
+/* 相手の側から見た戦い。計算は同じで、左右の呼び方だけを入れ替える */
+function flipEvents(L) {
+  return L.map(e => { const x = Object.assign({}, e); if (x.boards) x.boards = [x.boards[1], x.boards[0]]; if (x.side !== undefined) x.side = 1 - x.side; if (x.first !== undefined) x.first = 1 - x.first; return x; });
 }
 function endShopPhase(g, picks) {
   prepFight(g);
   const alive = alivePlayers(g);
 
-  const report = { turn: g.turn, pairs: [], human: null, eliminated: [] };
+  const report = { turn: g.turn, pairs: [], human: null, eliminated: [], of: {} };
   const rnd = () => rand(g);
   const cap = dmgCap(g.turn);
   const hurt = (p, dmg) => { dmg = Math.min(dmg, cap); if (pw(p) === 'kiri') dmg = Math.max(1, Math.floor(dmg * 2 / 3)); p.hp -= dmg; return dmg; };
   g.pairs.forEach(pr => {
     let a = g.players[pr[0]], b = pr[1] >= 0 ? g.players[pr[1]] : null;
-    if (b && b.isHuman) { const t = a; a = b; b = t; }   // 人間は side 0
+    if (b && b.isHuman && !a.isHuman) { const t = a; a = b; b = t; }   // 人間は side 0。人間どうしなら、組の順のまま
     const humanIn = !!(a.isHuman || (b && b.isHuman));
     let res, pair, dmg = 0;
     const bring = (p, n) => { p.nextGold += n; if (n && p.isHuman) p.loot = n; };   // 戦いから持ち帰ったコイン
@@ -1574,7 +1579,8 @@ function endShopPhase(g, picks) {
       else if (res.winner === 1) { dmg = hurt(a, b.rank + res.tiers); b.streak = Math.max(1, b.streak + 1); a.streak = Math.min(-1, a.streak - 1); }
       else { a.streak = 0; b.streak = 0; }
       pair = { a: a.idx, b: b.idx, ghost: false, winner: res.winner < 0 ? -1 : (res.winner === 0 ? a.idx : b.idx), dmg: dmg };
-      if (humanIn) report.human = { opp: b.idx, oppName: b.name, oppCap: b.cap, ghost: false, events: res.events, winner: res.winner, dmg: dmg };
+      if (a.isHuman) report.of[a.idx] = { opp: b.idx, oppName: b.name, oppCap: b.cap, ghost: false, events: res.events, winner: res.winner, dmg: dmg };
+      if (b.isHuman) report.of[b.idx] = { opp: a.idx, oppName: a.name, oppCap: a.cap, ghost: false, events: flipEvents(res.events), winner: res.winner < 0 ? -1 : 1 - res.winner, dmg: dmg };
     } else {
       const gh = g.ghost || NOBODY;
       res = bout(g, a, null, humanIn ? ownRnd(g) : rnd, humanIn, humanIn ? picks : null);
@@ -1583,11 +1589,12 @@ function endShopPhase(g, picks) {
       else if (res.winner === 0) { dmg = Math.min(cap, a.rank + res.tiers); a.streak = Math.max(1, a.streak + 1); }
       else a.streak = 0;
       pair = { a: a.idx, b: gh.idx, ghost: true, ghostName: gh.name, winner: res.winner < 0 ? -1 : (res.winner === 0 ? a.idx : -2), dmg: dmg };
-      if (humanIn) report.human = { opp: gh.idx, oppName: gh.name + 'の幻', oppCap: gh.cap, ghost: true, events: res.events, winner: res.winner, dmg: dmg };
+      if (a.isHuman) report.of[a.idx] = { opp: gh.idx, oppName: gh.name + 'の幻', oppCap: gh.cap, ghost: true, events: res.events, winner: res.winner, dmg: dmg };
     }
     report.pairs.push(pair);
   });
 
+  report.human = report.of[Object.keys(report.of)[0]] || null;
   // 脱落
   alive.forEach(p => { if (p.hp <= 0 && p.gift === 'suzu' && !p.rung) { p.hp = 10; p.rung = 1; p.rang = 1; } });   // お土産「影の鈴」
   const before = alive.length;
@@ -1640,7 +1647,63 @@ function simulate(seed) {
   return { turns: g.turn, problems: problems, winner: g.players.find(p => p.place === 1), maxRank: maxRank, game: g };
 }
 
+/* ---------- 友達との対戦 ----------
+   夜の始まりの状態 S は、全員が同じ物を持つ。お店の時間は、写しの上で自分の席だけを動かす。
+   「戦いへ」を押したら自分の席（pack）を送り、全員分がそろったら、だれもが同じ計算で戦いと次の夜を作る */
+const copy = o => JSON.parse(JSON.stringify(o));
+const mix = (a, b, c) => { let h = (a | 0) ^ Math.imul((b + 1) | 0, 0x9E3779B1) ^ Math.imul((c + 7) | 0, 0x85EBCA6B); h = Math.imul(h ^ (h >>> 15), 0x2C1B3C6D); h = Math.imul(h ^ (h >>> 12), 0x297A2D39); return (h ^ (h >>> 15)) | 0 || 1; };
+function netLocal(S, seat) { const g = copy(S); g.rs = mix(S.rs, seat, S.turn); g.uidc = 1e7 * (seat + 1) + S.turn * 1e5; g.players[seat].isHuman = true; return g; }   // 番号とくじは、席ごとに別
+function netPack(S, g, seat) {
+  const pool = {}; Object.keys(S.pool).forEach(k => { const d = g.pool[k] - S.pool[k]; if (d) pool[k] = d; });
+  return { p: copy(g.players[seat]), pool: pool };
+}
+/* 届いた席の中身を確かめる。知らない名前や、おかしい数があれば null */
+function netClean(S, seat, raw) {
+  const base = S.players[seat], ids = o => Object.prototype.hasOwnProperty.call(D, o) || Object.prototype.hasOwnProperty.call(SPELLS, o);
+  const okStr = s => ids(s) || /^[a-z]{0,3}\d{1,10}$/.test(s) || Object.prototype.hasOwnProperty.call(CLANS, s) || Object.prototype.hasOwnProperty.call(CAPTAINS, s) || Object.prototype.hasOwnProperty.call(BANS, s) || SPELL_IDS.some(k => SPELLS[k].name === s);
+  let left = 40000, bad = false;
+  const walk = (o, d, k) => {
+    if (bad || --left < 0 || d > 9) { bad = true; return null; }
+    if (o === null || typeof o === 'boolean') return o;
+    if (typeof o === 'number') { if (!isFinite(o) || Math.abs(o) > 1e13) bad = true; return o; }
+    if (typeof o === 'string') { if (!okStr(o)) bad = true; return o; }
+    if (Array.isArray(o)) { if (o.length > 400) bad = true; return o.slice(0, 400).map(x => walk(x, d + 1, k)); }
+    if (typeof o !== 'object') { bad = true; return null; }
+    const r = {}; Object.keys(o).forEach(q => { if (!/^[A-Za-z0-9]{1,16}$/.test(q) || q === 'constructor') { bad = true; return; } r[q] = walk(o[q], d + 1, q); }); return r;
+  };
+  const unit = u => !!u && typeof u === 'object' && Object.prototype.hasOwnProperty.call(D, u.id) && typeof u.uid === 'string' && Number.isInteger(u.atk) && Number.isInteger(u.hp) && u.atk >= 0 && u.hp > 0 && (!u.parts || (Array.isArray(u.parts) && u.parts.every(x => x && Object.prototype.hasOwnProperty.call(D, x.id))));
+  const item = u => !!u && typeof u === 'object' && typeof u.uid === 'string' && Object.prototype.hasOwnProperty.call(SPELLS, u.sp), any = u => (u && u.sp ? item(u) : unit(u)), list = (L, n, f) => Array.isArray(L) && L.length <= n && L.every(f);
+  try {
+    if (!raw || typeof raw !== 'object' || !raw.p || typeof raw.p !== 'object') return null;
+    const src = Object.assign({}, raw.p); delete src.name;
+    const p0 = walk(src, 0, ''); if (bad) return null;
+    const p = {}; Object.keys(raw.p).forEach(k => { p[k] = k === 'name' ? base.name : p0[k]; });
+    if (p.idx !== base.idx || p.cap !== base.cap || !Number.isInteger(p.hp) || p.hp > base.hp || p.hp < 1 || p.alive !== true || !p.ended || p.discover) return null;
+    if (!list(p.board, MAX_BOARD, unit) || !list(p.hand, MAX_HAND + 1, any) || !list(p.shop, 12, unit) || !list(p.shown, MAX_BOARD, unit) || (p.wait && !list(p.wait, 60, any))) return null;
+    if (p.spell && !Object.prototype.hasOwnProperty.call(SPELLS, p.spell)) return null;
+    if (!(p.rank >= base.rank && p.rank <= MAX_RANK) || !Number.isInteger(p.rank) || !Number.isInteger(p.gold) || p.gold < 0) return null;
+    const pool = {}; Object.keys(raw.pool || {}).forEach(k => { const v = raw.pool[k]; if (Object.prototype.hasOwnProperty.call(S.pool, k) && Number.isInteger(v) && Math.abs(v) < 200) pool[k] = v; });
+    return { p: p, pool: pool };
+  } catch (e) { return null; }
+}
+/* 全員分を合わせて、戦いと次の夜を作る。bots は、この夜からコンピューターが動かす席 */
+function netNight(S, packs, bots) {
+  const g = copy(S); g.players.forEach(p => { if (p.idx < g.seats && p.alive) p.isHuman = bots.indexOf(p.idx) < 0; });
+  for (let i = 0; i < g.seats; i++) {
+    const k = packs[i]; if (!k || !g.players[i].isHuman || !g.players[i].alive) continue;
+    g.players[i] = Object.assign(copy(k.p), { isHuman: true }); Object.keys(k.pool).forEach(id => { g.pool[id] = Math.max(0, g.pool[id] + k.pool[id]); });
+  }
+  const report = endShopPhase(g), next = copy(g); if (!next.over) startTurn(next);
+  return { g: g, report: report, next: next, hash: netHash(next) };
+}
+/* 人間がもう残っていないとき、最後まで決着をつける */
+function netFinish(S) { const g = copy(S); g.players.forEach(p => { p.isHuman = false; }); if (!g.over) endShopPhase(g); return copy(finishGame(g)); }
+function netHash(o) { const s = typeof o === 'string' ? o : JSON.stringify(o); let a = 0x811C9DC5, b = 0x1B873593; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x5BD1E995); b ^= b >>> 13; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); }
+/* 部屋に n人いるとき、だれも同じ団長にならないように候補を配る */
+function netChoices(seed, n, bans) { const g = { rs: (seed | 0) || 1 }, no = [].concat(...(bans || []).map(b => POINTLESS[b] || [])), L = shuffle(g, Object.keys(CAPTAINS)).filter(c => no.indexOf(c) < 0), k = Math.min(3, Math.floor(L.length / n)); return Array.from({ length: n }, (_, i) => L.slice(i * k, i * k + k)); }
+
 root.Engine = {
+  netLocal, netPack, netClean, netNight, netFinish, netHash, netChoices,
   MAX_BOARD, MAX_HAND, MAX_RANK, START_HP, COST_BUY, COST_REROLL, GAIN_SELL, SHOP_SIZE, UP_COST, POOL_COPIES,
   CLANS, TRAITS, KEYWORDS, TERMS, CAPTAINS, gated, gateDone, gateHeld, PEDDLER, settleHand, refuse, noTri, buyCost, BOSSES, capOf, LANDS, GIFTS, TALES, CHEER_MAX, SPELLS, DEFS: D, KW,
   newGame, captainChoices, startTurn, prepFight, preview, forecast, endShopPhase, finishGame, simulate, combat, botTurn,

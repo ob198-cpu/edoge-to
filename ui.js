@@ -284,8 +284,8 @@ function rosterHTML(data) {
   const order = g.players.map(p => p.idx).sort((a, b) => (data[b].alive - data[a].alive) || (data[b].alive ? data[b].hp - data[a].hp : data[a].place - data[b].place)), none = noRank();
   const foe = view === 'shop' ? (me.alive ? me.nextOpp : -1) : report && report.human && !report.human.ghost ? report.human.opp : -1;
   return order.map(i => {
-    const p = g.players[i], d = data[i], n = rankOf(data, i), name = i === 0 ? 'あなた' : NICK[p.cap];
-    return `<button class="pl${i === 0 ? ' me' : ''}${d.alive ? '' : ' dead'}${i === foe ? ' next' : ''}" data-act="peek" data-i="${i}" data-pl="${i}" data-tip="p:${i}" aria-label="${d.alive && none ? '' : n + '位 '}${esc(p.name)}">${por(p.cap)}${d.alive && none ? '' : `<span class="rnk n${n}"><b>${n}</b>位</span>`}${d.alive ? `<span class="hpb">${Math.max(0, d.hp)}</span><span class="st">${d.rank}</span>${d.streak >= 2 ? `<span class="sk">${d.streak}連勝</span>` : ''}` : '<span class="out">脱落</span>'}<span class="nm">${i === foe && view === 'shop' ? '次 ' : ''}${name}</span></button>`;
+    const p = g.players[i], d = data[i], n = rankOf(data, i), name = nmOf(i);
+    return `<button class="pl${i === ME ? ' me' : ''}${netOn && i !== ME && i < g.seats ? ' hu' : ''}${d.alive ? '' : ' dead'}${i === foe ? ' next' : ''}" data-act="peek" data-i="${i}" data-pl="${i}" data-tip="p:${i}" aria-label="${d.alive && none ? '' : n + '位 '}${esc(p.name)}">${por(p.cap)}${d.alive && none ? '' : `<span class="rnk n${n}"><b>${n}</b>位</span>`}${d.alive ? `<span class="hpb">${Math.max(0, d.hp)}</span><span class="st">${d.rank}</span>${d.streak >= 2 ? `<span class="sk">${d.streak}連勝</span>` : ''}` : '<span class="out">脱落</span>'}<span class="nm${nmL(i)}">${i === foe && view === 'shop' ? '次 ' : ''}${name}</span></button>`;
   }).join('');
 }
 
@@ -341,6 +341,115 @@ function chipsHTML() {
 
 /* ---------- 難易度と禁止カード ---------- */
 let level = null, bans = [];
+/* ---------- 友達との対戦 ---------- */
+/* ME: 自分の席 / netOn: 友達との対戦の最中か / netv: 部屋の画面のどこか（door 入口・room 部屋） */
+const N = window.Net; let ME = 0, netOn = false, netv = 'door', netMsg = '', netNote = '', netCodeIn = '', netInv = false, netT = 0, netAsked = '', netSentAt = 0;
+const netDraw = () => { render(); app.classList.add('still'); };   // 友達の知らせで描き直すときは、出てくる動きをやり直さない
+const nmOf = i => (i === ME ? 'あなた' : netOn && i < g.seats ? esc(g.players[i].name) : NICK[g.players[i].cap]);
+const nmL = i => (netOn && i !== ME && i < g.seats ? ['', ' l6', ' l8'][g.players[i].name.length > 6 ? 2 : g.players[i].name.length > 4 ? 1 : 0] : '');   // 長い名前は、字を小さくする
+const netWait = () => netOn && view === 'shop' && !!N.C && !!N.C.sent;
+const netCaps = () => !!(N.C && N.C.caps && N.C.room && N.C.room.phase === 'caps');
+const capList = () => (netCaps() ? N.C.caps.ch : E.captainChoices(seed, 3, bans));
+const netName = () => { const n = document.getElementById('netName'), v = N.cleanName(n ? n.value : store.get('miyukiss-name')); store.set('miyukiss-name', v); return v; };
+function seatState(x, i, phase) {
+  if (x.left || x.bot) return ['コンピューターが交代', 'bot']; if (!x.on) return ['つなぎ直しています', 'off'];
+  if (phase === 'caps') return x.ready ? ['決めた', 'ok'] : ['考え中', 'yet'];
+  if (phase === 'play') return !x.alive ? ['脱落', 'bot'] : x.ready ? ['準備できた', 'ok'] : ['お店にいます', 'yet'];
+  return x.away ? ['結果を見ています', 'yet'] : [i ? '準備できた' : '部屋を作った人', 'ok'];
+}
+function netList() {
+  const R = N.C && N.C.room; if (!R) return ''; const lobby = R.phase === 'lobby' || R.phase === 'over', boss = N.C.host && !N.C.solo;
+  const li = R.seats.map((x, i) => { const s = seatState(x, i, R.phase), b = !boss || i === R.you ? '' : R.phase === 'lobby' ? `<button class="btn small" data-act="netOut" data-i="${i}">はずす</button>` : !x.on && !x.bot && (R.phase === 'caps' || x.alive) ? `<button class="btn small" data-act="netLend" data-i="${i}">コンピューターにまかせる</button>` : ''; return `<li class="${s[1]}${i === R.you ? ' me' : ''}"><b>${esc(x.name)}</b>${i === R.you ? '<u>あなた</u>' : ''}<span>${s[0]}</span>${b}</li>`; });
+  if (lobby) for (let i = R.seats.length; i < N.MAX; i++) li.push('<li class="free"><b>コンピューター</b><span>友達が入れる席</span></li>');
+  return `<ul class="nseats${lobby ? ' all' : ''}">${li.join('')}</ul>`;
+}
+const NET_TROUBLE = { sig: '仲介サーバーにつながりません。電波を確かめてください。くり返しためしています。', nobody: '部屋が見つかりません。合言葉を確かめてください。部屋を作った人の画面が閉じていると、つながりません。', link: '相手のスマホやパソコンと、直接つながりませんでした。もう一度ためしています。続くときは、2人が同じWi-Fiを使うか、どちらかが別の回線に変えてください。' };
+function netHTML() {
+  const c = N.C;
+  if (netv === 'door' || !c) {
+    const old = N.kept(true);
+    return `<div class="select netsel"><h2>友達と対戦</h2>${netMsg ? `<p class="netmsg" role="alert">${esc(netMsg)}</p>` : ''}<div class="ndoor${netInv ? ' inv' : ''}">
+      <section class="pbox nname"><h3>あなたの名前</h3><input id="netName" type="text" maxlength="8" autocomplete="off" enterkeyhint="done" placeholder="8文字まで" value="${esc(N.cleanName(store.get('miyukiss-name')))}"></section>
+      ${netInv ? '' : '<section class="pbox"><h3>部屋を作る</h3><p>5けたの合言葉が出ます。友達に送ってください。</p><button class="btn primary" data-act="netMake">部屋を作る</button></section>'}
+      <section class="pbox"><h3>友達の部屋に入る</h3><input id="netCode" type="text" inputmode="numeric" maxlength="5" autocomplete="off" enterkeyhint="go" aria-label="合言葉" placeholder="5けたの合言葉" value="${esc(netCodeIn)}"><button class="btn primary" data-act="netJoin">部屋に入る</button></section></div>
+      ${old ? `<button class="btn netold" data-act="netBack">前の対戦（第${old.S ? old.S.turn : 1}夜）に戻る</button>` : ''}
+      <p class="lvnote">2〜8人で遊べます。あいた席は、コンピューターが入ります。<br>友達のスマホやパソコンと直接つなぐので、知っている人とだけ遊んでください。</p><button class="btn" data-act="toTitle">もどる</button></div>${modalHTML()}`;
+  }
+  const R = c.room;
+  if (!R || (!c.up && !c.host)) return `<div class="select netsel"><h2>部屋につないでいます</h2><section class="pbox nwait"><p class="ncode"><span>合言葉</span><b>${esc(c.code)}</b></p><p>${NET_TROUBLE[c.trouble] || '部屋を作った人を探しています。少し待ってください。'}</p></section><button class="btn" data-act="netLeave">やめる</button></div>${modalHTML()}`;
+  const host = c.host, off = R.seats.filter(x => !x.on).length, away = R.seats.filter(x => x.away).length, one = R.seats.length < 2, L = E.LEVELS[R.level], can = host && !one && !off && !away;
+  const why = !c.host ? (R.phase === 'over' ? '部屋を作った人が、結果を見ています。' : '部屋を作った人が始めるのを待っています。') : one ? '友達が1人入ると、始められます。' : off ? 'つながっていない人がいます。戻るのを待つか、はずすと始められます。' : away ? '結果を見ている人が戻ると、始められます。' : `${R.seats.length}人${R.seats.length < N.MAX ? `とコンピューター${N.MAX - R.seats.length}人` : ''}で始めます。`;
+  return `<div class="select netsel"><h2>友達と対戦</h2><div class="nroom"><div class="ncol"><section class="pbox ninv"><h3>合言葉</h3>${c.host && !c.openOk && !c.kept ? '<p class="nready">部屋を用意しています</p>' : `<p class="nnum">${esc(c.code)}</p>`}${c.host && c.trouble ? `<p class="netmsg">${NET_TROUBLE[c.trouble]}</p>` : `<p>友達に合言葉かリンクを送ってください。リンクを開くと、この部屋に入れます。</p>`}
+      <div class="nbtns">${navigator.share ? '<button class="btn primary" data-act="netShare">リンクを送る</button>' : ''}<button class="btn${navigator.share ? '' : ' primary'}" data-act="netCopy">リンクをコピー</button></div>${netNote ? `<p class="nok" role="status">${esc(netNote)}</p>` : ''}</section>
+      <section class="pbox nlv"><h3>難易度</h3>${host ? `<div class="nlvs" role="radiogroup" aria-label="難易度">${Object.keys(E.LEVELS).map(k => `<button class="btn small${k === R.level ? ' on' : ''}" role="radio" aria-checked="${k === R.level}" data-act="netLevel" data-k="${k}">${E.LEVELS[k].name}</button>`).join('')}</div>` : `<p><b class="lv-${R.level}">${L.name}</b></p>`}<p>${L.cards ? `禁止カードが${L.cards}枚、全員にかかります。` : '禁止カードはありません。'}${L.foe ? `コンピューターのコインは、${L.each > 1 ? '1夜おきに' : '毎晩'}${Math.abs(L.foe)}枚${L.foe > 0 ? '多い' : '少ない'}。` : ''}</p></section></div>
+    <section class="pbox nwho"><h3>集まった人（${R.seats.length}/${N.MAX}）</h3>${netList()}</section></div>
+    <div class="ngo"><button class="btn" data-act="netLeave">部屋を出る</button><p role="status">${why}</p>${host ? `<button class="gong${can ? ' ready' : ''}" data-act="netStart" ${can ? '' : 'disabled'}>始める</button>` : '<span class="gsp"></span>'}</div>${host ? '<p class="lvnote">対戦が終わるまで、この画面を開いたままにしてください。閉じると、部屋もなくなります。</p>' : ''}</div>${modalHTML()}`;
+}
+/* 「戦いへ」を押したあと、全員がそろうまで */
+function netWaitHTML() {
+  if (!netWait()) return ''; const c = N.C;
+  return `<div class="veil netveil" style="animation-delay:${Math.max(-.3, .35 - (Date.now() - netSentAt) / 1000).toFixed(2)}s"><div class="dialog netwait" role="dialog" aria-label="ほかの人を待っています"><h2>ほかの人を待っています</h2><p>全員が「戦いへ」を押すと、戦いが始まります。</p>${c.up ? netList() : '<p class="netmsg">通信が切れました。つなぎ直しています。</p>'}<button class="btn small" data-act="home">対戦から抜ける</button></div></div>`;
+}
+/* 脱落したあと、残りの人を見る */
+function watchHTML() {
+  const ps = g.players.slice().sort((a, b) => (b.alive - a.alive) || (a.alive ? b.hp - a.hp : a.place - b.place));
+  return `<div class="over netwatch"><h1>${me.place}位でした</h1><p>ほかの人の対戦が続いています（第${g.turn}夜）。最後の1人が決まると、結果が出ます。</p>
+    <ol class="ranklist">${ps.map(p => `<li class="${p.idx === ME ? 'me' : ''}${p.alive ? '' : ' out'}"><span class="n">${p.alive ? `体力${p.hp}` : `${p.place}位`}</span>${por(p.cap)}<span class="rn${nmL(p.idx)}">${nmOf(p.idx)}</span></li>`).join('')}</ol>${N.C && N.C.up ? netList() : ''}<button class="btn" data-act="home">対戦から抜ける</button></div>${modalHTML()}`;
+}
+const netCapNote = () => (netCaps() ? `<div class="ncaps">${N.C.caps.cap ? '<p>全員がえらぶと、始まります。</p>' : '<p>ほかの人とは、ちがう団長が出ています。</p>'}${netList()}</div>` : '');
+/* 通信が切れたことを、どの画面でも上に出す */
+const netBarEl = document.createElement('div'); netBarEl.id = 'netbar'; netBarEl.setAttribute('role', 'status'); document.body.appendChild(netBarEl);
+netBarEl.addEventListener('click', e => { if (e.target.closest('button')) act('netSolo'); });
+function netBar() {
+  clearTimeout(netT); const c = N.C, on = netOn && c && !c.host && !c.up && !c.over && !(modal && modal.bye); let h = '';
+  if (on) { const long = c.gone || Date.now() - c.lostAt > 12000; if (!long) netT = setTimeout(netBar, 12300 - (Date.now() - c.lostAt)); h = `<span>${c.gone ? '部屋を作った人が抜けました' : c.trouble === 'nobody' ? '部屋を作った人の画面が閉じています。戻るのを待っています' : '通信が切れました。つなぎ直しています'}</span>${long ? '<button class="btn small">コンピューター相手に続ける</button>' : ''}`; }
+  if (netBarEl.innerHTML !== h) netBarEl.innerHTML = h; netBarEl.className = h ? 'on' : '';
+}
+const banDrop = () => bans.forEach((k, i) => setTimeout(() => { if (view === 'bans') { Sfx.play('swing'); setTimeout(() => { const el = view === 'bans' && app.querySelectorAll('.bc-st')[i]; if (el) { const q = center(el); FX.hit(q.x, q.y, q.r.width * 1.6); quake(false); Sfx.play('hit'); } }, 620); } }, 420 + i * 420));
+const copyOf = o => JSON.parse(JSON.stringify(o));
+function netClear() { playToken++; ending = null; man = null; modal = null; sel = null; mode = null; toast = ''; hideTip(); if (drag) dropDrag(); fxLayer.innerHTML = ''; FX.clear(); lastBoards = null; bannerEl.className = ''; }
+function netShop() { g = E.netLocal(N.C.S, ME); me = g.players[ME]; bans = Object.keys(me.ban || {}); enterShop(); }
+function netWatch() { g = copyOf(N.C.S); me = g.players[ME]; view = 'watch'; bannerEl.className = ''; }
+function netOver() { g = copyOf(N.C.S); me = g.players[ME]; view = 'over'; bannerEl.className = ''; Sfx.play(me.place === 1 ? 'win' : 'lose'); if (me.place === 1) for (let i = 0; i < 9; i++) setTimeout(() => FX.firework(innerWidth * (.1 + Math.random() * .8), innerHeight * (.12 + Math.random() * .4), 110 * P()), i * 330); }
+function netShow(why) {   // 届いた対戦の、今の夜を出す
+  const c = N.C; if (!c || !c.S) return; netClear(); ME = c.idx; netOn = true; level = c.level;
+  if (why === 'begin') { kept = []; keptSeen = 0; seen = {}; report = null; starSaid = false; Sfx.play('level'); }
+  if (c.over) netOver(); else if (!c.S.players[ME].alive) netWatch(); else { netShop(); const t = { lent: '戻りました。いないあいだは、コンピューターが代わりに動かしました。', behind: 'つなぎ直しました。この夜のはじめから続けます。', back: '戻りました。この夜のはじめから続けます。', fix: 'ほかの人とそろえるため、この夜のはじめに戻しました。', kept: '続きから始めます。' }[why]; if (t) toast = t; }
+  render();
+}
+function netSend() { ending = null; sel = null; mode = null; if (!netOn || !N.C) return; N.pack(g); netSentAt = Date.now(); render(); }   // 「戦いへ」: 自分の旅団を送って、全員を待つ
+function netQuit() { N.leave(); netClear(); netOn = false; ME = 0; g = null; me = null; view = 'title'; netNote = ''; render(); setTimeout(toNew, 0); }
+function netResume(old) {   // 開き直したとき、前の部屋に戻る
+  const r = N.resume(old); if (!r) return false; const u = r.ui || {}, c = () => N.C; netv = 'room'; view = 'net'; level = r.level;
+  if (r.caps && !r.S) Pics.need('game', () => { if (!netCaps()) return; bans = c().caps.bans; view = 'select'; render(); });
+  else if (r.S && r.idx >= 0) { netOn = true; ME = r.idx; Pics.need('game', () => { if (!c() || !c().S) return; if (!c().over && u.g && u.g.turn === c().S.turn && c().S.players[ME].alive) { g = u.g; me = g.players[ME]; bans = Object.keys(me.ban || {}); enterShop(); toast = c().sent ? '' : '続きから始めます。'; render(); } else netShow('kept'); }); }
+  render(); return true;
+}
+if (N && N.ok) Object.assign(N.H, {
+  draw(old) { const R = N.C && N.C.room; netBar(); if (old && R && R.seats.length > old.seats.length) Sfx.play('buy'); if (!modal && !drag && ((view === 'net' && netv === 'room') || (view === 'select' && netCaps()) || netWait() || view === 'watch')) netDraw(); },
+  caps(again) { if (again && (view === 'select' || view === 'bans')) { netDraw(); return; } Pics.need('game', () => { if (!netCaps()) return; netClear(); netOn = false; ME = 0; g = null; me = null; const c = N.C.caps; level = N.C.level; bans = c.bans; view = bans.length && !c.cap ? 'bans' : 'select'; Sfx.play('start'); render(); if (view === 'bans') banDrop(); }); },
+  state(why) { Pics.need('game', () => netShow(why)); },
+  night(R, before, packs) {
+    if (view === 'watch') { if (N.C.over) netOver(); else netWatch(); render(); return; } if (view !== 'shop' || !netOn || !R.report.of[ME] || !packs[ME]) { if (view === 'shop' && netOn) netShow('behind'); return; }
+    if (drag) dropDrag(); hideTip(); modal = null; const was = {}; packs[ME].p.board.forEach(u => { was[u.uid] = [u.atk, u.hp]; });
+    rosterData = before.players.map((p, i) => { const q = packs[i] ? packs[i].p : p; return { hp: q.hp, rank: q.rank, alive: p.alive, place: p.place, streak: p.streak }; });
+    g = R.g; me = g.players[ME]; report = R.report; report.human = report.of[ME]; man = null; ending = null;
+    kept = me.board.filter(u => was[u.uid]).map(u => ({ uid: u.uid, a: Math.max(0, u.atk - was[u.uid][0]), h: Math.max(0, u.hp - was[u.uid][1]) })).filter(c => c.a || c.h);
+    sel = null; mode = null; skip = false; combatDone = false; view = 'combat'; render(); playCombat();
+  },
+  fix() { if (view === 'watch' || (view === 'shop' && netOn)) netShow('fix'); },
+  final() { if (view === 'combat' && netOn) return; if (view === 'over' && netOn) { g = copyOf(N.C.S); me = g.players[ME]; render(); return; } Pics.need('game', () => netShow('final')); },
+  bye() {
+    const c = N.C; netBar(); if (!netOn || !c.S || (c.over && view !== 'over' && view !== 'combat')) { if (view === 'over') return; N.leave(); this.stop('closed'); return; }
+    if (c.over || (view === 'combat' && !combatDone)) return; if (drag) dropDrag(); hideTip(); modal = { bye: 1 }; netBar(); render();   // 戦いの途中なら、上の帯だけ出して、終わってから聞く
+  },
+  stop(why, v) {
+    netClear(); netOn = false; ME = 0; g = null; me = null; view = 'net'; netv = 'door';
+    netMsg = { ver: v > V ? 'この画面が古い版です。ページを開き直してから、もう一度入ってください。' : '部屋を作った人の画面が古い版です。開き直してもらってください。', full: 'この部屋は、もう8人います。', busy: 'この部屋は対戦の途中です。終わってから入ってください。', moved: 'ほかの画面で、この対戦に入り直しました。', out: '部屋を作った人が、あなたを部屋からはずしました。', closed: '部屋を作った人が、部屋を閉じました。' }[why] || '部屋に入れませんでした。';
+    render(); netBar();
+  },
+  snap() { return netOn && g && me ? { view: view, g: view === 'shop' ? g : null } : null; }
+});
 const LV_TEXT = Object.fromEntries(Object.keys(E.LEVELS).map(k => { const l = E.LEVELS[k];   // 説明は、実際に使う数字から作る
   return [k, [l.cards ? `禁止カード${l.cards}枚` : '禁止カードなし', l.foe ? `相手のコインが、${l.each > 1 ? '1夜おきに' : '毎晩'}${Math.abs(l.foe)}枚${l.foe > 0 ? '多い' : '少ない'}。` : '相手のコインは、あなたと同じ。', k === 'easy' ? 'はじめての人におすすめ' : '']]; }));
 const cardBack = '<span class="cback"><i>禁</i></span>';
@@ -359,7 +468,7 @@ function levelHTML() {
     <p class="lvnote">禁止カードは、毎回くじで決まります。相手のコインが変わるのは、第3夜からです。</p><button class="btn" data-act="toTitle">もどる</button></div>`;
 }
 function bansHTML() {
-  return `<div class="select bansel"><h2>${E.LEVELS[level].name}の禁止カード</h2><div class="bcards n${bans.length}">${bans.map((k, i) => banCard(k, i, true)).join('')}</div><button class="gong ready next" data-act="toCaps" style="--i:${bans.length}">団長へ</button><p class="lvnote" style="--i:${bans.length}">最後の夜まで続きます。あなただけにかかります。</p></div>`;
+  return `<div class="select bansel"><h2>${E.LEVELS[level].name}の禁止カード</h2><div class="bcards n${bans.length}">${bans.map((k, i) => banCard(k, i, true)).join('')}</div><button class="gong ready next" data-act="toCaps" style="--i:${bans.length}">団長へ</button><p class="lvnote" style="--i:${bans.length}">最後の夜まで続きます。${netCaps() ? '部屋の全員にかかります。' : 'あなただけにかかります。'}</p></div>`;
 }
 
 /* ---------- 物語 ---------- */
@@ -460,7 +569,7 @@ function rowSay(si, text) {
 
 /* ---------- 画面 ---------- */
 function titleHTML() {
-  return `<div class="title"><img class="logo" src="img/logo.webp?v=${V}" alt="ミユキッス"><div class="starts"><button class="gong ready" data-act="toSelect">はじめる</button><button class="btn primary storyin" data-act="story">ストーリー<span>${taleDone() >= TALES.length ? '全章クリア' : taleDone() ? `第${taleDone() + 1}章から` : '全7章'}</span></button></div>
+  return `<div class="title"><img class="logo" src="img/logo.webp?v=${V}" alt="ミユキッス"><div class="starts"><button class="gong ready" data-act="toSelect">はじめる</button><div class="modes"><button class="btn primary storyin" data-act="story">ストーリー<span>${taleDone() >= TALES.length ? '全章クリア' : taleDone() ? `第${taleDone() + 1}章から` : '全7章'}</span></button>${N && N.ok ? '<button class="btn primary storyin netin" data-act="net">友達と対戦<span>2〜8人</span></button>' : ''}</div></div>
     <div class="opts"><button class="btn" data-act="howto">あそびかた</button><button class="btn" data-act="rules">詳しいルール</button><button class="btn" data-act="book">団員図鑑</button><button class="btn" data-act="mute" aria-pressed="${!Sfx.muted}">音 ${Sfx.muted ? 'なし' : 'あり'}</button></div><div class="ver">${verText()}</div></div>${modalHTML()}`;
 }
 /* 開いたままの古いページを、新しい版に切りかえる。ゲームの途中では切りかえず、次のゲームの前に行う */
@@ -478,11 +587,11 @@ function askNew() {
   document.head.appendChild(s);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) askNew(); });
-document.addEventListener('keydown', e => { if (e.isComposing) return; if (e.key === 'Enter' && e.target && e.target.id === 'taleWord') { e.preventDefault(); act('taleWord'); } else if (view === 'scene' && (e.key === 'Enter' || e.key === ' ') && !(e.target && e.target.closest && e.target.closest('button'))) { e.preventDefault(); act('sceneNext'); } });
+document.addEventListener('keydown', e => { if (e.isComposing) return; if (e.key === 'Enter' && e.target && e.target.id === 'taleWord') { e.preventDefault(); act('taleWord'); } else if (e.key === 'Enter' && e.target && e.target.id === 'netCode') { e.preventDefault(); act('netJoin'); } else if (e.key === 'Enter' && e.target && e.target.id === 'netName') { e.preventDefault(); netName(); e.target.blur(); } else if (view === 'scene' && (e.key === 'Enter' || e.key === ' ') && !(e.target && e.target.closest && e.target.closest('button'))) { e.preventDefault(); act('sceneNext'); } });
 window.addEventListener('focus', askNew); window.addEventListener('pageshow', askNew); setInterval(() => { if (!document.hidden) askNew(); }, 60000);
 function selectHTML() {
   const off = bans.includes('captain');
-  return `<div class="select"><h2>団長をえらぶ</h2>${bans.length ? `<div class="banline"><span>禁止</span>${bans.map(k => `<b>${esc(E.BANS[k].name)}</b>`).join('')}</div>` : ''}<div class="caps${off ? ' nopow' : ''}">${E.captainChoices(seed, 3, bans).map((id, i) => { const c = E.CAPTAINS[id]; return `<button class="capcard" style="--i:${i}" data-act="start" data-cap="${id}">${por(id)}<span class="box"><span class="nm">${esc(c.name)}</span><span class="tag">${off ? '力は禁止' : c.skill ? (c.skill.cost ? `コイン${c.skill.cost}枚で使う力` : 'コインなしで使う力') : 'いつも働く力'}</span><span class="tx">${off ? '好きな絵の団長をえらべます。体力50で始まります。' : esc(say(c.text))}</span></span></button>`; }).join('')}</div></div>`;
+  return `<div class="select"><h2>団長をえらぶ</h2>${bans.length ? `<div class="banline"><span>禁止</span>${bans.map(k => `<b>${esc(E.BANS[k].name)}</b>`).join('')}</div>` : ''}<div class="caps${off ? ' nopow' : ''}">${capList().map((id, i) => { const c = E.CAPTAINS[id], done = netCaps() && N.C.caps.cap; return `<button class="capcard${done ? (done === id ? ' on' : ' off') : ''}" ${done ? 'disabled' : ''} style="--i:${i}" data-act="start" data-cap="${id}">${por(id)}<span class="box"><span class="nm">${esc(c.name)}</span><span class="tag">${off ? '力は禁止' : c.skill ? (c.skill.cost ? `コイン${c.skill.cost}枚で使う力` : 'コインなしで使う力') : 'いつも働く力'}</span><span class="tx">${off ? '好きな絵の団長をえらべます。体力50で始まります。' : esc(say(c.text))}</span></span></button>`; }).join('')}</div>${netCapNote()}</div>`;
 }
 
 const joinsOf = it => (it && !it.sp ? me.board.filter(t => t.uid !== it.uid && E.canJoin(it, t)).map(t => t.uid) : []);   // 重ねると合体できる、舞台の機巧
@@ -511,7 +620,7 @@ function deckHTML(interactive) {
   const c = E.CAPTAINS[me.cap], n = me.hand.length, hm = E.handMax(me);
   const skill = banned('captain') ? `<span class="passive off" data-tip="c:${me.cap}">力は禁止</span>` : c.skill ? `<button class="btn small${mode === 'skill' ? ' on' : ''}" data-act="skill" data-tip="c:${me.cap}" ${!interactive || me.skillUsed || me.gold < c.skill.cost ? 'disabled' : ''}>${me.skillUsed ? '使用済み' : `力を使う <b>${c.skill.cost}</b>`}</button>` : `<span class="passive" data-tip="c:${me.cap}">${me.cap === 'suzu' ? (E.bellNight(g) ? '今夜もらえる' : '次は明日の夜') : me.cap === 'mina' ? (me.freeRerolls > 0 ? `無料あと${me.freeRerolls}回` : '無料は明日の夜') : 'いつも働く力'}</span>`;
   const hand = n ? me.hand.map((u, i) => tokHTML(u, { zone: interactive ? 'hand' : null, tri: interactive ? triKey(u) : '', i: i, a: i - (n - 1) / 2, sel: sel === u.uid, enter: interactive && !seen[u.uid] })).join('') : '';
-  return `<footer class="deck"><div class="capbox">${por(me.cap, 'capMe', true)}<span class="hpb hp">${Math.max(0, view === 'combat' && !combatDone && rosterData ? rosterData[0].hp : me.hp)}</span><span class="hptag">体力</span><span class="hplab" data-tip="b:hp"><b>体力</b>0で脱落</span><span class="capnm">あなた</span>${skill}</div>
+  return `<footer class="deck"><div class="capbox">${por(me.cap, 'capMe', true)}<span class="hpb hp">${Math.max(0, view === 'combat' && !combatDone && rosterData ? rosterData[ME].hp : me.hp)}</span><span class="hptag">体力</span><span class="hplab" data-tip="b:hp"><b>体力</b>0で脱落</span><span class="capnm">あなた</span>${skill}</div>
     <div class="row hand${n >= 7 ? ' many' : ''}" id="handRow" style="--n:${Math.max(5, n)};--m:${Math.max(1, n)}">${hand || (interactive && isPort() ? '<span class="hempty">控え</span>' : '')}</div>${interactive && !isPort() && n >= Math.min(7, hm) ? `<span class="hcount${n >= hm ? ' full' : ''}${hm < 7 ? ' few' : ''}" role="status">控え <b>${n}</b>/${hm}　${n >= hm ? 'いっぱいです' : `あと${hm - n}枚`}</span>` : ''}
     ${isPort() ? '' : purseHTML(interactive)}</footer>`;
 }
@@ -597,7 +706,7 @@ function guideStep() {
   const s = selItem(), held = !!(s && s.zone === 'hand');   // 控えの札を選んだら、案内で隠さない
   const lost = report && report.human && report.human.winner === 1 ? report.human.dmg : 0;
   if (g.turn === 1) {
-    if (me.board.length) return { k: 'go', at: 'gong', t: '準備ができました', p: '「戦いへ」を押すと、戦いが始まります。攻撃する相手を自分で選びたいときは、「マニュアル」に切り替えます。' };
+    if (me.board.length) return { k: 'go', at: 'gong', t: '準備ができました', p: '「戦いへ」を押すと、戦いが始まります。' + (netOn ? '全員が押すと、始まります。' : '攻撃する相手を自分で選びたいときは、「マニュアル」に切り替えます。') };
     if (me.hand.some(u => !u.sp)) return held ? null : { k: 'place', at: 'hand', t: '舞台に出しましょう', p: '雇った団員は下の控えにいます。青い舞台へ引っぱってください。' };
     if (me.gold >= E.COST_BUY) return { k: 'buy', at: 'purse', t: `コイン${E.COST_BUY}枚で1人雇えます`, p: '上に並んだ札を1枚、青い舞台へ引っぱってください。' };
     return null;
@@ -643,9 +752,9 @@ function shopHTML() {
       <div class="row" id="shopRow" style="--n:${Math.max(port ? 4 : 6, items)}">${shop || `<span class="empty">売り切れです。</span>`}</div><i class="zlb">お店</i>${port ? '' : chipsHTML()}<div class="sellzone" id="sellzone">ここに置いて売る</div></section>
     <section class="stage" id="stage"><i class="zlb">舞台</i><div class="row${me.board.length > 3 ? ' lanes' + (me.board.length < 5 ? ' one' : '') : ''}" id="boardRow" style="--n:7">${board}</div></section>
     ${port ? headHTML() + barHTML() + noteHTML() : `<div class="mid">${toast ? `<span class="toast" role="status">${esc(toast)}</span>` : ''}${actionBar()}</div>`}
-    <div class="gobox"><button class="gong${me.gold < 1 ? ' ready' : ''}" data-act="go" data-tip="b:go">戦いへ</button>${wayHTML()}</div>${starBtn()}
+    <div class="gobox"><button class="gong${me.gold < 1 ? ' ready' : ''}" data-act="go" data-tip="b:go">戦いへ</button>${netOn ? '' : wayHTML()}</div>${starBtn()}
     ${port ? '' : `<div class="util"><button class="btn small" data-act="home">ホーム</button><button class="btn small" data-act="rules">ルール</button><button class="btn small" data-act="book">図鑑</button><button class="btn small" data-act="mute" aria-pressed="${!Sfx.muted}">${Sfx.muted ? '音なし' : '音あり'}</button></div>${banChips()}${guideHTML()}`}
-    ${deckHTML(true)}</div>${discoverHTML()}${waitHTML()}${modalHTML()}`;
+    ${deckHTML(true)}</div>${discoverHTML()}${waitHTML()}${netWaitHTML()}${modalHTML()}`;
   me.shop.concat(me.board, me.hand).forEach(u => { seen[u.uid] = 1; });
   if (me.spell) seen['sp' + g.turn + me.spell] = 1;
   return html;
@@ -697,13 +806,21 @@ function modalHTML() {
   if (modal.land && g) return landDlg();
   if (modal.bans && g) return `<div class="veil" data-act="close"><div class="dialog wide bansdlg" role="dialog" aria-label="禁止カード"><div class="dhead"><h2>禁止カード（${E.LEVELS[g.level].name}）</h2><button class="btn" data-act="close">閉じる</button></div><div class="bcards n${banIds().length}">${banIds().map((k, i) => banCard(k, i)).join('')}</div></div></div>`;
   if (modal.menu && g) return `<div class="veil" data-act="close"><div class="dialog menudlg" role="dialog" aria-label="メニュー"><h2>メニュー</h2><div class="menubtns"><button class="btn" data-act="home">ホーム</button><button class="btn" data-act="rules">ルール</button><button class="btn" data-act="book">図鑑</button>${g.tale ? '<button class="btn" data-act="land">章のきまり</button>' : ''}${me.ban && banIds().length ? '<button class="btn" data-act="bans">禁止カード</button>' : ''}<button class="btn" data-act="mute" aria-pressed="${!Sfx.muted}">音 ${Sfx.muted ? 'なし' : 'あり'}</button><button class="btn primary" data-act="close">ゲームへ戻る</button></div></div></div>`;
+  if (modal.bye && g) return `<div class="veil"><div class="dialog homedlg" role="alertdialog" aria-label="部屋を作った人が抜けました"><h2>部屋を作った人が抜けました</h2>
+      <p>友達との対戦は、ここまでです。<br>${me.alive ? '残りの席をコンピューターにして、続きを遊べます。' : '残りはコンピューターが決着をつけます。'}</p>
+      <div class="homebtns"><button class="btn primary" data-act="netSolo">${me.alive ? 'コンピューター相手に続ける' : '結果を見る'}</button><button class="btn" data-act="netQuit">タイトルへ</button></div></div></div>`;
+  if (modal.out) return `<div class="veil" data-act="close"><div class="dialog homedlg" role="alertdialog" aria-label="部屋を出る確認"><h2>部屋を閉じますか？</h2><p>あなたが作った部屋なので、入っている友達も外に出ます。</p>
+      <div class="homebtns"><button class="btn" data-act="close" id="homeNo">部屋にいる</button><button class="btn" data-act="netQuit">閉じてタイトルへ</button></div></div></div>`;
+  if (modal.home && g && netOn && N.C && !N.C.solo) return `<div class="veil" data-act="close"><div class="dialog homedlg" role="alertdialog" aria-label="対戦から抜ける確認"><h2>対戦から抜けますか？</h2>
+      <p>${N.C.host ? 'あなたが作った部屋なので、友達との対戦もここで終わります。<br>友達は、コンピューター相手に続きを遊べます。' : me.alive ? 'あなたの席は、コンピューターが引きつぎます。' : '残りの人の対戦は、そのまま続きます。'}</p>
+      <div class="homebtns"><button class="btn" data-act="close" id="homeNo">対戦を続ける</button><button class="btn" data-act="homeYes">抜けてタイトルへ</button></div></div></div>`;
   if (modal.home && g) return `<div class="veil" data-act="close"><div class="dialog homedlg" role="alertdialog" aria-label="${g.tale ? '地図' : 'タイトル'}へ戻る確認"><h2>${g.tale ? '地図' : 'タイトル'}へ戻りますか？</h2>
       <p>${g.tale ? `この章のゲーム（第${g.turn}夜まで）は消えます。<br>クリアした章の記録は残ります。` : `これまでのゲーム（第${g.turn}夜まで）は消えます。<br>あとから続きを遊ぶことはできません。`}</p>
       <div class="homebtns"><button class="btn" data-act="close" id="homeNo">ゲームを続ける</button><button class="btn" data-act="homeYes">消して${g.tale ? '地図' : 'タイトル'}へ戻る</button></div></div></div>`;
   if (modal.peek != null && g) {
     const p = g.players[modal.peek], c = E.capOf(p.cap);
     const b = p.shown && p.shown.length ? p.shown.map(u => tokHTML(u, { tip: 'd:' + u.id })).join('') : `<span class="empty">まだ旅団を見ていません。</span>`;
-    return `<div class="veil" data-act="close"><div class="dialog wide" role="dialog" aria-label="団長の情報"><div class="dhead"><h2>${esc(p.name)}</h2><button class="btn" data-act="close">閉じる</button></div>
+    return `<div class="veil" data-act="close"><div class="dialog wide" role="dialog" aria-label="団長の情報"><div class="dhead"><h2>${esc(p.name)}${netOn && p.idx < g.seats ? `<small>${esc(E.capOf(p.cap).name)}</small>` : ''}</h2><button class="btn" data-act="close">閉じる</button></div>
       <p>${esc(say(c.text))}</p><p>${rankText(p.idx)}${p.shownTurn ? `・第${p.shownTurn}夜の戦い前の旅団` : ''}</p><div class="row">${b}</div></div></div>`;
   }
   return '';
@@ -725,11 +842,12 @@ function overHTML() {
   const head = place === 1 ? '優勝！' : `${place}位でした`;
   const sub = place === 1 ? '最後まで灯りを守り抜きました。' : place <= 4 ? '上位入賞です。次は優勝を狙いましょう。' : 'もう一度挑戦しましょう。';
   return `<div class="over"><h1>${head}</h1><p>${sub}（${g.turn}夜で決着）</p>${g.level ? `<p class="olv"><b class="lv-${g.level}">${E.LEVELS[g.level].name}</b>${me.ban && banIds().length ? '禁止: ' + banIds().map(k => esc(E.BANS[k].name)).join('・') : ''}</p>` : ''}
-    <ol class="ranklist">${ps.map((p, i) => `<li class="${p.idx === 0 ? 'me' : ''}" style="animation-delay:${i * 70}ms"><span class="n">${p.place}位</span>${por(p.cap)}<span>${p.idx === 0 ? 'あなた' : NICK[p.cap]}</span></li>`).join('')}</ol><button class="gong ready" data-act="again">もう一度</button></div>`;
+    <ol class="ranklist">${ps.map((p, i) => `<li class="${p.idx === ME ? 'me' : ''}" style="animation-delay:${i * 70}ms"><span class="n">${p.place}位</span>${por(p.cap)}<span class="rn${nmL(p.idx)}">${nmOf(p.idx)}</span></li>`).join('')}</ol><button class="gong ready" data-act="again">${netOn && !(N.C && N.C.solo) ? '部屋に<br>もどる' : netOn ? 'タイトルへ' : 'もう一度'}</button></div>`;
 }
 
 let dropRect = null;   // 引っぱって離した札の位置。ここから置き場所まで動かす
 function render() {
+  if (netOn && N.C) N.save();
   if (ending) return;   // ターン終了時の力を見せている間も描き直さない
   if (drag && drag.on) return;   // 引っぱっている間は描き直さない。離したときに必ず描き直す
   hideTip();
@@ -738,9 +856,12 @@ function render() {
   const old = new Map(); if (view === 'shop') app.querySelectorAll('.phase-shop .row .tok').forEach(el => old.set(el.dataset.uid, el.getBoundingClientRect()));
   if (dropRect) old.set(dropRect.uid, dropRect.r);
   const tbg = view === 'scene' ? sceneBg() : view === 'story' ? (taleDone() >= TALES.length ? 't8' : 't0') : view === 'prep' ? 't' + (talePick.ch + 1) : view === 'over' && g.tale ? 't' + (g.tale.ch + 1) : '';
-  const bg = document.getElementById('bg'); bg.className = tbg ? (view === 'scene' ? 'full' : 'far') : view === 'title' ? 'full' : ['level', 'bans', 'select', 'over'].includes(view) ? 'hall' : '';
-  bg.style.backgroundImage = `url(img/${tbg || view === 'title' ? tbg || 'title' : ['level', 'bans', 'select', 'over'].includes(view) ? 'hall' : 'board'}.webp?v=${V})`;
+  const bg = document.getElementById('bg'); bg.className = tbg ? (view === 'scene' ? 'full' : 'far') : view === 'title' ? 'full' : ['level', 'bans', 'select', 'over', 'net', 'watch'].includes(view) ? 'hall' : '';
+  bg.style.backgroundImage = `url(img/${tbg || view === 'title' ? tbg || 'title' : ['level', 'bans', 'select', 'over', 'net', 'watch'].includes(view) ? 'hall' : 'board'}.webp?v=${V})`;
+  app.classList.remove('still');
   if (view === 'title') app.innerHTML = titleHTML();
+  else if (view === 'net') { const f = document.activeElement, k = f && f.id, v = f && f.value, wl = app.querySelector('.nwho'), y = wl ? wl.scrollTop : 0; app.innerHTML = netHTML(); if (k === 'netName' || k === 'netCode') { const n = document.getElementById(k); if (n && document.activeElement !== n) { n.value = v; n.focus({ preventScroll: true }); } } if (y) { const w = app.querySelector('.nwho'); if (w) w.scrollTop = y; } }
+  else if (view === 'watch') app.innerHTML = watchHTML();
   else if (view === 'story') { app.innerHTML = storyHTML(); const n = app.querySelector('.chap.now'); if (n && isPort()) n.scrollIntoView({ block: 'nearest' }); }
   else if (view === 'scene') app.innerHTML = sceneHTML();
   else if (view === 'prep') app.innerHTML = prepHTML();
@@ -958,12 +1079,12 @@ function finishCombatUI(first) {
   const hpEl = app.querySelector('.capbox .hp'); if (hpEl) hpEl.textContent = Math.max(0, me.hp);
   const fh = document.getElementById('foeHp'); if (fh && h.opp >= 0) fh.textContent = Math.max(0, g.players[h.opp].hp);
   if (first) {
-    const loser = h.winner === 1 ? 0 : h.winner === 0 && !h.ghost ? h.opp : -1;
+    const loser = h.winner === 1 ? ME : h.winner === 0 && !h.ghost ? h.opp : -1;
     const le = app.querySelector(`.pl[data-pl="${loser}"]`); if (le) le.classList.add('shake');
   }
   const ctl = document.getElementById('ctl');
   if (ctl) {
-    const out = report.eliminated.filter(i => i !== 0).map(i => g.players[i].name);
+    const out = report.eliminated.filter(i => i !== ME).map(i => g.players[i].name);
     const label = !me.alive || g.over ? '結果を見る' : '次の夜へ';
     outNote = out.length ? `${out.join('、')}が脱落しました。` : ''; refreshNote(); const n = document.getElementById('note'); if (n) n.classList.add('fin');
     ctl.innerHTML = `${out.length && !isPort() ? `<span class="toast">${esc(out.join('、'))} が脱落</span>` : ''}<button class="btn primary" data-act="next">${label}</button>`;
@@ -1020,10 +1141,11 @@ async function growShow(steps) {
   await w(520); return ending === tk;
 }
 function hurry() { if (!ending) return false; ending.fast = true; if (ending.wake) ending.wake(); return true; }
+const toFight = m => (netOn ? netSend() : fight(m));
 function goFight(manual) {   // ターン終了時の力を見せてから、戦いを始める
   const steps = []; sel = null; mode = null; toast = ''; render(); hideTip();
   if (!me.ended) E.endTurn(g, me, steps);
-  if (steps.length) growShow(steps).then(ok => { if (ok) fight(manual); }); else fight(manual);
+  if (steps.length) growShow(steps).then(ok => { if (ok) toFight(manual); }); else toFight(manual);
 }
 /* マニュアルの戦い: 選んだ相手を picks にためて、そこまでの戦いを計算し直す。同じ選び方なら同じ戦いになる */
 let catchUp = false;   // 更新のあと、もう見たところまでを飛ばす
@@ -1150,9 +1272,29 @@ function act(name, ds) {
   if (name === 'toTitle') { view = 'title'; Sfx.play('click'); render(); return; }
   if (name === 'level') {
     level = ds.k; bans = E.drawBans(seed, E.LEVELS[level].cards); view = bans.length ? 'bans' : 'select'; Sfx.play('start'); render();
-    bans.forEach((k, i) => setTimeout(() => { if (view === 'bans') { Sfx.play('swing'); setTimeout(() => { const el = view === 'bans' && app.querySelectorAll('.bc-st')[i]; if (el) { const q = center(el); FX.hit(q.x, q.y, q.r.width * 1.6); quake(false); Sfx.play('hit'); } }, 620); } }, 420 + i * 420));
+    banDrop();
     return;
   }
+  if (netWait() && !['home', 'homeYes', 'close', 'netLend', 'netSolo', 'netQuit'].includes(name)) return;
+  if (name === 'net') { view = 'net'; netv = 'door'; netMsg = ''; netInv = false; Sfx.play('start'); render(); return; }
+  if (name === 'netMake') { const n = netName(); N.make(n); netv = 'room'; netMsg = netNote = ''; Sfx.play('level'); render(); return; }
+  if (name === 'netJoin') {
+    const e = document.getElementById('netCode'), v = (e ? e.value : '').normalize('NFKC').replace(/\D/g, ''); netCodeIn = v; const n = netName(); if (v.length !== 5) { netMsg = '友達から聞いた、5けたの数字を入れてください。'; Sfx.play('click'); render(); const q = document.getElementById('netCode'); if (q) q.focus({ preventScroll: true }); return; }
+    N.join(v, n); netv = 'room'; netMsg = netNote = ''; Sfx.play('level'); render(); return;
+  }
+  if (name === 'netBack') { Sfx.play('start'); if (!netResume(true)) render(); return; }
+  if (name === 'netLevel') { Sfx.play('pick'); N.level(ds.k); return; }
+  if (name === 'netShare') { const u = N.link(); navigator.share({ title: 'ミユキッス', text: `ミユキッスで対戦しよう。合言葉は「${N.C.code}」`, url: u }).catch(() => {}); return; }
+  if (name === 'netCopy') {
+    const u = N.link(), done = ok => { netNote = ok ? 'コピーしました。友達に貼りつけて送れます。' : u; if (view === 'net') render(); }; Sfx.play('pick');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(() => done(true), () => done(false)); else done(false); return;
+  }
+  if (name === 'netOut') { Sfx.play('click'); N.out(+ds.i); return; }
+  if (name === 'netLend') { Sfx.play('click'); N.lend(+ds.i); return; }
+  if (name === 'netStart') { if (N.start(N.C.room.level)) Sfx.play('level'); return; }
+  if (name === 'netLeave') { if (N.C && N.C.host && N.C.room && N.C.room.seats.length > 1) { modal = { out: 1 }; Sfx.play('click'); render(); return; } Sfx.play('click'); N.leave(); netv = 'door'; netMsg = ''; view = 'net'; modal = null; render(); return; }
+  if (name === 'netQuit') { Sfx.play('click'); netQuit(); return; }
+  if (name === 'netSolo') { modal = null; Sfx.play('start'); if (N.solo()) { toast = ''; netBar(); render(); } return; }
   if (name === 'story') { hideTip(); modal = null; tale = null; g = null; me = null; view = 'story'; Sfx.play('start'); render(); return; }
   if (name === 'taleCode') { modal = { code: 1 }; Sfx.play('click'); render(); const n = document.getElementById('taleWord'); if (n) n.focus({ preventScroll: true }); return; }
   if (name === 'taleWord') {
@@ -1171,7 +1313,7 @@ function act(name, ds) {
   if (name === 'taleRetry') { const c = g.tale.ch; g = null; me = null; taleReady(c); Sfx.play('start'); return; }
   if (name === 'taleGo') {
     if (view !== 'prep') return; const q = talePick; seed = (seed * 1103515245 + 12345) | 0; bans = []; level = null;
-    g = E.newGame(seed, q.cap, { tale: { ch: q.ch, gift: q.gift, cheer: cheerOf(q.ch) } }); kept = []; keptSeen = 0; me = g.players[0]; seen = {}; report = null; man = null; starSaid = false;
+    g = E.newGame(seed, q.cap, { tale: { ch: q.ch, gift: q.gift, cheer: cheerOf(q.ch) } }); kept = []; keptSeen = 0; ME = 0; netOn = false; me = g.players[0]; seen = {}; report = null; man = null; starSaid = false;
     E.startTurn(g); enterShop(); Sfx.play('level'); render(); return;
   }
   if (name === 'land') { if (!g || !g.tale) return; hideTip(); modal = { land: 1 }; Sfx.play('click'); render(); return; }
@@ -1182,15 +1324,20 @@ function act(name, ds) {
   if (name === 'kin') { const r = document.getElementById('rpage'), t = ds.kin ? document.getElementById('kin-' + ds.kin) : r.querySelector('.kinl'); Sfx.play('pick'); { let y = 0; for (let e = t; e && e !== r; e = e.offsetParent) y += e.offsetTop; r.scrollTop = y - (ds.kin ? 0 : 8); } return; }
   if (name === 'menu') { hideTip(); sel = null; mode = null; modal = { menu: 1 }; Sfx.play('click'); render(); return; }
   if (name === 'home') { if (!g) return; hideTip(); sel = null; mode = null; modal = { home: 1 }; Sfx.play('click'); render(); const n = document.getElementById('homeNo'); if (n) n.focus({ preventScroll: true }); return; }
+  if (name === 'homeYes' && netOn) { Sfx.play('click'); netQuit(); return; }
   if (name === 'homeYes') { if (!modal || !modal.home) return; modal = null; sel = null; mode = null; toast = ''; playToken++; man = null; FX.clear(); Sfx.play('click'); act('again'); return; }
   if (name === 'guideOn') { guideOn = true; guideOk = {}; store.set('edogate-guide', ''); modal = null; Sfx.play('click'); render(); return; }
   if (name === 'star' && modal) return;
   if (modal) return;
   if (name === 'guideOff') { guideEnd(); Sfx.play('click'); render(); return; }
   if (name === 'guideOk') { guideOk[ds.k] = 1; if (ds.k === 'three') guideEnd(); Sfx.play('click'); render(); return; }
+  if (name === 'start' && netCaps()) { N.cap(ds.cap); Sfx.play('pick'); netDraw(); return; }
   if (name === 'start') {
-    g = E.newGame(seed, ds.cap, { bans: bans, level: level || 'easy' }); kept = []; keptSeen = 0; me = g.players[0]; seen = {}; report = null; man = null; starSaid = false;
+    g = E.newGame(seed, ds.cap, { bans: bans, level: level || 'easy' }); kept = []; keptSeen = 0; ME = 0; netOn = false; me = g.players[0]; seen = {}; report = null; man = null; starSaid = false;
     E.startTurn(g); enterShop(); Sfx.play('level');
+  } else if (name === 'again' && netOn) {
+    const c = N.C; if (!c || c.solo) { netQuit(); return; } if (c.gone) { N.leave(); N.H.stop('closed'); return; }
+    N.back(); netClear(); netOn = false; ME = 0; g = null; me = null; view = 'net'; netv = 'room'; netNote = ''; Sfx.play('start');
   } else if (name === 'again' && g && g.tale) {
     act('story'); return;
   } else if (name === 'again') {
@@ -1242,7 +1389,7 @@ function act(name, ds) {
     else if (name === 'go') {
       hideTip(); sel = null; mode = null; toast = '';
       if (me.wait) { E.settleHand(g, me); if (me.wait) { waitHide = false; Sfx.play('error'); render(); return; } }   // 受け取り待ちを決めてから戦う
-      goFight(isMan() && me.board.length > 0);   // 団員がいなければ、選ぶ攻撃がない
+      goFight(!netOn && isMan() && me.board.length > 0);   // 団員がいなければ、選ぶ攻撃がない
       return;
     }
   } else if (view === 'combat') {
@@ -1252,6 +1399,7 @@ function act(name, ds) {
     if (name === 'hit') { if (man && man.ask && man.sel) man.done(man.sel); return; }
     if (name === 'next' && combatDone) {
       playToken++; fxLayer.innerHTML = ''; FX.clear(); lastBoards = null;
+      if (netOn) { const c = N.C; if (!c || !c.S) { netQuit(); return; } if (c.over) netOver(); else if (!me.alive) netWatch(); else { netShop(); showKept(); } if (c.gone && !c.solo && !c.over) { modal = { bye: 1 }; netBar(); } render(); return; }
       if ((!me.alive || g.over) && g.tale) { g.tale.out = g.turn; E.finishGame(g); taleWon(); if (me.place === 1) { Sfx.play('win'); fires(7); sceneGo(g.tale.ch, 'after'); return; } view = 'over'; Sfx.play('lose'); }
       else if (!me.alive || g.over) { E.finishGame(g); view = 'over'; Sfx.play(me.place === 1 ? 'win' : 'lose'); if (me.place === 1) for (let i = 0; i < 9; i++) setTimeout(() => FX.firework(innerWidth * (.1 + Math.random() * .8), innerHeight * (.12 + Math.random() * .4), 110 * P()), i * 330); }
       else { E.startTurn(g); enterShop(); showKept(); }
@@ -1264,7 +1412,7 @@ function clickToken(zone, uid) {
   if (hurry()) return;
   noteKey = null;
   if (discHold) { discOpen(); return; }
-  if (view !== 'shop' || me.discover || modal || asking()) return;
+  if (view !== 'shop' || me.discover || modal || asking() || netWait()) return;
   if (zone === 'board') {
     if (mode === 'skill') { const i0 = me.itemUp || 0, t = me.board.find(u => u.uid === uid), a0 = t ? [t.atk, t.hp] : null; withFx(() => E.useSkill(g, me, uid), 'spell'); mode = null; const up = (me.itemUp || 0) - i0; if (up > 0 && t) toast = `「${D[t.id].name}」が${say(`+${t.atk - a0[0]}/+${t.hp - a0[1]}`)}。アイテム強化が+${up}%（合わせて+${me.itemUp}%）。`; render(); return; }
     const s = selItem();
@@ -1531,7 +1679,7 @@ window.addEventListener('resize', () => { fit(); moreMark(); });
 function start(data) {
   try {
     if (data && data.g && data.g.players) {
-      g = data.g; me = g.players[0]; seed = data.seed || seed;
+      g = data.g; ME = 0; netOn = false; me = g.players[0]; seed = data.seed || seed;
       if (data.view === 'shop') { level = g.level; bans = Object.keys(me.ban || {}); enterShop(); }
       else if (data.view === 'combat') { level = g.level; bans = Object.keys(me.ban || {}); if (data.picks) return resume(data.picks); if (!me.alive || g.over) { E.finishGame(g); view = 'over'; } else { E.startTurn(g); enterShop(); } }
       else if (data.view === 'over' || (data.view === 'scene' && g.tale)) view = 'over';
@@ -1585,8 +1733,12 @@ const Pics = (() => {
   const boot = f => { fonts.then(() => { fontOk = true; show(); }); need('boot', () => { f(); L.all.forEach(n => { if (!st[n]) { st[n] = 'q'; queue.push(n); } }); pump(); }); };
   return { need: need, have: have, boot: boot };
 })();
-const GATE = { story: () => (taleDone() >= TALES.length && !Pics.have('dawn') ? 'dawn' : 'story'), taleCh: ds => 'ch' + ds.ch, taleGo: () => 'game', toSelect: () => 'level', level: ds => E.LEVELS[ds.k].cards ? 'level' : 'caps', toCaps: () => 'caps', start: () => 'game' };
-Pics.boot(() => { const go = d => d && d.g ? Pics.need('all', () => start(d)) : start(d || {}); if (hot && hot.ready) hot.ready(go); else go(hot && hot.data); });
+const GATE = { story: () => (taleDone() >= TALES.length && !Pics.have('dawn') ? 'dawn' : 'story'), taleCh: ds => 'ch' + ds.ch, taleGo: () => 'game', toSelect: () => 'level', net: () => 'level', netMake: () => 'level', netJoin: () => 'level', level: ds => E.LEVELS[ds.k].cards ? 'level' : 'caps', toCaps: () => 'caps', start: () => 'game' };
+Pics.boot(() => { const go = d => d && d.g ? Pics.need('all', () => start(d)) : start(d || {}); if (hot && hot.ready) { hot.ready(go); return; } if (hot && hot.data) { go(hot.data); return; }
+  const code = N && N.ok ? (/[?&]room=(\d{5})(&|$)/.exec(location.search) || [])[1] : ''; if (code) { try { history.replaceState(null, '', location.pathname + (location.search.replace(/([?&])room=\d{5}&?/, '$1').replace(/[?&]$/, ''))); } catch (e) { /* ファイルで開いているとき */ } }
+  if (N && N.ok && netResume(false)) return;
+  if (code) { netCodeIn = code; netInv = true; Pics.need('level', () => { view = 'net'; netv = 'door'; netMsg = '友達の部屋に招待されました。名前を入れて、「部屋に入る」を押してください。'; render(); const n = document.getElementById('netName'); if (n && !n.value) n.focus({ preventScroll: true }); }); return; }
+  go(null); });
 
-window.Hoshi = { get g() { return g; }, get view() { return view; }, act: act };
+window.Hoshi = { get g() { return g; }, get view() { return view; }, act: act, get me() { return ME; }, get report() { return report; }, get modal() { return modal; } };
 })();
