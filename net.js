@@ -146,7 +146,7 @@ window.Net = (() => {
         if (m.t === 'hello') { hello(l, m); return; } const i = l.seat; if (i < 0 || !st.seats[i]) return;
         if (m.t === 'cap') { if (st.phase === 'caps' && !st.seats[i].cap && st.ch[i].includes(m.cap)) { st.seats[i].cap = m.cap; cast(); capsDone(); } }
         else if (m.t === 'pack') pack(i, m);
-        else if (m.t === 'hash') { if (st.S && m.turn === st.S.turn && m.h !== st.hash) { api.fixes = (api.fixes || 0) + 1; l.send({ t: 'fix', S: st.S }); } }
+        else if (m.t === 'hash') { if (st.S && st.phase !== 'over' && m.turn === st.S.turn && m.h !== st.hash) { api.fixes = (api.fixes || 0) + 1; l.send({ t: 'fix', S: st.S }); } }
         else if (m.t === 'need') { if (st.S && i < st.S.seats) l.send(st.phase === 'over' ? { t: 'final', S: st.S, seat: i, level: st.level } : stateOf(i, 'behind')); }
         else if (m.t === 'back') { if (st.phase === 'over' || st.phase === 'lobby') { st.seats[i].away = false; cast(); } }
         else if (m.t === 'leave') { l.seat = -1; gone(i); l.close(); }
