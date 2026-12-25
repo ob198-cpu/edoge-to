@@ -9,7 +9,7 @@ const KW_MARK = {}; E.KW.forEach(k => { KW_MARK[k] = E.KEYWORDS[k].name; });   /
 const kwHTML = x => (x.parts && x.parts.length ? `<i class="k-join">合体${x.parts.length + 1}</i>` : '') + E.KW.filter(k => x[k]).map(k => `<i class="k-${k}">${KW_MARK[k]}</i>`).join('') + (x.ring ? `<i class="k-ring">年輪${x.ring}</i>` : '');
 /* 「+1/+2」は初めての人に読めないので、画面では言葉にする */
 const say = t => String(t).replace(/\+(\d+)\/\+(\d+)/g, '攻撃+$1・体力+$2').replace(/(\d+)\/(\d+)「([^」]+)」の/g, '攻撃$1・体力$2で「$3」を持つ').replace(/(\d+)\/(\d+)の/g, '攻撃$1・体力$2の');
-const WORDS = [['名乗り', '控えから舞台に出したとき、1度だけ働く。'], ['形見', '戦いで倒れたときに働く。'], ['ターン開始時', 'お店が開いたときに働く。'], ['ターン終了時', '「戦いへ」を押したあと、戦いの前に働く。'], ['戦闘開始時', '最初の攻撃の前に働く。'], ['「極」', '同じ団員3人がそろった、2倍強い姿。']].concat(Object.values(E.TERMS).map(t => [t.name, t.desc]));
+const WORDS = [['名乗り', '舞台に出したとき、1度だけ働く。'], ['形見', '戦いで倒れたときに働く。'], ['ターン開始時', 'お店が開いたときに働く。'], ['ターン終了時', '「戦いへ」を押したあとに働く。'], ['戦闘開始時', '最初の攻撃の前に働く。'], ['「極」', '同じ団員3人がそろった、2倍強い姿。']].concat(Object.values(E.TERMS).map(t => [t.name, t.desc]));
 /* 説明文に出てくる言葉の意味を、その場に並べる */
 function gloss(t, kws) {
   const L = E.KW.filter(k => (kws && kws.includes(k)) || t.includes(KW_MARK[k])).map(k => `<dt><i class="mk k-${k}">${KW_MARK[k]}</i></dt><dd>${E.KEYWORDS[k].desc}</dd>`)
@@ -116,7 +116,7 @@ function burnNote(u) {   // 焔族を選んだとき: 今舞台に出すと何�
   if (!me.hand.includes(u) && !me.shop.includes(u)) return '';
   const b = E.burnPlan(me, u), how = me.shop.includes(u) ? '雇って舞台に出すと' : '舞台に出すと';
   if (b) return `<p class="tritip">${how}、お店の「${esc(D[b.f.id].name)}」が燃えて、この団員に${say(`+${b.a}/+${b.h}`)}${b.kw.map(k => `「${KW_MARK[k]}」`).join('')}。</p>`;
-  return `<p class="tritip">${me.shop.some(x => x !== u) ? '取り置き中なので、今舞台に出してもくべられない。取り置きをやめると、くべられる。' : 'お店に燃やせる団員がいないので、今舞台に出してもくべられない。'}</p>`;
+  return `<p class="tritip">${me.shop.some(x => x !== u) ? '取り置き中は、くべられない。' : 'お店に燃やせる団員がいない。'}</p>`;
 }
 function burnSay(L) {   // くべた結果
   const t = me.board.find(u => u.uid === L[0].to), one = L.every(f => f.to === L[0].to), a = L.reduce((n, f) => n + f.a, 0), h = L.reduce((n, f) => n + f.h, 0);
@@ -124,8 +124,8 @@ function burnSay(L) {   // くべた結果
 }
 function markTip(u) {   // 札に付いた目印の意味
   if (view !== 'shop' || !me) return '';
-  if (u === fuelNow()) return '<p class="tritip">「次に燃える」＝焔族を舞台に出すと、燃えて消え、強さを渡す団員。先に雇えば燃えない。</p>';
-  if (u === me.board[0] && banned('first')) return '<p class="tritip">「すぐ倒れる」＝禁止カード「一番乗り」で、戦いが始まるとすぐ倒れる、いちばん左の団員。</p>';
+  if (u === fuelNow()) return '<p class="tritip">焔族を舞台に出すと、この団員が燃えて強さを渡す。先に雇えば燃えない。</p>';
+  if (u === me.board[0] && banned('first')) return '<p class="tritip">禁止カード「一番乗り」で、戦いが始まるとすぐ倒れる。</p>';
   return '';
 }
 function unitTip(u) {
@@ -146,13 +146,13 @@ function unitTip(u) {
   return h;
 }
 const TIPS = {
-  coin: `<h3>コイン</h3><p>団員やアイテムを手に入れるお金です。</p><p>団員は1人${E.COST_BUY}枚、入れ替えは${E.COST_REROLL}枚。毎晩もらえますが、使い残しは次の夜に持ちこせません。</p>`,
-  hp: `<h3>体力（HP）</h3><p>戦いに負けると減り、0になると脱落します。</p><p>減る数は、相手のお店のランクと、生き残った相手の団員のランクの合計です。勝ちと引き分けでは減りません。</p>`,
-  up: `<h3>ランクを上げる</h3><p>強い団員が並ぶようになり、並ぶ人数も増えます。値段は、夜が来るたびに1枚ずつ安くなります。</p>`,
-  reroll: `<h3>入れ替え</h3><p>並んでいる札を、すべて新しくします。何度でもできます。</p>`,
-  freeze: `<h3>取り置き</h3><p>今の並びを、次の夜まで残します。コインが足りない夜に便利です。</p>`,
+  coin: `<h3>コイン</h3><p>団員は1人${E.COST_BUY}枚、入れ替えは${E.COST_REROLL}枚。</p><p>毎晩もらえます。使い残しは、次の夜に持ちこせません。</p>`,
+  hp: `<h3>体力（HP）</h3><p>戦いに負けると減り、0になると脱落します。</p><p>減る数は、相手のお店のランクと、生き残った相手の団員のランクの合計です。</p>`,
+  up: `<h3>ランクを上げる</h3><p>強い団員が並び、人数も増えます。値段は、毎晩1枚ずつ安くなります。</p>`,
+  reroll: `<h3>入れ替え</h3><p>並んでいる札を、すべて新しくします。</p>`,
+  freeze: `<h3>取り置き</h3><p>今の並びを、次の夜まで残します。</p>`,
   go: `<h3>戦いへ</h3><p>お店を閉じて、戦いを始めます。</p>`,
-  way: `<h3>オートとマニュアル</h3><p>オート: 攻撃する相手は、自動で決まります。</p><p>マニュアル: 自分の団員が攻撃するたびに、相手を自分で選びます。</p><p>押すと切り替わります。選んだほうは、次の夜からも続きます。</p>`,
+  way: `<h3>オートとマニュアル</h3><p>オート: 攻撃する相手は、自動で決まります。</p><p>マニュアル: 相手を自分で選びます。</p>`,
   get star() { return starTip(); }
 };
 function spellTip(id, zone) {
@@ -236,13 +236,13 @@ const bondRule = () => `同じ種族が舞台に${E.BOND[0]}人そろうと、�
 const AFF = { homura: ['潮族・影', '大きい団員・機巧'], ushio: ['「腐食」を使って機巧', '焔族'], kage: ['「腐食」を使って機巧', '焔族'], kiko: ['焔族', '「腐食」を持つ相手'] };   // 得意・苦手
 const CHIP_TIP = {
   bond: () => { const b = topBond(); if (!b) return ''; const nm = E.CLANS[b.c].name, nx = E.BOND.find(x => x > b.n); return `<h3>${nm}の結束 ${b.n}人</h3><p>${b.k > 1 ? `${nm}の力が、今は${b.k}倍です。` : ''}${nx ? `あと${nx - b.n}人で${E.bondOf(nx, b.c)}倍になります。` : 'これが最大です。'}</p><p class="trait"><b style="color:${E.CLANS[b.c].col}">${nm}の力</b>${esc(say(E.TRAITS[b.c]))}</p>${AFF[b.c] ? `<p>得意な相手は${AFF[b.c][0]}、苦手な相手は${AFF[b.c][1]}です。</p>` : ''}${banned('clan') ? '' : `<p>お店のランク${E.FAVOR[0]}から、舞台でいちばん多い種族が必ず1人並びます。ランク${E.FAVOR[1]}からは2人です。</p>`}`; },
-  mk: () => `<h3>お店の機巧 +${me.mkA || 0}/+${me.mkH || 0}</h3><p>お店に並ぶ機巧と、これから手に入る機巧に、攻撃+${me.mkA || 0}・体力+${me.mkH || 0}が付いています。舞台の機巧にアイテムを使って強くすると増えます。</p>`,
-  up: () => `<h3>お店の団員 +${me.shopUp}</h3><p>お店に並ぶ団員と、これから並ぶ団員に、攻撃+${me.shopUp}・体力+${me.shopUp}が付いています。</p>`,
-  burnt: () => `<h3>くべた数 ${me.burnt}</h3><p>このゲームで焔族がお店の団員をくべた回数です。「${D.funka.name}」のダメージの回数になります。</p>`,
-  item: () => `<h3>アイテム強化 +${me.itemUp}%</h3><p>アイテムで上がる攻撃力と体力が、${me.itemUp}%増えています（端数は切り上げ）。</p><p>星霊が舞台にいる夜は、「アイテム強化」のボタンでさらに増やせます。</p>`
+  mk: () => `<h3>お店の機巧 +${me.mkA || 0}/+${me.mkH || 0}</h3><p>お店の機巧に、攻撃+${me.mkA || 0}・体力+${me.mkH || 0}が付きます。舞台の機巧にアイテムを使うと増えます。</p>`,
+  up: () => `<h3>お店の団員 +${me.shopUp}</h3><p>お店の団員全員に、攻撃+${me.shopUp}・体力+${me.shopUp}が付きます。</p>`,
+  burnt: () => `<h3>くべた数 ${me.burnt}</h3><p>これまでお店の団員をくべた数です。「${D.funka.name}」と「${D.taimatsu.name}」のダメージが増えます。</p>`,
+  item: () => `<h3>アイテム強化 +${me.itemUp}%</h3><p>アイテムで上がる攻撃力と体力が、${me.itemUp}%増えています。</p>`
 };
 /* 星霊の力: コイン1枚で、アイテムをずっと強くする */
-function starTip() { return `<h3>アイテム強化（星霊の力）</h3><p>コイン1枚で、アイテムで上がる攻撃力と体力が、ずっと「使う星霊のランク×3」%増えます。</p><p>舞台の星霊1人につき、1夜に1回。ランクの高い星霊から順に使います。</p>${me && me.itemUp ? `<p>今は+${me.itemUp}%です。</p>` : ''}`; }
+function starTip() { return `<h3>アイテム強化（星霊の力）</h3><p>コイン1枚で、アイテムで上がる攻撃力と体力が、ずっと「ランク×3」%増えます。</p><p>舞台の星霊1人につき、1夜に1回。</p>${me && me.itemUp ? `<p>今は+${me.itemUp}%です。</p>` : ''}`; }
 function starBtn() {
   const s = E.starPlan(g, me); if (!s) return '';
   return `<button class="btn starup" data-act="star" data-tip="b:star" aria-label="アイテム強化 +${s.pct}% コイン1枚" ${me.gold < 1 ? 'disabled' : ''}><i>アイテム強化</i><em${s.pct > 99 ? ' class="w"' : ''}>+${s.pct}%</em><span><b>1</b>${s.left > 1 ? `<u>あと${s.left}回</u>` : ''}</span></button>`;
@@ -488,7 +488,7 @@ function modalHTML() {
       h += `<div class="book-tier">ランク${t}（${ids.length}種）</div><div class="row">${ids.map(id => tokHTML(proto(id), { tip: 'd:' + id })).join('')}</div>`;
     }
     h += `<div class="book-tier">アイテム（${Object.keys(S).length}種）</div><div class="row">${Object.keys(S).map(id => tokHTML({ uid: 'xs-' + id, sp: id }, { tip: 's:' + id, cost: S[id].cost })).join('')}</div>`;
-    h = `<div class="book-tier">種族の力（その種族の団員みんなが持つ）</div><p class="bookp">${bondRule()}</p><div class="traits">${Object.keys(E.TRAITS).map(c => `<p><b style="color:${E.CLANS[c].col}">${E.CLANS[c].name}</b>${esc(say(E.TRAITS[c]))}</p>`).join('')}</div>` + h
+    h = `<div class="book-tier">種族の力</div><p class="bookp">${bondRule()}</p><div class="traits">${Object.keys(E.TRAITS).map(c => `<p><b style="color:${E.CLANS[c].col}">${E.CLANS[c].name}</b>${esc(say(E.TRAITS[c]))}</p>`).join('')}</div>` + h
       + `<div class="book-tier">禁止カード（${Object.keys(E.BANS).length}種）</div><div class="bcards all">${Object.keys(E.BANS).map((k, i) => banCard(k, i)).join('')}</div>`;
     return `<div class="veil" data-act="close"><div class="dialog wide book" role="dialog" aria-label="団員図鑑"><div class="dhead"><h2>団員図鑑</h2><button class="btn" data-act="close">閉じる</button></div>
       <div class="scroll">${h}</div></div></div>`;
@@ -606,7 +606,7 @@ function popBuff(el, uid, x, dy, cls) {
   if (o && o.s && o.s.isConnected) o.s.remove();   // 前の数字が残っていたら消す。足した数は出さない
   const parts = cls === 'keep sum' ? ['合計'] : []; if (x.a) parts.push('攻撃+' + x.a); if (x.h) parts.push('体力+' + x.h); x.kw.forEach(k => parts.push(k));
   if (cls === 'keep' && view === 'combat') parts.push('ずっと');
-  pop(el, parts.join('\n'), 'buff' + (cls ? ' ' + cls : ''), dy); buffPops[uid] = { s: fxLayer.lastElementChild, x: x };
+  pop(el, parts.join('\n'), 'buff' + (cls ? ' ' + cls : '') + (el && el.dataset && el.dataset.zone === 'hand' ? ' hnd' : ''), dy); buffPops[uid] = { s: fxLayer.lastElementChild, x: x };
 }
 function deathFx(el) {
   const r = el.getBoundingClientRect(), c = el.cloneNode(true); c.classList.remove('enter', 'hitshake', 'has-ward');
@@ -797,7 +797,7 @@ async function growShow(steps) {
     const by = s.by && tokOf(s.by); if (by) { by.classList.remove('fx'); void by.offsetWidth; by.classList.add('fx'); }
     s.fire.forEach((f, i) => { const el = tokOf(f.uid); if (el) { if (!tk.fast) burnFx({ r: el.getBoundingClientRect(), el: el.cloneNode(true) }, tokOf(f.to), i * 90); el.style.visibility = 'hidden'; } });
     if (s.fire.length) await w(430);
-    s.ch.forEach(c => { const el = tokOf(c.uid); if (!el) return; put(el, c.atk, c.hp, c.ward); putRing(el, c.ring); const o = tot[c.uid] = tot[c.uid] || { a: 0, h: 0, n: 0 }; o.a += Math.max(0, c.a); o.h += Math.max(0, c.h); o.n++; if (tk.fast) return; const q = center(el); FX.buff(q.x, q.y, q.r.width); popBuff(el, c.uid, { a: Math.max(0, c.a), h: Math.max(0, c.h), kw: c.ward ? [KW_MARK.ward] : [] }, 0); });
+    s.ch.forEach(c => { const el = tokOf(c.uid); if (!el) return; put(el, c.atk, c.hp, c.ward); putRing(el, c.ring); const o = tot[c.uid] = tot[c.uid] || { a: 0, h: 0, n: 0 }; o.a += Math.max(0, c.a); o.h += Math.max(0, c.h); if (c.a || c.h) o.n++; if (tk.fast) return; const q = center(el); FX.buff(q.x, q.y, q.r.width); popBuff(el, c.uid, { a: Math.max(0, c.a), h: Math.max(0, c.h), kw: (c.ward ? [KW_MARK.ward] : []).concat(c.rup ? ['年輪+' + c.rup] : []) }, 0); });
     if (s.up) { me.shop.forEach(u => { const el = tokOf(u.uid); if (el) { put(el, u.atk, u.hp); if (!tk.fast) popBuff(el, u.uid, { a: s.up, h: s.up, kw: [] }, 0); } }); const b = app.querySelector('[data-chip="up"] b'); if (b) b.textContent = '+' + s.upAll; }
     if (!tk.fast) Sfx.play('buff');
     await w(T); if (by) by.classList.remove('fx');

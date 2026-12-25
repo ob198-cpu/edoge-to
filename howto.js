@@ -51,7 +51,7 @@ window.buildHowto = function (E, ui) {
 
     { t: '種族ごとに育て方が違う',
       p: '同じ種族が4人、6人とそろうほど、その種族の力が強くなります。<br><button class="lnk" data-act="rules">詳しいルールを読む</button><button class="lnk gon" data-act="guideOn">画面の案内をもう一度出す</button>',
-      s: `<div class="hs hkin">${[['kiko', 'アイテムと合体で巨大に'], ['mori', '毎晩育ち、2回攻撃する'], ['ushio', '「護符」が割れると育つ'], ['homura', '敵全員をまとめて攻撃'], ['kage', '倒れるほど育つ'], ['hoshi', 'アイテムを強化して使う']].map(x => `<p><b style="--c:${x[0] === 'kage' ? '#b99cff' : E.CLANS[x[0]].col}">${E.CLANS[x[0]].name}</b><span>${x[1]}</span></p>`).join('')}</div>` }
+      s: `<div class="hs hkin">${[['kiko', 'アイテムと合体で巨大に'], ['mori', '毎晩育つ。控えで待つほど伸びる'], ['ushio', '「護符」が割れると育つ'], ['homura', '敵全員をまとめて攻撃'], ['kage', '倒れるほど育つ'], ['hoshi', 'アイテムを強化し、2回攻撃']].map(x => `<p><b style="--c:${x[0] === 'kage' ? '#b99cff' : E.CLANS[x[0]].col}">${E.CLANS[x[0]].name}</b><span>${x[1]}</span></p>`).join('')}</div>` }
   ];
 };
 })();
