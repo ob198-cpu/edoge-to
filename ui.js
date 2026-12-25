@@ -598,13 +598,13 @@ function pop(el, text, cls, dy) {
   const c = center(el), s = document.createElement('span');
   s.className = 'pop' + (cls ? ' ' + cls : ''); s.textContent = text;
   s.style.left = c.x + 'px'; s.style.top = (c.y + (dy || 0)) + 'px';
-  fxLayer.appendChild(s); setTimeout(() => s.remove(), 900);
+  fxLayer.appendChild(s); setTimeout(() => s.remove(), /sum/.test(cls) ? 1300 : 900);
 }
 const buffPops = {};
 function popBuff(el, uid, x, dy, cls) {
   const o = buffPops[uid];
-  if (o && o.s && o.s.isConnected) { x = { a: x.a + o.x.a, h: x.h + o.x.h, kw: o.x.kw.concat(x.kw.filter(k => !o.x.kw.includes(k))) }; o.s.remove(); }
-  const parts = []; if (x.a) parts.push('攻撃+' + x.a); if (x.h) parts.push('体力+' + x.h); x.kw.forEach(k => parts.push(k));
+  if (o && o.s && o.s.isConnected) o.s.remove();   // 前の数字が残っていたら消す。足した数は出さない
+  const parts = cls === 'keep sum' ? ['合計'] : []; if (x.a) parts.push('攻撃+' + x.a); if (x.h) parts.push('体力+' + x.h); x.kw.forEach(k => parts.push(k));
   if (cls === 'keep' && view === 'combat') parts.push('ずっと');
   pop(el, parts.join('\n'), 'buff' + (cls ? ' ' + cls : ''), dy); buffPops[uid] = { s: fxLayer.lastElementChild, x: x };
 }
@@ -785,18 +785,25 @@ let ending = null, kept = [], keptSeen = 0;
 async function growShow(steps) {
   const tk = ending = { fast: false, wake: null }, gm = app.querySelector('.phase-shop'), mid = app.querySelector('.mid'), T = Math.max(170, Math.min(480, 3600 / steps.length));
   const w = ms => tk.fast ? Promise.resolve() : new Promise(r => { const t = setTimeout(r, ms); tk.wake = () => { clearTimeout(t); r(); }; });
-  const put = (el, a, h, ward) => { const p = el.querySelector('.t-atk'), q = el.querySelector('.t-hp'); setNum(p, a); setNum(q, h); if (ward) el.classList.add('has-ward'); };
+  const put = (el, a, h, ward) => { const p = el.querySelector('.t-atk'), q = el.querySelector('.t-hp'); setNum(p, a); setNum(q, h); if (ward) el.classList.add('has-ward'); }, tot = {};
+  const putRing = (el, n) => {   // 年輪の数も、働くたびにその場で変える
+    const k = el.querySelector('.t-kws'); if (!k || !n) return;
+    let i = k.querySelector('.k-ring'); if (!i) { k.insertAdjacentHTML('beforeend', '<i class="k-ring"></i>'); i = k.lastElementChild; }
+    if (i.textContent !== '年輪' + n) { i.textContent = '年輪' + n; i.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)' }, { transform: 'scale(1)' }], 320); }
+  };
   gm.classList.add('ending'); if (mid) mid.innerHTML = '<span class="msg">ターン終了時の力</span>'; else { document.getElementById('ntx').innerHTML = '<p class="nt-msg">ターン終了時の力が働いています。</p><p class="nt-hint">画面を押すと、早く進みます。</p>'; document.getElementById('nbt').innerHTML = ''; } await w(320);
   for (const s of steps) {
     if (ending !== tk) return false;
     const by = s.by && tokOf(s.by); if (by) { by.classList.remove('fx'); void by.offsetWidth; by.classList.add('fx'); }
     s.fire.forEach((f, i) => { const el = tokOf(f.uid); if (el) { if (!tk.fast) burnFx({ r: el.getBoundingClientRect(), el: el.cloneNode(true) }, tokOf(f.to), i * 90); el.style.visibility = 'hidden'; } });
     if (s.fire.length) await w(430);
-    s.ch.forEach(c => { const el = tokOf(c.uid); if (!el) return; put(el, c.atk, c.hp, c.ward); if (tk.fast) return; const q = center(el); FX.buff(q.x, q.y, q.r.width); popBuff(el, c.uid, { a: Math.max(0, c.a), h: Math.max(0, c.h), kw: c.ward ? [KW_MARK.ward] : [] }, 0); });
+    s.ch.forEach(c => { const el = tokOf(c.uid); if (!el) return; put(el, c.atk, c.hp, c.ward); putRing(el, c.ring); const o = tot[c.uid] = tot[c.uid] || { a: 0, h: 0, n: 0 }; o.a += Math.max(0, c.a); o.h += Math.max(0, c.h); o.n++; if (tk.fast) return; const q = center(el); FX.buff(q.x, q.y, q.r.width); popBuff(el, c.uid, { a: Math.max(0, c.a), h: Math.max(0, c.h), kw: c.ward ? [KW_MARK.ward] : [] }, 0); });
     if (s.up) { me.shop.forEach(u => { const el = tokOf(u.uid); if (el) { put(el, u.atk, u.hp); if (!tk.fast) popBuff(el, u.uid, { a: s.up, h: s.up, kw: [] }, 0); } }); const b = app.querySelector('[data-chip="up"] b'); if (b) b.textContent = '+' + s.upAll; }
     if (!tk.fast) Sfx.play('buff');
     await w(T); if (by) by.classList.remove('fx');
   }
+  const many = Object.keys(tot).filter(u => tot[u].n > 1);   // 2回以上育った団員には、最後に今夜の合計を出す
+  if (many.length && !tk.fast) { await w(380); if (ending === tk && !tk.fast) many.forEach(u => { const el = tokOf(u); if (el) popBuff(el, u, { a: tot[u].a, h: tot[u].h, kw: [] }, -el.getBoundingClientRect().height * .19, 'keep sum'); }); await w(900); }
   await w(520); return ending === tk;
 }
 function hurry() { if (!ending) return false; ending.fast = true; if (ending.wake) ending.wake(); return true; }
