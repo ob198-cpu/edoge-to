@@ -6,7 +6,7 @@ const app = document.getElementById('app');
 const tipEl = document.getElementById('tip'), fxLayer = document.getElementById('fx'), dragLayer = document.getElementById('dragLayer');
 
 const KW_MARK = {}; E.KW.forEach(k => { KW_MARK[k] = E.KEYWORDS[k].name; });   // 札の右側に出す名札
-const kwHTML = x => (x.parts && x.parts.length ? `<i class="k-join">合体${x.parts.length + 1}</i>` : '') + E.KW.filter(k => x[k]).map(k => `<i class="k-${k}">${KW_MARK[k]}</i>`).join('') + (x.ring ? `<i class="k-ring">年輪${x.ring}</i>` : '');
+const kwHTML = x => (x.parts && x.parts.length ? `<i class="k-join">合体${x.parts.length + 1}</i>` : '') + E.KW.filter(k => x[k]).map(k => `<i class="k-${k}">${KW_MARK[k]}</i>`).join('') + (x.ring ? `<i class="k-ring">年輪${x.ring}</i>` : '') + (x.up ? `<i class="k-up">強化${x.up}</i>` : '');
 /* 「+1/+2」は初めての人に読めないので、画面では言葉にする */
 const say = t => String(t).replace(/\+(\d+)\/\+(\d+)/g, '攻撃+$1・体力+$2').replace(/(\d+)\/(\d+)「([^」]+)」の/g, '攻撃$1・体力$2で「$3」を持つ').replace(/(\d+)\/(\d+)の/g, '攻撃$1・体力$2の');
 const WORDS = [['名乗り', '舞台に出したとき、1度だけ働く。'], ['形見', '戦いで倒れたときに働く。'], ['ターン開始時', 'お店が開いたときに働く。'], ['ターン終了時', '「戦いへ」を押したあとに働く。'], ['戦闘開始時', '最初の攻撃の前に働く。'], ['「極」', '同じ団員3人がそろった、2倍強い姿。']];
@@ -14,7 +14,7 @@ WORDS.unshift(...Object.values(E.TERMS).map(t => [t.name, t.desc]));   // この
 /* 説明文に出てくる言葉の意味を、その場に並べる */
 function gloss(t, kws) {
   const L = E.KW.filter(k => (kws && kws.includes(k)) || t.includes(KW_MARK[k])).map(k => `<dt><i class="mk k-${k}">${KW_MARK[k]}</i></dt><dd>${E.KEYWORDS[k].desc}</dd>`)
-    .concat(WORDS.filter(w => t.includes(w[0])).map(w => `<dt>${w[0].replace(/[「」]/g, '')}</dt><dd>${w[1]}</dd>`));
+    .concat(WORDS.filter(w => w[0] !== 'これを強化する' && t.includes(w[0])).map(w => `<dt>${w[0].replace(/[「」]/g, '')}</dt><dd>${w[1]}</dd>`));
   return L.length ? `<dl>${L.join('')}</dl>` : '';
 }
 const NICK = { gon: 'ゴン', mina: 'ミナ', roku: 'ロク', hagane: 'ハガネ', zeni: 'ゼニー', asa: 'アサ', tsumugi: 'ツムギ', raiden: 'ライデン', kagari: 'カガリ', suzu: 'スズ', tome: 'トメ', yami: 'ヤミ', hina: 'ヒナ', kiri: 'キリ', mari: 'マリ', dai: 'ダイ' };
@@ -126,20 +126,47 @@ function burnSay(L) {   // くべた結果
 function growNote(u) {
   if (view !== 'shop' || !me || !g || u.sp) return '';
   const q = x => `「${esc(D[x.id].name)}」`, P = t => `<p class="tritip">${t}</p>`, c = E.compOf(me, u); let h = '';
-  if (c) h += P(`${u.id === 'daiseirei' ? `今は${c.want}%。` : ''}例: 今の${q(c.t)}なら、攻撃${c.t.atk}→${c.t.atk + c.a}・体力${c.t.hp}→${c.t.hp + c.h}。${c.get < c.want ? (c.get ? `今夜は、あと${c.get}%まで。` : '今夜はもう50%増えたので、最低の分だけ。') : ''}`);
-  if (D[u.id].ring) {
-    const on = me.board.includes(u), n = on || me.hand.includes(u) || me.shop.includes(u) ? E.tryNight(g, me, u) : null, r0 = u.ring || 0;
-    if (n && on) h += P(`「戦いへ」を押すと、年輪は${r0}→${n.ring}。次の夜は、${esc(say(D[u.id].text(u.golden ? 2 : 1, n).replace('ターン終了時: ', '').replace(/（[^）]*）。.*$/, '').replace('他の味方全員の攻撃力と体力が', '').replace('増える', '')))}。`);
-    else if (n) h += P(`控えで1夜待つと、年輪${r0}→${n.ring}、${say(`+${n.atk - u.atk}/+${n.hp - u.hp}`)}。`);
-    const w = on || !n ? null : E.holdPlan(g, me, u); if (w) h += P(w.wait === w.now ? '3夜たつと、すぐ出しても1夜待っても、旅団の大きさは同じ。' : `3夜たつと、${w.wait > w.now ? '1夜待った' : 'すぐ出した'}ほうが、旅団の攻撃と体力の合計は${Math.abs(w.wait - w.now)}大きい。`);
-    else if (!on && n && me.board.length >= E.boardMax(me)) h += P('舞台がいっぱいの夜も、控えで育つ。');
-  }
+  if (c) h += P(`${u.id === 'daiseirei' ? `今は${1 + c.want / 100}倍。` : ''}例: 今の${q(c.t)}なら、攻撃${c.t.atk}→${c.t.atk + c.a}・体力${c.t.hp}→${c.t.hp + c.h}。${c.get < c.want ? (c.get ? `今夜の上限まで、あと+${c.get / 100}倍。` : '今夜はもう上限まで増えたので、小さく増えるだけ。') : ''}`);
   if (['kataribe', 'tanemaki', 'daiseirei'].includes(u.id)) {
     const L = (u.id === 'daiseirei' ? me.board : me.board.concat(me.hand)).filter(x => !x.sp && D[x.id].ring);
     h += P(L.length ? `今たまっている年輪: ${L.map(x => `${q(x)}に${x.ring || 0}`).join('、')}` : '年輪がたまる味方は、今はいない。');
   }
   return h;
 }
+/* 「これを強化する」を押すと出る、強化の仕方（ユーザーの指定 2026-12-25）。縦長の画面では注釈を、横長の画面では札を押すと開く。図鑑・1人選ぶ・戦いの横長の画面では、初めから出す */
+let impOpen = null;
+const inNote = () => isPort() && !modal && !(me && me.discover) && !!document.getElementById('ntx'), impFold = () => inNote() || (isPort() && touchy());   // 注釈そのものを押して開く画面
+const impMine = u => view === 'shop' && !modal && !!me && me.shop.concat(me.board, me.hand).includes(u), impShown = u => (impFold() ? impOpen === u.uid : isPort() || !impMine(u) || sel === u.uid);   // 横長の画面では、札を押して選ぶと開く
+const IMP = 'これを強化する', impBtn = (t, u) => (t.includes(IMP) ? t.replace(IMP, `<button type="button" class="impr" data-imp="${u.uid}" aria-expanded="${impShown(u)}">${IMP}</button>`) : t);
+function howUp(u) {
+  const d = D[u.id], q = i => `「${esc(D[i].name)}」`, k = u.golden ? 2 : 1, L = [], up = E.upOf(u), mine = view === 'shop' && me && g && me.shop.concat(me.board, me.hand).includes(u);
+  if (d.ring) {
+    const n = mine ? E.tryNight(g, me, u) : null, on = mine && me.board.includes(u), r0 = u.ring || 0;
+    L.push(`<b>舞台</b>1回働くたびに、${u.id === 'sennen' ? `+${k / 100}倍` : `上がる量+${k}`}（年輪+1）。`);
+    if (on && n) L.push(`<b>次の夜</b>年輪${r0}→${n.ring}。${esc(d.text(k, n).replace(/^.*ターン終了時: /, '').replace(/し、これを強化する。$/, 'する。'))}`);
+    L.push(`<b>土中育成</b>控えに置くと、1夜で年輪+${view === 'shop' && me && g ? `${E.restOf(me)}（夜の数×2）` : '「夜の数×2」'}。自分も、年輪の数だけ育つ。`);
+    if (!on && n) L.push(`<b>1夜待つと</b>年輪${r0}→${n.ring}、${say(`+${n.atk - u.atk}/+${n.hp - u.hp}`)}。`);
+    const w = on || !n ? null : E.holdPlan(g, me, u); if (w) L.push(w.wait === w.now ? '<b>3夜たつと</b>すぐ出しても、1夜待っても同じ。' : `<b>3夜たつと</b>${w.wait > w.now ? '1夜待った' : 'すぐ出した'}ほうが、旅団全員の攻撃と体力が、合わせて${Math.abs(w.wait - w.now)}多い。`);
+    else if (!on && n && me.board.length >= E.boardMax(me)) L.push('舞台がいっぱいの夜も育つ。');
+    L.push(`<b>仲間</b>${q('kataribe')}を舞台に置くと毎晩+1、${q('tanemaki')}を控えに置くと毎晩+2。`);
+  } else if (up) {
+    if (u.id === 'dairyu') L.push(`1人くべるたびに、次の1人の倍率が+${up.step}倍。`);
+    else if (up.full) L.push(`いちばん上の${up.now}倍になっている。`);
+    else L.push(`この力が働いた夜ごとに、+${up.step}倍（次は${up.next}倍）。`);
+    if (u.id === 'daiseirei') L.push(`舞台の年輪の合計のほうが大きければ、それを使う（40なら1.4倍）。`);
+    if (!u.golden) L.push(`<b>「極」</b>${up.now}倍→${E.upOf(Object.assign({}, u, { golden: true })).now}倍。`);
+    if (u.id !== 'kenja') L.push(`<b>上限</b>1人が1夜に増えるのは、合わせて1.5倍まで。`); if (up.lo) L.push(`<b>下限</b>小さい団員でも、${say(`+${up.lo}/+${up.lo}`)}。`);
+  } else return '';
+  return `<div class="howup"><b class="ph1">強化の仕方</b>${L.map(t => `<p>${t}</p>`).join('')}</div>`;
+}
+document.addEventListener('click', e => {   // 注釈を押すと開き、もう一度押すと閉じる
+  const b = e.target.closest && e.target.closest('.impr'); if (!b) return;
+  e.stopPropagation(); e.preventDefault(); if (!impFold()) return;
+  impOpen = impOpen === b.dataset.imp ? null : b.dataset.imp; Sfx.play('pick');
+  const tip = b.closest('#tip'), box = tip ? tip.querySelector('.txt') : document.getElementById('ntx');
+  if (tip) { box.innerHTML = tipHTML(tipKey); tipMore(); } else refreshNote();
+  const h = box && box.querySelector('.howup'); if (h) { box.scrollTop += h.getBoundingClientRect().top - box.getBoundingClientRect().top - lineH() * .2; if (tip) tipMore(); else moreMark(); }
+}, true);
 function markTip(u) {   // 札に付いた目印の意味
   if (view !== 'shop' || !me) return '';
   if (u === fuelNow()) return '<p class="tritip">焔族を舞台に出すと、この団員が燃えて強さを渡す。先に雇えば燃えない。</p>';
@@ -149,18 +176,17 @@ function markTip(u) {   // 札に付いた目印の意味
 function unitTip(u) {
   const d = D[u.id], gm = u.golden ? 2 : 1, kws = E.KW.filter(k => u[k]), tr = d.token ? '' : E.TRAITS[d.clan];
   let h = `<h3>${esc(d.name)}${u.golden ? '（極）' : ''}</h3><div class="sub">ランク${d.tier}・${E.CLANS[d.clan].name}<span class="st">・攻撃 ${u.atk} / 体力 ${Math.max(0, u.hp)}</span></div>`;
-  if (view === 'combat') h += aimTip(u.uid);
   let t = d.text ? d.text(gm, u) : '';
   if (d.ring && view === 'shop' && me && me.shop.concat(me.board, me.hand).includes(u)) { t = t.replace(/控えに置くと.*$/, ''); if (me.board.includes(u)) t = t.replace(/（次は[^）]*）/, ''); }   // 控えで待つとどうなるかは、下に実際の数で出す
-  if (t) h += `<p>${esc(say(t))}</p>`;
+  if (t) h += `<p>${impBtn(esc(say(t)), u)}</p>`;
   if (!t && !kws.length && !tr) h += `<p>特別な力はない。</p>`;
-  h += growNote(u) + markTip(u) + burnNote(u);
+  h += growNote(u) + (impShown(u) ? howUp(u) : !impFold() && t.includes(IMP) ? '<p class="imph">札を押すと、強化の仕方が出ます。</p>' : '') + markTip(u) + burnNote(u);
   if (t.startsWith('名乗り') && banned('onplay')) h += '<p class="nope">禁止カードのため、「名乗り」は働きません。</p>';
   if (tr) h += `<p class="trait"><b style="color:${E.CLANS[d.clan].col}">${E.CLANS[d.clan].name}の力</b>${esc(say(tr))}${u.golden && d.clan !== 'kiko' ? '（「極」は2倍）' : ''}${bondNote(u)}</p>`;
   if (tr && d.clan === 'all') h += `<div class="six">${E.RACES.map(c => `<p><b style="color:${E.CLANS[c].col}">${E.CLANS[c].name}</b>${esc(say(E.TRAITS[c]))}</p>`).join('')}</div>`;
   h += partsTip(u);
   h = h.replace('</div>', '</div>' + triTip(u));
-  h += gloss(t + (d.ring ? '年輪' : '') + (tr || ''), kws);
+  if (isPort() || !t.includes(IMP) || !impShown(u)) h += gloss(t + (tr || ''), kws);   // 横長の画面では、強化の仕方を出すあいだ、言葉の説明を引っこめる
   if (u.golden) h += `<p>「極」は同じ団員3人がそろった姿。力も能力も2倍。${u.reward ? '舞台に出すと、上のランクの団員を1人もらえる。' : ''}</p>`;
   return h;
 }
@@ -198,6 +224,7 @@ function tipHTML(key) {
   }
   return '';
 }
+let tipKey = '';
 function showTip(el) {
   if (ending) return;
   if (isPort() && !modal && !(me && me.discover) && document.getElementById('ntx')) { if (el.dataset.tip !== noteKey) { noteKey = el.dataset.tip || null; refreshNote(); } return; }
@@ -208,7 +235,7 @@ function showTip(el) {
   if (key[0] === 'd') x = proto(v); else if (key[0] === 's') x = { uid: 't', sp: v };
   else if (key[0] === 'u') x = v === 'shopspell' ? { uid: 't', sp: me.spell } : (me ? me.shop.concat(me.board, me.hand).find(q => q.uid === v) : null) || cmap[v];
   const hand = el.dataset.zone === 'hand', card = x && !hand && !el.closest('.dialog:not(.book)') ? tokHTML(x, { tip: '' }) : '';
-  tipEl.innerHTML = card + `<div class="txt">${h}</div>`; tipEl.style.display = 'flex';
+  tipKey = key; tipEl.innerHTML = card + `<div class="txt">${h}</div>`; tipEl.style.display = 'flex';
   const tx = tipEl.lastElementChild; if (!isPort()) for (const n of [540, 620, 700, 780, 860]) { if (tx.offsetHeight <= innerHeight - 12) break; tx.style.width = `calc(var(--p) * ${n})`; }
   if (isPort()) { tx.scrollTop = 0; tipMore(); }
   let r = el.getBoundingClientRect(); if (hand) { const p = el.offsetParent.getBoundingClientRect(), c = p.left + el.offsetLeft + el.offsetWidth / 2, k = el.offsetWidth * .73, b = p.top + el.offsetTop + el.offsetHeight; r = { left: c - k, right: c + k, top: b - el.offsetHeight * 1.45, bottom: b, height: el.offsetHeight * 1.45 }; }
@@ -592,7 +619,7 @@ function render() {
     if (now.length) setTimeout(() => { let n = 0; now.forEach(u => { const el = view === 'shop' && app.querySelector(`#shopRow .tok[data-uid="${u.uid}"]`); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width * .8); n++; } }); if (n) Sfx.play('buff'); }, 520);
   }
   moreMark();
-  if (view === 'shop' && sel && !isPort()) { const el = app.querySelector(`.tok[data-uid="${sel}"]`); if (el && matchMedia('(hover: none)').matches) showTip(el); }
+  if (view === 'shop' && sel && !isPort()) { const el = app.querySelector(`.tok[data-uid="${sel}"]`); if (el && (matchMedia('(hover: none)').matches || el.matches(':hover') || (selItem() && !selItem().item.sp && D[selItem().item.id].text && D[selItem().item.id].text(1, selItem().item).includes(IMP)))) showTip(el); }
 }
 let lastDrop = null, triSeen = {};
 function quake(big) { const c = big ? 'quake2' : 'quake'; app.classList.remove('quake', 'quake2'); void app.offsetWidth; app.classList.add(c); }
@@ -820,7 +847,7 @@ async function growShow(steps) {
     const by = s.by && tokOf(s.by); if (by) { by.classList.remove('fx'); void by.offsetWidth; by.classList.add('fx'); }
     s.fire.forEach((f, i) => { const el = tokOf(f.uid); if (el) { if (!tk.fast) burnFx({ r: el.getBoundingClientRect(), el: el.cloneNode(true) }, tokOf(f.to), i * 90); el.style.visibility = 'hidden'; } });
     if (s.fire.length) await w(430);
-    s.ch.forEach(c => { const el = tokOf(c.uid); if (!el) return; put(el, c.atk, c.hp, c.ward); putRing(el, c.ring); const o = tot[c.uid] = tot[c.uid] || { a: 0, h: 0, n: 0 }; o.a += Math.max(0, c.a); o.h += Math.max(0, c.h); if (c.a || c.h) o.n++; if (tk.fast) return; const q = center(el); FX.buff(q.x, q.y, q.r.width); popBuff(el, c.uid, { a: Math.max(0, c.a), h: Math.max(0, c.h), kw: (c.ward ? [KW_MARK.ward] : []).concat(c.rup ? ['年輪+' + c.rup] : []) }, 0); });
+    s.ch.forEach(c => { const el = tokOf(c.uid); if (!el) return; put(el, c.atk, c.hp, c.ward); putRing(el, c.ring); const o = tot[c.uid] = tot[c.uid] || { a: 0, h: 0, n: 0 }; o.a += Math.max(0, c.a); o.h += Math.max(0, c.h); if (c.a || c.h) o.n++; if (tk.fast) return; const q = center(el); FX.buff(q.x, q.y, q.r.width); popBuff(el, c.uid, { a: Math.max(0, c.a), h: Math.max(0, c.h), kw: (c.ward ? [KW_MARK.ward] : []).concat(c.rup ? (c.a ? ['土中育成'] : []).concat('年輪+' + c.rup) : []) }, 0); });
     if (s.up) { me.shop.forEach(u => { const el = tokOf(u.uid); if (el) { put(el, u.atk, u.hp); if (!tk.fast) popBuff(el, u.uid, { a: s.up, h: s.up, kw: [] }, 0); } }); const b = app.querySelector('[data-chip="up"] b'); if (b) b.textContent = '+' + s.upAll; }
     if (!tk.fast) Sfx.play('buff');
     await w(T); if (by) by.classList.remove('fx');
@@ -1206,7 +1233,7 @@ app.addEventListener('keydown', e => {
 });
 let overX = -1, overY = -1, overWait = false;   // マウスが止まったまま、下の絵だけが変わったときは、動かすまで待つ
 const tipOver = e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (t) showTip(t); else dropTip(e); };
-document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && e.clientX === overX && e.clientY === overY) { overWait = true; hideTip(); return; } overWait = false; tipOver(e); });
+document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && e.clientX === overX && e.clientY === overY) { overWait = true; if (!(sel && tipKey === 'u:' + sel && tipEl.querySelector('.howup'))) hideTip(); return; } overWait = false; tipOver(e); });
 document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const far = Math.abs(e.clientX - overX) + Math.abs(e.clientY - overY); if (overWait && far > 3) { overWait = false; if (!drag) tipOver(e); } if (!overWait) { overX = e.clientX; overY = e.clientY; } });
 document.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { overX = e.clientX; overY = e.clientY; } }, true);
 document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { if (e.target.closest && e.target.closest('#tip')) return; const t = e.target.closest && e.target.closest('[data-tip]'); if (t) showTip(t); else dropTip(e); } }, true);
