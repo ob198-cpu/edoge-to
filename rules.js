@@ -159,14 +159,15 @@ window.buildRules = function (E, ui) {
       <h3 class="kinh" id="kin-mori">年輪（森霊）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <p>場に1つだけたまる数です。団員を売っても減りません。</p>
       ${defs([
-        ['年輪の数だけ大きくなる力', `${names(E.RINGERS)}<br>${names(['tsuta'])}は、この2倍です。`],
+        ['年輪の数だけ大きくなる力', names(E.RINGERS.filter(i => !E.RMULT[i]))],
+        ...Object.keys(E.RMULT).map(i => ['年輪の' + E.RMULT[i] + '倍ずつ大きくなる力', names([i])]),
         ['年輪の半分だけ大きくなる力', names(E.HALFERS)],
         ['森霊の種族の力', `年輪${E.RSTEP}ごとに、1大きくなります。`]
       ])}
       <p>たとえば、「${D.kumanushi.name}」が自分に足す量、「${D.wakagi.name}」が味方に足す量、種族の力は、こう変わります。</p>
-      ${table(['年輪', '森の主', '若木', '種族'], [0, 10, 20, 40].map(n => [String(n), '+' + (5 + n), '+' + (2 + E.halfOf(n)), '+' + E.leafOf({ ring: n })]))}
+      ${table(['年輪', '森の主', '若木', '種族'], [0, 10, 20, 40].map(n => [String(n), '+' + E.RMULT.kumanushi * (5 + n), '+' + (2 + n), '+' + E.leafOf({ ring: n })]))}
       <h4>年輪の増やし方</h4>
-      <ul><li><b>舞台</b>: ${names(['mebuki', 'kinoko', 'kataribe', 'kumanushi', 'wakagi'])}の力が1回働くたびに、1増えます。${names(['okina'])}は、毎晩4増やします（年輪を2増やす力が、自分の力で2回働くため）。</li><li><b>控え</b>: ${names(Object.keys(D).filter(id => D[id].rest).concat('tanemaki'))}を置くと、1人につき毎晩${E.REST}増えます。何人置いても、その分だけ重なります。</li><li>「極」は、増える量も、増やす年輪も2倍です。</li><li>今夜増えた分は、舞台の団員には次の夜から効きます。</li></ul>
+      <ul><li><b>舞台</b>: ${names(['mebuki', 'kinoko', 'kataribe', 'kumanushi', 'wakagi'])}の力が1回働くたびに、${E.GROW}増えます。${names(['okina'])}は、毎晩${2 * E.GROW2}増やします（年輪を${E.GROW2}増やす力が、自分の力で2回働くため）。</li><li><b>控え</b>: ${names(Object.keys(D).filter(id => D[id].rest).concat('tanemaki'))}を置くと、1人につき毎晩${E.REST}増えます。何人置いても、その分だけ重なります。</li><li>「極」は、増える量も、増やす年輪も2倍です。</li><li>今夜増えた分は、舞台の団員には次の夜から効きます。</li></ul>
       <h4>土中育成</h4>
       <p>控えに置くと、毎晩、年輪を${E.REST}増やします。そのあと、自分の攻撃力と体力も、年輪の数だけ上がります。</p>
       <ul><li>${names(['sennen'])}は、控えにいても、毎晩「ターン終了時」の力で舞台の味方を強くします。年輪が1たまるごとに、倍率が${E.SAP / 100}倍上がります。</li><li>控えの団員は戦えません。舞台がいっぱいの夜は、控えに置くだけ得です。</li></ul>
@@ -259,6 +260,7 @@ window.buildRules = function (E, ui) {
       <p>見ているのは、あなたも見られるものだけです。くじの運も、あなたと同じです。</p>
       <h3>禁止カード 全${Object.keys(E.BANS).length}種</h3>
       <p>ランダムに配られ、最後の夜まで、あなただけに働きます（友達との対戦では、部屋の全員）。</p>
+      <p>${E.BAN_SHOP.map(k => `「${E.BANS[k].name}」`).join('')}は、重なると勝てなくなるので、合わせて1枚までしか出ません。</p>
       <div class="list">${Object.keys(E.BANS).map(k => `<section><span class="ic" style="background-image:url(img/b_${k}.webp)"></span><div><h4>${esc(E.BANS[k].name)} 禁止</h4><p>${esc(ui.say(E.BANS[k].text))}</p></div></section>`).join('')}</div>
 ` },
 

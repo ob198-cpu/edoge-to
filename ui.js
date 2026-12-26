@@ -233,7 +233,7 @@ function tipHTML(key) {
   if (k === 'c') { const c = E.capOf(v); return `<h3>${esc(c.name)}</h3><div class="sub">${E.BOSSES[v] ? 'この章のボス' : '団長'}${c.skill ? '・使う力（1夜に1回）' : '・いつも働く力'}</div><p>${c.skill && c.skill.cost ? `コイン${c.skill.cost}枚: ` : ''}${esc(say(c.text))}</p>${me && g && v === 'suzu' && me.cap === 'suzu' && !banned('captain') ? `<p class="tritip">${E.bellNight(g) ? '今夜は、「戦いへ」を押すともらえる。' : '今夜はもらえない。次は明日の夜。'}</p>` : ''}${me && v === 'hagane' && me.cap === 'hagane' && !banned('captain') ? `<p class="tritip">今は、ボタン1回ごとに+${E.HAGANE * me.rank}%。</p>` : ''}${me && v === 'hina' && me.cap === 'hina' && !banned('captain') ? `<p class="tritip">今は、毎晩${me.pay || 0}枚多く配られる。</p>` : ''}${me && v === me.cap && banned('captain') ? '<p class="nope">禁止カードのため、この力は働きません。</p>' : ''}${gloss(c.text)}`; }
   if (k === 'x') return banTip();
   if (k === 'm') return CHIP_TIP[v]();
-  if (k === 'b') return v === 'coin' && me && me.cap === 'roku' ? TIPS.coin.replace('枚、入れ替え', '枚（今のランクは1枚安い）、入れ替え') : TIPS[v] || '';
+  if (k === 'b') { const t = v === 'coin' && me && me.cap === 'roku' ? TIPS.coin.replace('枚、入れ替え', '枚（今のランクは1枚安い）、入れ替え') : TIPS[v] || ''; return v === 'coin' && me && me.banGot ? t + `<p class="tritip">今夜は、禁止カードの代わりに、${me.banGot}枚多くもらいました。</p>` : t; }
   if (k === 'y') return landTip();
   if (k === 'p') { const p = g.players[+v], c = E.capOf(p.cap); return `<h3>${esc(p.name)}</h3><div class="sub">${rankText(+v)}</div>${p.alive && !noRank() ? '<p>順位は、体力の多い順です。</p>' : ''}<p>${esc(say(c.text))}</p><p>押すと、最後に見た旅団を確認できます。</p>`; }
   if (k === 'u') {
@@ -257,7 +257,7 @@ function showTip(el) {
   else if (key[0] === 'u') x = v === 'shopspell' ? { uid: 't', sp: me.spell } : (me ? me.shop.concat(me.board, me.hand).find(q => q.uid === v) : null) || cmap[v];
   const hand = el.dataset.zone === 'hand', card = x && !hand && !el.closest('.dialog:not(.book)') ? tokHTML(x, { tip: '' }) : '';
   tipKey = key; tipEl.innerHTML = card + `<div class="txt">${h}</div>`; tipEl.style.display = 'flex';
-  const tx = tipEl.lastElementChild; if (!isPort()) for (const n of [540, 620, 700, 780, 860]) { if (tx.offsetHeight <= innerHeight - 12) break; tx.style.width = `calc(var(--p) * ${n})`; }
+  const tx = tipEl.lastElementChild; if (!isPort()) for (const n of [540, 620, 700, 780, 860]) { if (tx.offsetHeight <= innerHeight - 12) break; tx.style.width = `calc(var(--p) * ${n})`; } if (!isPort() && tx.offsetHeight > innerHeight - 12) tx.classList.add('tight');
   if (isPort()) { tx.scrollTop = 0; tipMore(); }
   let r = el.getBoundingClientRect(); if (hand) { const p = el.offsetParent.getBoundingClientRect(), c = p.left + el.offsetLeft + el.offsetWidth / 2, k = el.offsetWidth * .73, b = p.top + el.offsetTop + el.offsetHeight; r = { left: c - k, right: c + k, top: b - el.offsetHeight * 1.45, bottom: b, height: el.offsetHeight * 1.45 }; }
   const tw = tipEl.offsetWidth, th = tipEl.offsetHeight, W = innerWidth, H = innerHeight;
@@ -312,7 +312,7 @@ const CHIP_TIP = {
   pay: () => `<h3>毎晩のコイン +${me.pay}</h3><p>次の夜から、配られるコインが毎晩${me.pay}枚多くなります。「${E.CAPTAINS.hina.name}」の力で、団員が「極」になるたびに1枚ずつ増えます。</p>`,
   up: () => `<h3>お店の団員 +${me.shopUp}</h3><p>お店の団員全員に、攻撃+${me.shopUp}・体力+${me.shopUp}が付きます。</p>`,
   burnt: () => { const n = E.coalOf(me), b = me.burnt || 0; return `<h3>炭 ${n}/${n}</h3><p>今、出てくる「炭」の攻撃力と体力です。3人くべるごとに、1ずつ大きくなります。これまで${b}人くべたので、あと${E.COAL - b % E.COAL}人で${n + 1}/${n + 1}です。</p><p>炭が大きくなるほど、次の団員の力も大きくなります。</p><p>${E.COALERS.map(i => D[i].name).join('・')}</p><p>焔族の種族の力は、炭が${E.FSTEP}大きくなるごとに+1/+1。今は${say(`+${E.flameOf(me)}/+${E.flameOf(me)}`)}です。</p>`; },
-  ring: () => `<h3>年輪 ${me.ring || 0}</h3><p>場に1つだけたまる数です。森霊の力で増える攻撃力と体力が、今は次の分だけ大きくなっています。</p><p><b>+${me.ring || 0}</b>（年輪の数）${E.RINGERS.map(i => D[i].name + (i === 'tsuta' ? '（この2倍）' : '')).join('・')}</p><p><b>+${E.halfOf(me.ring || 0)}</b>（年輪の半分）${E.HALFERS.map(i => D[i].name).join('・')}</p><p><b>+${E.leafOf(me) - E.LEAF}</b>（年輪${E.RSTEP}ごとに1）森霊の種族の力</p><p>「年輪を1増やす」団員が働くたびに増えます。「土中育成」の団員を控えに置くと、毎晩${E.REST}増えます。</p>`,
+  ring: () => `<h3>年輪 ${me.ring || 0}</h3><p>場に1つだけたまる数です。森霊の力で増える攻撃力と体力が、今は次の分だけ大きくなっています。</p><p><b>+${me.ring || 0}</b>（年輪の数）${E.RINGERS.map(i => D[i].name + (E.RMULT[i] ? `（この${E.RMULT[i]}倍）` : '')).join('・')}</p><p><b>+${E.halfOf(me.ring || 0)}</b>（年輪の半分）${E.HALFERS.map(i => D[i].name).join('・')}</p><p><b>+${E.leafOf(me) - E.LEAF}</b>（年輪${E.RSTEP}ごとに1）森霊の種族の力</p><p>「年輪を${E.GROW}増やす」団員が働くたびに増えます。「土中育成」の団員を控えに置くと、毎晩${E.REST}増えます。</p>`,
   wave: () => `<h3>潮族の力 ${waveNow()}</h3><p>「護符」が割れるたびに、潮族がずっと増える量です。「${D.amimoto.name}」「${D.odoriko.name}」「${D.banto.name}」「${D.shinen.name}」が、この量を増やします。「${D.shiomaneki.name}」は、攻撃力だけを増やします。</p><p>${E.WAVERS.map(i => `「${D[i].name}」`).join('と')}の力も、いっしょに大きくなります。</p>`,
   shade: () => `<h3>影の力 ${shadeNow()}</h3><p>倒れるたびに、影がずっと増える量です。「${D.kagenui.name}」「${D.yotaka.name}」「${D.nakime.name}」「${D.kagemusha.name}」が、この量を増やします。「${D.hakamori.name}」は、攻撃力だけを増やします。</p><p>${E.SHADERS.map(i => `「${D[i].name}」`).join('')}の力も、いっしょに大きくなります。</p>`,
   gate: () => `<h3>関所</h3><p>この対戦が終わるまで、お店にランク${[1, 2, 3].filter(t => me.gate[t]).join('・')}の団員が現れません。</p>`,
@@ -744,7 +744,7 @@ function howtoHTML() {
 
 function shopHTML() {
   const maxed = me.rank >= E.rankMax(me);
-  const shop = me.shop.map((u, i) => tokHTML(u, { zone: 'shop', cls: banned('buy') && me.bought ? 'cant' : '', tri: triKey(u) === 'now' ? 'now' : '', price: E.buyCost(me, u), i: i, sel: sel === u.uid, enter: !seen[u.uid] })).join('')
+  const shop = me.shop.map((u, i) => tokHTML(u, { zone: 'shop', cls: E.buyFull(me) ? 'cant' : '', tri: triKey(u) === 'now' ? 'now' : '', price: E.buyCost(me, u), i: i, sel: sel === u.uid, enter: !seen[u.uid] })).join('')
     + (me.spell ? tokHTML({ uid: 'shopspell', sp: me.spell }, { zone: 'spell', i: 0, sel: sel === 'shopspell', price: S[me.spell].cost, enter: !seen['sp' + g.turn + me.spell] }) : '');
   const items = me.shop.length + (me.spell ? 1 : 0), port = app.classList.contains('port');
   const s = selItem(), castTarget = (s && (s.zone === 'hand' || (s.zone === 'spell' && handFull() && me.gold >= S[me.spell].cost)) && s.item.sp && S[s.item.sp].target) || mode === 'skill';
