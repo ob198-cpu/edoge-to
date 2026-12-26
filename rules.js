@@ -38,7 +38,7 @@ window.buildRules = function (E, ui) {
       <p class="lead">お店には団員が数人と、アイテムが1枚並びます。どれも、お店のランク以下のものです。</p>
       <h3>できること</h3>
       ${table(['すること', 'コイン', 'くわしく'], [
-        ['団員を雇う', `${E.COST_BUY}`, `どのランクでも同じです。団長が「${E.CAPTAINS.roku.name}」なら、今のランクの団員は1枚安くなります。`],
+        ['団員を雇う', `${E.COST_BUY}`, `どのランクでも同じです。${Object.keys(E.DEFS).filter(i => E.DEFS[i].cost).map(i => `「${E.DEFS[i].name}」だけは${E.DEFS[i].cost}枚。`).join('')}団長が「${E.CAPTAINS.roku.name}」なら、今のランクの団員は1枚安くなります。`],
         ['アイテムを買う', `1〜${Math.max(...Object.keys(S).map(k => S[k].cost))}`, '値段は札の下に出ます。'],
         ['団員を売る', `${E.GAIN_SELL}もらう`, '舞台か控えの団員を、お店へ引っぱります。「極」でも同じです。'],
         ['入れ替え', `${E.COST_REROLL}`, '並んでいる団員とアイテムを、すべて新しくします。何度でもできます。'],
@@ -152,10 +152,10 @@ window.buildRules = function (E, ui) {
       <div class="kinl"><button type="button" data-act="kin" data-kin="kiko"><b>店の機巧</b>${kin('kiko')}<i>お店の機巧に付く強化。機巧にアイテムを使うと増える。</i></button><button type="button" data-act="kin" data-kin="mori"><b>年輪</b>${kin('mori')}<i>場に1つだけたまる数。森霊を舞台や控えに置くと増える。</i></button><button type="button" data-act="kin" data-kin="ushio"><b>潮の力</b>${kin('ushio')}<i>「護符」が割れたとき、潮族の攻撃力と体力が増える量。</i></button><button type="button" data-act="kin" data-kin="homura"><b>炭</b>${kin('homura')}<i>くべるための団員。3人くべるごとに大きくなる。</i></button><button type="button" data-act="kin" data-kin="kage"><b>影の力</b>${kin('kage')}<i>倒れたとき、影の攻撃力と体力が増える量。</i></button><button type="button" data-act="kin" data-kin="hoshi"><b>アイテム強化</b>${kin('hoshi')}<i>アイテムの効き目が増える割合。コイン1枚で増やす。</i></button><button type="button" data-act="kin" data-kin="rank"><b>お店のランク</b><span>そのほか</span><i>種族に関係なく、力の数を大きくする。</i></button></div>
       <h3 class="kinh" id="kin-kiko">店の機巧（機巧）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <p>舞台の機巧にアイテムを使うと、上がった分だけ、お店の機巧もずっと上がります。</p>
-      <ul><li>「店の機巧 +5/7」は、攻撃力5、体力7のことです。</li><li>${nm('s', 'ozara')}のように味方全員に効くアイテムは、1人分だけ数えます。</li><li>${names(['zenmai', 'haihin'])}が戦いで出す機巧には、この半分が付きます。</li><li>${names(['kumitate', 'seikou'])}が出す歯車兵は、出した団員の大きさで決まります。合体して大きくするほど、歯車兵も大きくなります。</li><li>${names(['bakuretsu'])}のダメージも、攻撃力の半分だけ増えます。</li></ul>
+      <ul><li>「店の機巧 +5/7」は、攻撃力5、体力7のことです。</li><li>${nm('s', 'ozara')}のように味方全員に効くアイテムは、1人分だけ数えます。</li><li>${names(['zenmai', 'haihin'])}が戦いで出す機巧には、この半分が付きます。</li><li>${names(['kumitate', 'seikou'])}が出す歯車兵は、出した団員の大きさで決まります。合体して大きくするほど、歯車兵も大きくなります。</li><li>${names(['bakuretsu'])}のダメージは、自分の攻撃力の半分です。合体して攻撃力を上げるほど、大きくなります。</li></ul>
       <h4>合体</h4>
       <p>お店か控えの機巧を、舞台の機巧に重ねると1体になります。攻撃力、体力、符、力を全部足します。元には戻せません。</p>
-      <ul><li>舞台の機巧どうしは、片方を押して「合体する」をえらび、残す機巧を押します。</li><li>重ねるときにも「名乗り」は働きます。</li><li>舞台がいっぱいでも合体できます。</li><li>${names(['nejimaki'])}に重ねると、重ねた機巧の攻撃力と体力の半分が、さらに足されます。</li><li>重ねたほうの機巧を「素材」と言います。${names(['shiro'])}がいると、素材の攻撃力と体力の一部が、味方全員に足されます。</li></ul>
+      <ul><li>舞台の機巧どうしは、片方を押して「合体する」をえらび、残す機巧を押します。</li><li>重ねるときにも「名乗り」は働きます。</li><li>舞台がいっぱいでも合体できます。</li><li>${names(['nejimaki'])}に重ねると、重ねた機巧の攻撃力と体力が、もう1度足されます。</li><li>重ねたほうの機巧を「素材」と言います。${names(['shiro'])}がいると、素材の攻撃力と体力の一部が、味方全員に足されます。</li></ul>
       <h3 class="kinh" id="kin-mori">年輪（森霊）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <p>場に1つだけたまる数です。団員を売っても減りません。</p>
       ${defs([
@@ -172,11 +172,11 @@ window.buildRules = function (E, ui) {
       <ul><li>${names(['sennen'])}は、控えにいても、毎晩「ターン終了時」の力で舞台の味方を強くします。年輪が1たまるごとに、倍率が${E.SAP / 100}倍上がります。</li><li>控えの団員は戦えません。舞台がいっぱいの夜は、控えに置くだけ得です。</li></ul>
       <h3 class="kinh" id="kin-ushio">潮の力（潮族）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <p>「護符」が割れるたびに、潮族がずっと増える量です。はじめは${ui.say(`+${E.WAVE}/+${E.WAVE}`)}です。</p>
-      <ul><li><b>増やす団員</b>: ${names(['odoriko', 'banto'])}</li><li><b>いっしょに大きくなる力</b>: ${names(E.WAVERS)}</li></ul>
+      <ul><li><b>増やす団員</b>: ${names(['amimoto', 'odoriko', 'banto', 'shinen'])}</li><li><b>攻撃力だけを増やす団員</b>: ${names(['shiomaneki'])}</li><li><b>いっしょに大きくなる力</b>: ${names(E.WAVERS)}</li></ul>
       <h3 class="kinh" id="kin-homura">炭（焔族）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <h4>くべる</h4>
       <p>団員を、舞台の焔族に重ねると燃えます。攻撃力、体力、符を、全部その焔族に渡します。「かばう」は渡せません。元には戻せません。</p>
-      <ul><li>お店と控えの札: 焔族の上に重ねて少し待ち、「くべる」と出たら離します。</li><li>舞台の団員: 押して「くべる」をえらび、強さを渡す焔族を押します。</li><li>焔族がくべるたびに、さらに${ui.say(`+${E.FLAME}/+${E.FLAME}`)}。「極」と結束で増えます。</li><li>控えの「極」は、先に舞台へ出すまでくべられません。</li></ul>
+      <ul><li>「炭」: 引っぱっている間、舞台の団員は動きません。焔族に重ねて離すと、すぐにくべます。</li><li>ほかの札: 焔族の上に重ねて少し待ち、「くべる」と出たら離します。</li><li>舞台の団員: 押して「くべる」をえらび、強さを渡す焔族を押します。</li><li>焔族がくべるたびに、さらに${ui.say(`+${E.FLAME}/+${E.FLAME}`)}。「極」と結束で増えます。</li><li>控えの「極」は、先に舞台へ出すまでくべられません。</li></ul>
       <h4>炭</h4>
       <p>くべるための団員です。もとは攻撃1・体力1。${E.COAL}人くべるごとに、どちらも1ずつ大きくなって出てきます。</p>
       <ul><li><b>くべる</b>: 焔族を強くします。</li><li><b>売る</b>: 売ると、コイン1枚です。</li><li><b>「極」にする</b>: 3人そろうと「極」になります。舞台に出すと、上のランクの団員を1人もらえます。団長が「${E.CAPTAINS.yami.name}」のときは、なりません。</li><li><b>控えに加える団員</b>: ${names(['haikaburi', 'sumiuri'])}</li><li><b>そのままくべる団員</b>: ${names(['hifuki', 'bakuchiku', 'hanabi'])}</li></ul>
@@ -191,7 +191,7 @@ window.buildRules = function (E, ui) {
       <p>倒れるたびに、影がずっと増える量です。はじめは${ui.say(`+${E.SHADE}/+${E.SHADE}`)}です。</p>
       <ul><li><b>増やす団員</b>: ${names(['kagenui', 'yotaka', 'nakime', 'kagemusha'])}</li><li><b>攻撃力だけを増やす団員</b>: ${names(['hakamori'])}</li><li><b>いっしょに大きくなる力</b>: ${names(E.SHADERS)}</li></ul>
       <h3 class="kinh" id="kin-hoshi">アイテム強化（星霊）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
-      <p>舞台に星霊がいる夜は、コイン1枚で、アイテムで上がる攻撃力と体力を、ずっと「ランク×3」%増やせます。</p>
+      <p>舞台に星霊がいる夜は、コイン1枚で、アイテムで上がる攻撃力と体力を、ずっと「ランク×${E.STAR_PCT}」%増やせます。</p>
       <ul><li>星霊1人につき、1夜に1回。ランクの高い星霊から使います。</li><li>「極」と結束で、さらに増えます。</li><li>端数は切り上げ。${nm('s', 'onigiri')}（+2/+2）は、1%の強化でも+3/+3になります。</li><li><b>さらに増やす団員</b>: ${names(['deshi', 'kenja'])}</li><li>団長が${nm('c', 'hagane')}なら、ボタンは無料で、星霊がいない夜も1回使えます。1回ごとに、さらに「お店のランク×${E.HAGANE}」%多く増えます。</li><li><b>強化が乗る力</b>: ${names(E.ITEMERS)}</li></ul>
       <h3 class="kinh" id="kin-rank">お店のランク（そのほか）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <p>次の団員の力は、お店のランクが上がると大きくなります。</p>
@@ -250,11 +250,12 @@ window.buildRules = function (E, ui) {
       <div class="list">${Object.keys(E.CAPTAINS).map(id => { const c = E.CAPTAINS[id]; return `<section>${por(id)}<div><h4>${esc(c.name)}</h4><p>${esc(ui.say(c.text))}</p></div><span class="meta">${c.skill ? `使う力<b>${c.skill.cost}</b>` : 'いつも'}</span></section>`; }).join('')}</div>` },
 
     { t: '難易度と禁止カード', h: () => `
-      <p class="lead">「${E.LEVELS.normal.name}」からは、相手がかしこくなります。その先は、難しいほど「禁止カード」が増えます。</p>
-      ${table(['難易度', '<span class="nw">禁止カード</span>', '相手'], Object.keys(E.LEVELS).map(k => { const l = E.LEVELS[k]; return ['<span class="nw">' + l.name + '</span>', l.cards ? l.cards + '枚' : 'なし', l.wise > 1 ? 'かしこく、強い団長をえらぶ' : l.wise ? 'かしこい' : 'のんびり']; }))}
-      <p>相手のコインは、第3夜から毎晩${-E.LEVELS.normal.foe}枚少なくなります（「${E.LEVELS.inferno.name}」では2夜に1回）。</p>
+      <p class="lead">難しいほど、相手がかしこくなります。「${E.LEVELS.hard.name}」からは「禁止カード」も増えます。</p>
+      ${table(['難易度', '<span class="nw">禁止カード</span>', '相手'], Object.keys(E.LEVELS).map(k => { const l = E.LEVELS[k]; return ['<span class="nw">' + l.name + '</span>', l.cards ? l.cards + '枚' : 'なし', l.foeIs]; }))}
+      <p>相手のコインは、第3夜から毎晩${-E.LEVELS.normal.foe}枚少なくなります。どの難易度でも同じです。</p>
       <h3>かしこい相手がすること</h3>
-      <ul><li>攻撃する相手をえらびます。倒せる団員や、放っておくと怖い団員をねらいます。</li><li>前の夜に見たあなたの旅団と戦ってみて、いちばん勝てそうな並びにします。</li><li>相手どうしで種族を分けあい、それぞれちがう旅団を作ります。</li><li>「極」のごほうびは、ランクを上げてから受け取ります。</li><li>いらない団員を売ってコインを作り、手が届かない良い団員は取り置きます。</li></ul>
+      <ul><li>攻撃する相手をえらびます。倒せる団員や、放っておくと怖い団員をねらいます。</li><li>前の夜に見たあなたの旅団と戦ってみて、いちばん勝てそうな並びにします。</li><li>相手どうしで種族を分けあい、それぞれちがう旅団を作ります。</li><li>いらない団員を売ってコインを作り、手が届かない良い団員は取り置きます。</li></ul>
+      <p>「${E.LEVELS.hard.name}」から上の相手は、たくさんの対戦から学んだ「勝ちに近い形」を知っています。打てる手を1つずつ頭の中で試し、いちばん勝ちに近づく手をえらびます。上の難易度ほど、読みちがいが減ります。</p>
       <p>見ているのは、あなたも見られるものだけです。くじの運も、あなたと同じです。</p>
       <h3>禁止カード 全${Object.keys(E.BANS).length}種</h3>
       <p>ランダムに配られ、最後の夜まで、あなただけに働きます（友達との対戦では、部屋の全員）。</p>

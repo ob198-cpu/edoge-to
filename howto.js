@@ -16,7 +16,7 @@ window.buildHowto = function (E, ui) {
 
   return [
     { t: 'お店で団員を雇う',
-      p: say(['上の「お店」の札を下の「舞台」へ引っぱると、', 'あなたの団員になります。'], [`1人につきコイン${C}枚。`, 'コインは毎晩もらえます。']),
+      p: say(['上の「お店」の札を下の「舞台」へ引っぱると、', 'あなたの団員になります。'], [`1人につき、ふつうはコイン${C}枚。`, 'コインは毎晩もらえます。']),
       s: `<div class="hs hboard"><i class="hlb top">お店</i><i class="hlb bot">自分の舞台</i>
         <div class="hrow top">${unit('noraneko', { price: C })}<span class="hslot"></span>${unit('kinoko', { price: C })}</div>
         <div class="hrow bot"><span class="hslot"></span></div>${arrow('down')}${coin(C)}

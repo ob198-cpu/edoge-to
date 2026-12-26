@@ -119,11 +119,14 @@ window.Net = (() => {
       E.startTurn(g); st.S = plain(g); st.hash = E.netHash(st.S); st.packs = {}; st.night = null; st.phase = 'play'; cast(); all(i => stateOf(i, 'begin')); check();
     }
     function over() { st.phase = 'over'; st.seats.forEach(x => { x.away = true; }); }
+    let busy = 0;
     function check() {   // 全員分がそろったら、夜の戦いへ
       if (!playing()) return; const need = st.seats.map((x, i) => i).filter(i => living(i) && !st.seats[i].bot);
       if (!need.length) { st.S = E.netFinish(st.S); st.hash = E.netHash(st.S); over(); all(i => ({ t: 'final', S: st.S, seat: i, level: st.level })); cast(); return; }
       if (!need.every(i => st.packs[i])) return;
-      const bots = st.seats.map((x, i) => i).filter(i => living(i) && st.seats[i].bot), R = E.netNight(st.S, st.packs, bots), n = { t: 'night', turn: st.S.turn, h: st.hash, packs: st.packs, bots: bots };
+      const bots = st.seats.map((x, i) => i).filter(i => living(i) && st.seats[i].bot);
+      if (!E.netThink(st.S, st.packs, bots, 12)) { if (!busy) busy = setTimeout(() => { busy = 0; check(); }, 0); return; }   // コンピューターの手は、画面を止めずに少しずつ決める
+      const R = E.netNight(st.S, st.packs, bots), n = { t: 'night', turn: st.S.turn, h: st.hash, packs: st.packs, bots: bots };
       st.night = n; st.S = plain(R.next); st.hash = R.hash; st.packs = {}; if (st.S.over) over(); save(); all(n); cast(); if (playing()) check();
     }
     function pack(i, m) {
@@ -180,8 +183,13 @@ window.Net = (() => {
 
   const say = o => { if (C && C.line) C.line.send(o); };
   const hi = () => say({ t: 'hello', v: V, tok: C.tok, name: C.name, turn: C.S ? C.S.turn : 0, h: C.hash, over: C.over });
+  function nightOf(c, m, before, packs) {
+    const R = E.netNight(before, packs, m.bots); c.S = plain(R.next); c.hash = R.hash; c.sent = null; if (c.S.over) c.over = true;
+    say({ t: 'hash', turn: c.S.turn, h: c.hash }); H.night(R, before, packs); save();
+  }
   function hear(c, m) {
     if (c !== C || c.end) return;
+    if (c.busy) { c.busy.push(m); return; }   // 夜の計算中に届いた物は、終わってから順に見る
     if (m.t === 'room') {
       if (!Array.isArray(m.seats) || m.seats.length > MAX || !m.seats[m.you]) return; m.seats = m.seats.map(x => Object.assign({}, x, { name: cleanName(x.name) })); if (!has(E.LEVELS, m.level)) m.level = 'easy';
       const old = c.room; c.room = m; c.met = true; c.trouble = '';
@@ -197,8 +205,10 @@ window.Net = (() => {
     } else if (m.t === 'night') {
       if (!c.S || m.turn < c.S.turn) return; if (m.turn !== c.S.turn || m.h !== c.hash) { say({ t: 'need' }); return; }
       const packs = {}; let bad = false; Object.keys(m.packs || {}).forEach(i => { const k = E.netClean(c.S, +i, m.packs[i]); if (k) packs[i] = k; else bad = true; }); if (bad || !Array.isArray(m.bots)) { say({ t: 'need' }); return; }
-      const before = c.S, R = E.netNight(c.S, packs, m.bots); c.S = plain(R.next); c.hash = R.hash; c.sent = null; if (c.S.over) c.over = true;
-      say({ t: 'hash', turn: c.S.turn, h: c.hash }); H.night(R, before, packs); save();
+      const before = c.S; c.busy = []; (function go() {
+        if (c !== C || c.end) return; if (!E.netThink(before, packs, m.bots, 12)) { setTimeout(go, 0); return; }
+        const q = c.busy; c.busy = null; nightOf(c, m, before, packs); q.forEach(x => hear(c, x));
+      })();
     } else if (m.t === 'fix') { if (safeState(m.S)) { c.S = m.S; c.hash = E.netHash(m.S); c.sent = null; H.fix(); save(); } }
     else if (m.t === 'bye') { c.gone = true; c.up = false; if (c.line) { const l = c.line; c.line = null; l.cut(); } H.bye(); save(); }
     else if (m.t === 'no') { const why = m.why; if (c.line) { const l = c.line; c.line = null; l.cut(); } shut(); clear(); H.stop(why, m.v); }
