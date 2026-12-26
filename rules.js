@@ -207,7 +207,7 @@ window.buildRules = function (E, ui) {
       ${defs([
         ['kiko', ['haguruma', 'drone', 'nejimaki', 'taisho'], '機巧にアイテムを使ってお店の機巧を強くし、合体で「かばう」を持つ大きな1体を作る。'],
         ['mori', ['kumanushi', 'wakagi', 'kataribe', 'okina'], '年輪をためて、毎晩育つ量を大きくする。「土中育成」の団員は控えに置く。'],
-        ['ushio', ['nakagai', 'okami', 'odoriko', 'kaijin'], '「護符」を多く貼って何度も割らせ、増える量も大きくする。'],
+        ['ushio', ['nakagai', 'odoriko', 'okami', 'banto', 'kaijin'], '「護符」を多く貼って何度も割らせ、増える量も大きくする。'],
         ['homura', ['sumiuri', 'hifuki', 'gouka', 'entei'], '「炭」や団員をくべて炭を大きくし、「全体攻撃」で敵全員を削る。'],
         ['kage', ['kageboshi', 'kagenui', 'nakime', 'tamakui'], '倒れるほど強くなる。「怨恨」で2度倒れさせ、増える量も大きくする。'],
         ['hoshi', ['nagare', 'odorite', 'inseki', 'futago'], '毎晩「アイテム強化」を使い、「連撃」を持つ団員にアイテムを重ねる。']
