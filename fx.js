@@ -1,4 +1,4 @@
-/* ミユキッス — 演出の層（1枚の canvas に粒子・衝撃波・斬撃・弾を描く）。座標は画面のpx */
+/* エドロワ — 演出の層（1枚の canvas に粒子・衝撃波・斬撃・弾を描く）。座標は画面のpx */
 (function () {
 'use strict';
 const cv = document.getElementById('fxc'), cx = cv.getContext('2d');

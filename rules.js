@@ -1,4 +1,4 @@
-/* ミユキッス — 詳しいルール（数字と一覧はエンジンの値から作るので、ゲームの中身とずれない） */
+/* エドロワ — 詳しいルール（数字と一覧はエンジンの値から作るので、ゲームの中身とずれない） */
 (function () {
 'use strict';
 window.buildRules = function (E, ui) {
@@ -27,7 +27,7 @@ window.buildRules = function (E, ui) {
       <p class="lead">8人の団長が、夜ごとに「お店」と「戦い」をくり返します。体力がなくなると脱落。最後まで残れば優勝です。相手の7人はコンピューターです。</p>
       <ol class="flow"><li><b>お店</b>コインで団員とアイテムをそろえ、舞台に並べます。</li><li><b>戦い</b>「戦いへ」を押すと始まります。攻撃する相手は、オートなら自動で決まり、マニュアルなら自分で選びます。</li><li><b>決着</b>負けた側の団長だけが体力を失い、次の夜へ進みます。</li></ol>
       <h3>はじめに</h3>
-      <ol><li>難易度をえらびます。</li><li>難易度に合わせて、「禁止カード」がランダムに配られます。</li><li>3人の候補から、団長を1人えらびます。体力はふつう${E.START_HP}です。</li></ol>
+      <ol><li>難易度と、「禁止カード」の枚数を、別々にえらびます。</li><li>えらんだ枚数だけ、「禁止カード」がランダムに配られます。</li><li>3人の候補から、団長を1人えらびます。体力はふつう${E.START_HP}です。</li></ol>
       <h3>コイン</h3>
       <p>団員やアイテムを手に入れるためのお金です。夜のはじめに、決まった枚数をもらえます。使い残しは次の夜へ持ちこせません。</p>
       ${table(['夜'].concat([1, 2, 3, 4, 5, 6, 7].map(String), '8から'), [['コイン'].concat([1, 2, 3, 4, 5, 6, 7, 8].map(gold))], 'num')}
@@ -144,6 +144,7 @@ window.buildRules = function (E, ui) {
       <p>焔族でも、${names(['entei'])}の「腐食」は機巧によく効きます。</p>
       <h3>全種族</h3>
       <p>${names(Object.keys(D).filter(id => D[id].clan === 'all'))}は、どの種族としても数え、6種族の力をすべて持ちます。</p>
+      <ul><li>${E.KW.map(k => `「${E.KEYWORDS[k].name}」`).join('')}は持てません。アイテムや味方の力でも付きません。</li><li>くべる・合体はできます。攻撃力と体力は増えますが、相手の符は受けつぎません。</li></ul>
       <h3>無所属</h3><p>種族の力を持ちません。</p>` },
 
     { t: '年輪・炭など', h: () => `
@@ -177,9 +178,9 @@ window.buildRules = function (E, ui) {
       <h3 class="kinh" id="kin-homura">炭（焔族）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <h4>くべる</h4>
       <p>団員を、舞台の焔族に重ねると燃えます。攻撃力、体力、符を、全部その焔族に渡します。「かばう」は渡せません。元には戻せません。</p>
-      <ul><li>「炭」: 引っぱっている間、舞台の団員は動きません。焔族に重ねて離すと、すぐにくべます。</li><li>ほかの札: 焔族の上に重ねて少し待ち、「くべる」と出たら離します。</li><li>舞台の団員: 押して「くべる」をえらび、強さを渡す焔族を押します。</li><li>焔族がくべるたびに、さらに${ui.say(`+${E.FLAME}/+${E.FLAME}`)}。「極」と結束で増えます。</li><li>控えの「極」は、先に舞台へ出すまでくべられません。</li></ul>
+      <ul><li>くべられる団員は、1ターンに1人までです。「炭」は、何回でもくべられます。</li><li>「炭」: 引っぱっている間、舞台の団員は動きません。焔族に重ねて離すと、すぐにくべます。</li><li>ほかの札: 焔族の上に重ねて少し待ち、「くべる」と出たら離します。</li><li>舞台の団員: 押して「くべる」をえらび、強さを渡す焔族を押します。</li><li>焔族がくべるたびに、さらに${ui.say(`+${E.FLAME}/+${E.FLAME}`)}。「極」と結束で増えます。</li><li>控えの「極」は、先に舞台へ出すまでくべられません。</li></ul>
       <h4>炭</h4>
-      <p>くべるための団員です。もとは攻撃1・体力1。${E.COAL}人くべるごとに、どちらも1ずつ大きくなって出てきます。</p>
+      <p>何回でもくべられる団員です。もとは攻撃1・体力1。${E.COAL}人くべるごとに、どちらも1ずつ大きくなって出てきます。</p>
       <ul><li><b>くべる</b>: 焔族を強くします。</li><li><b>売る</b>: 売ると、コイン1枚です。</li><li><b>「極」にする</b>: 3人そろうと「極」になります。舞台に出すと、上のランクの団員を1人もらえます。団長が「${E.CAPTAINS.yami.name}」のときは、なりません。</li><li><b>控えに加える団員</b>: ${names(['haikaburi', 'sumiuri'])}</li><li><b>そのままくべる団員</b>: ${names(['hifuki', 'bakuchiku', 'hanabi'])}</li></ul>
       <h4>炭といっしょに大きくなる力</h4>
       <p>${names(E.COALERS)}</p>
@@ -242,24 +243,24 @@ window.buildRules = function (E, ui) {
       <h3>行商人</h3>
       <p>第${E.PEDDLER.nights.join('夜と第')}夜の始めに来て、${E.PEDDLER.goods.map(i => nm('s', i)).join('')}から1つ、ただでくれます。「アイテム 禁止」のときは来ません。</p>
       <h3>関所</h3>
-      <p>${nm('s', 'shokyu')}と${nm('s', 'chukyu')}は、使った人のお店だけに働きます。弱い団員が出なくなり、上のランクの団員に会いやすくなります。お店のランクが、止めるランクより上がってから使うのがおすすめです。</p>
+      <p>${nm('s', 'shokyu')}と${nm('s', 'chukyu')}は、行商人だけが持ってきます。お店には並びません。使った人のお店だけに働きます。弱い団員が出なくなり、上のランクの団員に会いやすくなります。お店のランクが、止めるランクより上がってから使うのがおすすめです。</p>
       <h3>全${Object.keys(S).length}種</h3>
-      <div class="list">${Object.keys(S).map(id => `<section><span class="ic" ${img('s', id)}></span><div><h4>${esc(S[id].name)}</h4><p>${esc(ui.say(S[id].text))}</p></div><span class="meta">ランク${S[id].rank}<b>${S[id].cost}</b></span></section>`).join('')}</div>` },
+      <div class="list">${Object.keys(S).map(id => `<section><span class="ic" ${img('s', id)}></span><div><h4>${esc(S[id].name)}</h4><p>${esc(ui.say(S[id].text))}</p></div><span class="meta">${S[id].gate ? '行商人だけ' : `ランク${S[id].rank}<b>${S[id].cost}</b>`}</span></section>`).join('')}</div>` },
 
     { t: '団長の力', h: () => `
       <p class="lead">「いつも」の力は自動で働きます。「使う力」は、コインを払って1夜に1回使えます。</p>
       <div class="list">${Object.keys(E.CAPTAINS).map(id => { const c = E.CAPTAINS[id]; return `<section>${por(id)}<div><h4>${esc(c.name)}</h4><p>${esc(ui.say(c.text))}</p></div><span class="meta">${c.skill ? `使う力<b>${c.skill.cost}</b>` : 'いつも'}</span></section>`; }).join('')}</div>` },
 
     { t: '難易度と禁止カード', h: () => `
-      <p class="lead">難しいほど、相手がかしこくなります。「${E.LEVELS.hard.name}」からは「禁止カード」も増えます。</p>
-      ${table(['難易度', '<span class="nw">禁止カード</span>', '相手'], Object.keys(E.LEVELS).map(k => { const l = E.LEVELS[k]; return ['<span class="nw">' + l.name + '</span>', l.cards ? l.cards + '枚' : 'なし', l.foeIs]; }))}
+      <p class="lead">難しいほど、相手がかしこくなります。「禁止カード」の枚数は、難易度とは別にえらべます。</p>
+      ${table(['難易度', '相手'], Object.keys(E.LEVELS).map(k => { const l = E.LEVELS[k]; return ['<span class="nw">' + l.name + '</span>', l.foeIs]; }))}
       <p>相手のコインは、第3夜から毎晩${-E.LEVELS.normal.foe}枚少なくなります。どの難易度でも同じです。</p>
       <h3>かしこい相手がすること</h3>
       <ul><li>攻撃する相手をえらびます。倒せる団員や、放っておくと怖い団員をねらいます。</li><li>前の夜に見たあなたの旅団と戦ってみて、いちばん勝てそうな並びにします。</li><li>相手どうしで種族を分けあい、それぞれちがう旅団を作ります。</li><li>いらない団員を売ってコインを作り、手が届かない良い団員は取り置きます。</li></ul>
       <p>「${E.LEVELS.hard.name}」から上の相手は、たくさんの対戦から学んだ「勝ちに近い形」を知っています。打てる手を1つずつ頭の中で試し、いちばん勝ちに近づく手をえらびます。上の難易度ほど、読みちがいが減ります。</p>
       <p>見ているのは、あなたも見られるものだけです。くじの運も、あなたと同じです。</p>
       <h3>禁止カード 全${Object.keys(E.BANS).length}種</h3>
-      <p>ランダムに配られ、最後の夜まで、あなただけに働きます（友達との対戦では、部屋の全員）。</p>
+      <p>枚数は、「なし」から${E.CARDS[E.CARDS.length - 1]}枚まで、好きにえらべます。どれになるかはランダムです。最後の夜まで、あなただけに働きます（友達との対戦では、部屋の全員）。</p>
       <p>${E.BAN_SHOP.map(k => `「${E.BANS[k].name}」`).join('')}は、重なると勝てなくなるので、合わせて1枚までしか出ません。</p>
       <div class="list">${Object.keys(E.BANS).map(k => `<section><span class="ic" style="background-image:url(img/b_${k}.webp)"></span><div><h4>${esc(E.BANS[k].name)} 禁止</h4><p>${esc(ui.say(E.BANS[k].text))}</p></div></section>`).join('')}</div>
 ` },

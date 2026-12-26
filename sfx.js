@@ -1,4 +1,4 @@
-/* ミユキッス — 効果音（Web Audioでその場で合成）。window.Sfx.play(name) */
+/* エドロワ — 効果音（Web Audioでその場で合成）。window.Sfx.play(name) */
 (function (root) {
 'use strict';
 let ctx = null, muted = false, bus = null;

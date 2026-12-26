@@ -94,7 +94,7 @@ window.Net = (() => {
   function serve(st, save) {
     const L = []; const at = i => L.find(l => l.seat === i);
     const playing = () => st.phase === 'play', living = i => !!st.S && i < st.S.seats && st.S.players[i].alive;
-    const room = i => ({ t: 'room', you: i, phase: st.phase, level: st.level, turn: st.S ? st.S.turn : 0, seats: st.seats.map((x, k) => ({ name: x.name, on: !!at(k), bot: !!x.bot, left: !!x.left, away: !!x.away, alive: living(k), ready: st.phase === 'caps' ? !!x.cap : playing() ? !!st.packs[k] : false })) });
+    const room = i => ({ t: 'room', you: i, phase: st.phase, level: st.level, cards: st.cards || 0, turn: st.S ? st.S.turn : 0, seats: st.seats.map((x, k) => ({ name: x.name, on: !!at(k), bot: !!x.bot, left: !!x.left, away: !!x.away, alive: living(k), ready: st.phase === 'caps' ? !!x.cap : playing() ? !!st.packs[k] : false })) });
     const cast = () => { save(); L.slice().forEach(l => { if (l.seat >= 0) l.send(room(l.seat)); }); };
     const all = o => L.slice().forEach(l => { if (l.seat >= 0) l.send(typeof o === 'function' ? o(l.seat) : o); });
     const uniq = (n, i) => { let a = n || `旅人${i + 1}`, k = 2; while (st.seats.some((x, j) => j !== i && x.name === a)) a = Array.from(n || '旅人').slice(0, 7).join('') + k++; return a; };
@@ -156,7 +156,7 @@ window.Net = (() => {
       },
       start(level) {
         if (st.phase !== 'lobby' || st.seats.length < 2 || !st.seats.every((x, i) => at(i) && !x.away) || !has(E.LEVELS, level)) return false;
-        st.level = level; st.seed = rndInt(); st.bans = E.drawBans(st.seed, E.LEVELS[level].cards); st.ch = E.netChoices(st.seed, st.seats.length, st.bans); st.S = null; st.night = null; st.packs = {};
+        st.level = level; st.seed = rndInt(); st.bans = E.drawBans(st.seed, st.cards || 0); st.ch = E.netChoices(st.seed, st.seats.length, st.bans); st.S = null; st.night = null; st.packs = {};
         st.seats.forEach(x => { x.cap = null; x.bot = false; x.left = false; }); st.phase = 'caps'; cast(); all(capsOf); return true;
       },
       lobby() { if (st.phase !== 'over') return; st.phase = 'lobby'; st.S = null; st.night = null; st.packs = {}; for (let i = st.seats.length - 1; i > 0; i--) if (st.seats[i].left) { st.seats.splice(i, 1); L.forEach(l => { if (l.seat > i) l.seat--; }); } st.seats.forEach(x => { x.bot = false; }); cast(); },
@@ -191,7 +191,7 @@ window.Net = (() => {
     if (c !== C || c.end) return;
     if (c.busy) { c.busy.push(m); return; }   // 夜の計算中に届いた物は、終わってから順に見る
     if (m.t === 'room') {
-      if (!Array.isArray(m.seats) || m.seats.length > MAX || !m.seats[m.you]) return; m.seats = m.seats.map(x => Object.assign({}, x, { name: cleanName(x.name) })); if (!has(E.LEVELS, m.level)) m.level = 'easy';
+      if (!Array.isArray(m.seats) || m.seats.length > MAX || !m.seats[m.you]) return; m.seats = m.seats.map(x => Object.assign({}, x, { name: cleanName(x.name) })); if (!has(E.LEVELS, m.level)) m.level = 'easy'; if (!E.CARDS.includes(m.cards)) m.cards = 0;
       const old = c.room; c.room = m; c.met = true; c.trouble = '';
       if (c.sent && m.phase === 'play' && c.sent.turn === m.turn && !m.seats[m.you].ready) say(Object.assign({ t: 'pack' }, c.sent));
       H.draw(old); save();
@@ -254,7 +254,7 @@ window.Net = (() => {
       msg(m) { if (m.type === 'EXPIRE') { if (!c.heard) retry('nobody', 2500); return; } if (m.src !== host || !line) return; if (m.type === 'ANSWER') c.heard = true; line.take(m); }
     });
   }
-  const cfgHost = c => { c.srv = serve(c.srvSt || { phase: 'lobby', level: 'easy', seats: [], S: null, packs: {}, night: null, hash: '' }, save); delete c.srvSt; self(c); setTimeout(() => { if (!c.end) c.srv.check(); }, 50); };
+  const cfgHost = c => { c.srv = serve(c.srvSt || { phase: 'lobby', level: 'easy', cards: 0, seats: [], S: null, packs: {}, night: null, hash: '' }, save); delete c.srvSt; self(c); setTimeout(() => { if (!c.end) c.srv.check(); }, 50); };
 
   /* 画面を暗くしない（暗くなると、通信も止まるため） */
   let lock = null;
@@ -281,6 +281,7 @@ window.Net = (() => {
     forget() { if (!C) clear(); },
     start(level) { return !!(C && C.srv && C.srv.start(level)); },
     level(k) { if (C && C.srv && has(E.LEVELS, k) && C.srv.st.phase === 'lobby') { C.srv.st.level = k; C.srv.cast(); } },
+    cards(n) { if (C && C.srv && E.CARDS.includes(n) && C.srv.st.phase === 'lobby') { C.srv.st.cards = n; C.srv.cast(); } },   // 禁止カードの枚数。難易度とは別にえらぶ
     cap(id) { if (C && C.caps && !C.caps.cap && C.caps.ch.includes(id)) { C.caps.cap = id; say({ t: 'cap', cap: id }); save(); } },
     pack(g) { if (!C || C.sent) return; C.sent = Object.assign({ turn: C.S.turn }, plain(E.netPack(C.S, g, C.idx))); say(Object.assign({ t: 'pack' }, C.sent)); save(); },
     lend(i) { if (C && C.srv) C.srv.lend(i); },

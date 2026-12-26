@@ -1,4 +1,4 @@
-/* ミユキッス — 画面と操作 v2 */
+/* エドロワ — 画面と操作 v2 */
 (function () {
 'use strict';
 const E = window.Engine, D = E.DEFS, S = E.SPELLS, Sfx = window.Sfx;
@@ -224,7 +224,7 @@ function spellTip(id, zone) {
   const s = S[id], keep = s.target && id !== 'utsushie';
   const how = s.target ? [zone === 'shop' ? `コイン${s.cost}枚で買って、使いたい団員の上へ引っぱります。` : '使いたい団員の上へ引っぱって重ねます。', keep ? '効き目は、その団員にずっと残ります。' : '']
     : [zone === 'shop' ? `コイン${s.cost}枚で買って、舞台へ引っぱると働きます。` : '舞台へ引っぱると働きます。', id === 'shippo' ? '選んだアイテムは控えに入り、好きなときに使えます。' : ''].concat(s.gate ? [gateNote(id).replace(/<[^>]+>/g, '')] : []);
-  return `<h3>${esc(s.name)}</h3><div class="sub">アイテム・ランク${s.rank}・コイン${s.cost}枚</div><p>${esc(say(E.itemText(id, me)))}</p>${view === 'shop' && me && !modal && E.twiceOf(me, id) > 1 ? `<p class='tritip'>「${D.futago.name}」で、${E.twiceOf(me, id)}回働く。</p>` : ''}${me && me.itemUp && E.itemText(id, me) !== s.text ? `<p class="trait"><b style="color:${E.CLANS.hoshi.col}">アイテム強化 +${me.itemUp}%</b>もとの効き目は、${esc(say(s.text))}</p>` : ''}${me && view === 'shop' && (E.KIKO_ITEMS.includes(id) || id === 'ozara' || id === 'senryo') && me.board.some(u => E.isC(u, 'kiko')) ? `<p class="trait"><b style="color:${E.CLANS.kiko.col}">機巧の力</b>${s.target ? '機巧に使うと、お店の機巧もずっと同じだけ強くなります。' : '機巧がいるので、お店の機巧もずっと1人分だけ強くなります。'}</p>` : ''}${gloss(s.text)}<div class="useit"><b>使い方</b>${how.join('')}</div>`;
+  return `<h3>${esc(s.name)}</h3><div class="sub">アイテム・${s.gate ? '行商人だけがくれます' : `ランク${s.rank}・コイン${s.cost}枚`}</div><p>${esc(say(E.itemText(id, me)))}</p>${view === 'shop' && me && !modal && E.twiceOf(me, id) > 1 ? `<p class='tritip'>「${D.futago.name}」で、${E.twiceOf(me, id)}回働く。</p>` : ''}${me && me.itemUp && E.itemText(id, me) !== s.text ? `<p class="trait"><b style="color:${E.CLANS.hoshi.col}">アイテム強化 +${me.itemUp}%</b>もとの効き目は、${esc(say(s.text))}</p>` : ''}${me && view === 'shop' && (E.KIKO_ITEMS.includes(id) || id === 'ozara' || id === 'senryo') && me.board.some(u => E.isC(u, 'kiko')) ? `<p class="trait"><b style="color:${E.CLANS.kiko.col}">機巧の力</b>${s.target ? '機巧に使うと、お店の機巧もずっと同じだけ強くなります。' : '機巧がいるので、お店の機巧もずっと1人分だけ強くなります。'}</p>` : ''}${gloss(s.text)}<div class="useit"><b>使い方</b>${how.join('')}</div>`;
 }
 function tipHTML(key) {
   const k = key.slice(0, 1), v = key.slice(2);
@@ -311,7 +311,7 @@ const CHIP_TIP = {
   mk: () => `<h3>お店の機巧 +${me.mkA || 0}/+${me.mkH || 0}</h3><p>お店の機巧に、攻撃+${me.mkA || 0}・体力+${me.mkH || 0}が付きます。舞台の機巧にアイテムを使うと増えます。</p><p>${['zenmai', 'haihin'].map(i => `「${D[i].name}」`).join('')}が戦いで出す機巧には、この半分が付きます。</p>`,
   pay: () => `<h3>毎晩のコイン +${me.pay}</h3><p>次の夜から、配られるコインが毎晩${me.pay}枚多くなります。「${E.CAPTAINS.hina.name}」の力で、団員が「極」になるたびに1枚ずつ増えます。</p>`,
   up: () => `<h3>お店の団員 +${me.shopUp}</h3><p>お店の団員全員に、攻撃+${me.shopUp}・体力+${me.shopUp}が付きます。</p>`,
-  burnt: () => { const n = E.coalOf(me), b = me.burnt || 0; return `<h3>炭 ${n}/${n}</h3><p>今、出てくる「炭」の攻撃力と体力です。3人くべるごとに、1ずつ大きくなります。これまで${b}人くべたので、あと${E.COAL - b % E.COAL}人で${n + 1}/${n + 1}です。</p><p>炭が大きくなるほど、次の団員の力も大きくなります。</p><p>${E.COALERS.map(i => D[i].name).join('・')}</p><p>焔族の種族の力は、炭が${E.FSTEP}大きくなるごとに+1/+1。今は${say(`+${E.flameOf(me)}/+${E.flameOf(me)}`)}です。</p>`; },
+  burnt: () => { const n = E.coalOf(me), b = me.burnt || 0; return `<h3>炭 ${n}/${n}</h3><p>「炭」は、何回でもくべられます。ほかの団員は1ターンに1回までで、今は${me.fed ? '「済み」' : '「あと1回」'}です。</p><p>今、出てくる「炭」の攻撃力と体力です。3人くべるごとに、1ずつ大きくなります。これまで${b}人くべたので、あと${E.COAL - b % E.COAL}人で${n + 1}/${n + 1}です。</p><p>炭が大きくなるほど、次の団員の力も大きくなります。</p><p>${E.COALERS.map(i => D[i].name).join('・')}</p><p>焔族の種族の力は、炭が${E.FSTEP}大きくなるごとに+1/+1。今は${say(`+${E.flameOf(me)}/+${E.flameOf(me)}`)}です。</p>`; },
   ring: () => `<h3>年輪 ${me.ring || 0}</h3><p>場に1つだけたまる数です。森霊の力で増える攻撃力と体力が、今は次の分だけ大きくなっています。</p><p><b>+${me.ring || 0}</b>（年輪の数）${E.RINGERS.map(i => D[i].name + (E.RMULT[i] ? `（この${E.RMULT[i]}倍）` : '')).join('・')}</p><p><b>+${E.halfOf(me.ring || 0)}</b>（年輪の半分）${E.HALFERS.map(i => D[i].name).join('・')}</p><p><b>+${E.leafOf(me) - E.LEAF}</b>（年輪${E.RSTEP}ごとに1）森霊の種族の力</p><p>「年輪を${E.GROW}増やす」団員が働くたびに増えます。「土中育成」の団員を控えに置くと、毎晩${E.REST}増えます。</p>`,
   wave: () => `<h3>潮族の力 ${waveNow()}</h3><p>「護符」が割れるたびに、潮族がずっと増える量です。「${D.amimoto.name}」「${D.odoriko.name}」「${D.banto.name}」「${D.shinen.name}」が、この量を増やします。「${D.shiomaneki.name}」は、攻撃力だけを増やします。</p><p>${E.WAVERS.map(i => `「${D[i].name}」`).join('と')}の力も、いっしょに大きくなります。</p>`,
   shade: () => `<h3>影の力 ${shadeNow()}</h3><p>倒れるたびに、影がずっと増える量です。「${D.kagenui.name}」「${D.yotaka.name}」「${D.nakime.name}」「${D.kagemusha.name}」が、この量を増やします。「${D.hakamori.name}」は、攻撃力だけを増やします。</p><p>${E.SHADERS.map(i => `「${D[i].name}」`).join('')}の力も、いっしょに大きくなります。</p>`,
@@ -385,7 +385,7 @@ function netHTML() {
   const why = !c.host ? (R.phase === 'over' ? '部屋を作った人が、結果を見ています。' : '部屋を作った人が始めるのを待っています。') : one ? '友達が1人入ると、始められます。' : off ? 'つながっていない人がいます。戻るのを待つか、はずすと始められます。' : away ? '結果を見ている人が戻ると、始められます。' : `${R.seats.length}人${R.seats.length < N.MAX ? `とコンピューター${N.MAX - R.seats.length}人` : ''}で始めます。`;
   return `<div class="select netsel"><h2>友達と対戦</h2><div class="nroom"><div class="ncol"><section class="pbox ninv"><h3>合言葉</h3>${c.host && !c.openOk && !c.kept ? '<p class="nready">部屋を用意しています</p>' : `<p class="nnum">${esc(c.code)}</p>`}${c.host && c.trouble ? `<p class="netmsg">${NET_TROUBLE[c.trouble]}</p>` : `<p>友達に合言葉かリンクを送ってください。リンクを開くと、この部屋に入れます。</p>`}
       <div class="nbtns">${navigator.share ? '<button class="btn primary" data-act="netShare">リンクを送る</button>' : ''}<button class="btn${navigator.share ? '' : ' primary'}" data-act="netCopy">リンクをコピー</button></div>${netNote ? `<p class="nok" role="status">${esc(netNote)}</p>` : ''}</section>
-      <section class="pbox nlv"><h3>難易度</h3>${host ? `<div class="nlvs" role="radiogroup" aria-label="難易度">${Object.keys(E.LEVELS).map(k => `<button class="btn small${k === R.level ? ' on' : ''}" role="radio" aria-checked="${k === R.level}" data-act="netLevel" data-k="${k}">${E.LEVELS[k].name}</button>`).join('')}</div>` : `<p><b class="lv-${R.level}">${L.name}</b></p>`}<p>${L.cards ? `禁止カードが${L.cards}枚、全員にかかります。` : '禁止カードはありません。'}${L.say.replace('相手', 'コンピューター')}</p></section></div>
+      <section class="pbox nlv"><h3>難易度</h3>${host ? `<div class="nlvs" role="radiogroup" aria-label="難易度">${Object.keys(E.LEVELS).map(k => `<button class="btn small${k === R.level ? ' on' : ''}" role="radio" aria-checked="${k === R.level}" data-act="netLevel" data-k="${k}">${E.LEVELS[k].name}</button>`).join('')}</div>` : `<p class="nval"><b class="lv-${R.level}">${L.name}</b></p>`}<h3>禁止カード</h3>${host ? `<div class="nlvs nbs" role="radiogroup" aria-label="禁止カードの枚数">${cardBtns(R.cards, 'netCards')}</div>` : `<p class="nval"><b>${cardSay(R.cards)}</b></p>`}<p class="nsay"><span>${L.say.replace('相手', 'コンピューター')}</span>${R.cards ? '<span>禁止カードは、全員に同じ物がかかります。</span>' : ''}</p></section></div>
     <section class="pbox nwho"><h3>集まった人（${R.seats.length}/${N.MAX}）</h3>${netList()}</section></div>
     <div class="ngo"><button class="btn" data-act="netLeave">部屋を出る</button><p role="status">${why}</p>${host ? `<button class="gong${can ? ' ready' : ''}" data-act="netStart" ${can ? '' : 'disabled'}>始める</button>` : '<span class="gsp"></span>'}</div>${host ? '<p class="lvnote">対戦が終わるまで、この画面を開いたままにしてください。閉じると、部屋もなくなります。</p>' : ''}</div>${modalHTML()}`;
 }
@@ -455,7 +455,10 @@ if (N && N.ok) Object.assign(N.H, {
   snap() { return netOn && g && me ? { view: view, g: view === 'shop' ? g : null } : null; }
 });
 const foeSay = l => (l.foe ? `相手のコインは、${l.each > 1 ? '2夜に1回、' : '毎晩'}${Math.abs(l.foe)}枚${l.foe > 0 ? '多い' : '少ない'}。` : '');   // 説明は、実際に使う数字から作る
-const LV_TEXT = Object.fromEntries(Object.keys(E.LEVELS).map(k => { const l = E.LEVELS[k]; return [k, [l.cards ? `禁止カード${l.cards}枚` : '禁止カードなし', l.say, l.rec || '']]; }));
+const LV_ART = { easy: ['s', 'onigiri'], normal: ['c', 'yami'], hard: ['c', 'raiden'], super: ['u', 'tokoyo'], inferno: ['u', 'entei'] };
+let pickLv = E.LEVELS[store.get('edogate-level')] ? store.get('edogate-level') : 'easy', pickN = E.CARDS.includes(+store.get('edogate-cards')) ? +store.get('edogate-cards') : 0;   // 難易度と、禁止カードの枚数。前にえらんだ物を覚えておく
+const cardSay = n => (n ? `${n}枚` : 'なし');
+const cardBtns = (n, act) => E.CARDS.map(i => `<button class="btn small${i === n ? ' on' : ''}" role="radio" aria-checked="${i === n}" data-act="${act}" data-n="${i}">${cardSay(i)}</button>`).join('');
 const cardBack = '<span class="cback"><i>禁</i></span>';
 const banIds = () => Object.keys(E.BANS).filter(k => banned(k));
 function banNote(k) { const c = k === 'clan' && me && E.mainClan(me); return c ? `<em>今は「${E.CLANS[c].name}」が並びません。</em>` : ''; }
@@ -463,16 +466,22 @@ function banCard(k, i, flip) {
   const b = E.BANS[k];
   return `<div class="bcard${flip ? ' flip' : ''}" style="--i:${i || 0}"><div class="bc-in"><div class="bc-front"><span class="bc-art" ${img('b', k)}><b class="bc-st">禁止</b></span><div class="bc-tx"><h3>${esc(b.name)}</h3><p>${esc(b.text)}${banNote(k)}</p></div></div>${flip ? `<div class="bc-back"><i>禁</i></div>` : ''}</div></div>`;
 }
-function banTip() { return `<h3>禁止カード（${E.LEVELS[g.level].name}）</h3>` + banIds().map(k => `<p><b>${esc(E.BANS[k].name)} 禁止</b><br>${esc(E.BANS[k].text)}${banNote(k)}</p>`).join(''); }
+function banTip() { return `<h3>禁止カード ${banIds().length}枚</h3>` + banIds().map(k => `<p><b>${esc(E.BANS[k].name)} 禁止</b><br>${esc(E.BANS[k].text)}${banNote(k)}</p>`).join(''); }
 const isMan = () => store.get('edogate-way') === 'manual' || (isMan.v && !store.get('edogate-way'));   // オートかマニュアルか。前に選んだほうを覚えておく
 const wayHTML = () => `<button class="waysw${isMan() ? ' man' : ''}" data-act="way" data-tip="b:way" role="switch" aria-checked="${isMan()}" aria-label="マニュアルで戦う"><i></i><span>オート</span><span>マニュアル</span></button>`;
 function banChips() { if (g.tale) return `<button class="banchip landchip" data-act="land" data-tip="y:1" aria-label="この章のきまりを見る"><span class="bl">きまり</span><b>${E.LANDS[me.land].name}</b></button>`; const L = me.ban ? banIds() : []; return L.length ? `<button class="banchip" data-act="bans" data-tip="x:1" aria-label="禁止カードを見る"><span class="bl">禁止</span>${L.map(k => `<i ${img('b', k)}></i>`).join('')}</button>` : ''; }
 function levelHTML() {
-  return `<div class="select lvsel"><h2>難易度をえらぶ</h2><div class="lvls">${Object.keys(E.LEVELS).map((k, i) => { const l = E.LEVELS[k], t = LV_TEXT[k]; return `<button class="lvcard lv-${k}" style="--i:${i}" data-act="level" data-k="${k}"><span class="fan f${l.cards}">${l.cards ? cardBack.repeat(l.cards) : `<span class="ease" ${l.wise ? img('c', 'yami') : img('s', 'onigiri')}></span>`}</span><span class="lvtx"><span class="nm">${l.name}</span><b>${t[0]}</b><span class="tx">${t[1]}</span>${t[2] ? `<span class="rec">${t[2]}</span>` : ''}</span></button>`; }).join('')}</div>
-    <p class="lvnote">禁止カードはくじで決まり、あなただけにかかります。${foeSay(E.LEVELS.normal).replace('毎晩', 'どの難易度でも、第3夜から毎晩').replace('ない。', 'なくなります')}。</p><button class="btn" data-act="toTitle">もどる</button></div>`;
+  return `<div class="select lvsel"><h2>難易度をえらぶ</h2><div class="lvls" role="radiogroup" aria-label="難易度">${Object.keys(E.LEVELS).map((k, i) => { const l = E.LEVELS[k], on = k === pickLv; return `<button class="lvcard lv-${k}${on ? ' on' : ''}" role="radio" aria-checked="${on}" style="--i:${i}" data-act="level" data-k="${k}"><span class="fan"><span class="ease" ${img(LV_ART[k][0], LV_ART[k][1])}></span></span><span class="lvtx"><span class="nm">${l.name}</span><span class="tx">${l.say}</span>${l.rec ? `<span class="rec">${l.rec}</span>` : ''}</span></button>`; }).join('')}</div>
+    <section class="pbox lvban"><h3 id="lvb">禁止カード</h3><div class="nlvs" role="radiogroup" aria-labelledby="lvb">${cardBtns(pickN, 'cards')}</div><span class="slots" aria-hidden="true">${[1, 2, 3].map(i => `<i${i <= pickN ? ' class="on"' : ''}>禁</i>`).join('')}</span><p><span>あなただけにかかる、不利な決まりです。</span><span>どれになるかは、くじで決まります。</span></p></section>
+    <p class="lvnote">${foeSay(E.LEVELS.normal).replace('毎晩', 'どの難易度でも、第3夜から毎晩').replace('ない。', 'なくなります')}。</p><div class="lvgo"><button class="btn" data-act="toTitle">もどる</button><button class="btn primary" data-act="lvNext">次へ</button></div></div>`;
+}
+function lvMark() {   // えらんだ所だけを書きかえる（札が出てくる動きを、くり返さない）
+  const mark = (q, f) => app.querySelectorAll(q).forEach(e => { const on = f(e.dataset); e.classList.toggle('on', on); e.setAttribute('aria-checked', on); });
+  mark('.lvcard', d => d.k === pickLv); mark('.lvban .btn', d => +d.n === pickN);
+  app.querySelectorAll('.slots i').forEach((e, i) => e.classList.toggle('on', i < pickN));
 }
 function bansHTML() {
-  return `<div class="select bansel"><h2>${E.LEVELS[level].name}の禁止カード</h2><div class="bcards n${bans.length}">${bans.map((k, i) => banCard(k, i, true)).join('')}</div><button class="gong ready next" data-act="toCaps" style="--i:${bans.length}">団長へ</button><p class="lvnote" style="--i:${bans.length}">最後の夜まで続きます。${netCaps() ? '部屋の全員にかかります。' : 'あなただけにかかります。'}</p></div>`;
+  return `<div class="select bansel"><h2>禁止カード ${bans.length}枚</h2><div class="bcards n${bans.length}">${bans.map((k, i) => banCard(k, i, true)).join('')}</div><button class="gong ready next" data-act="toCaps" style="--i:${bans.length}">団長へ</button><p class="lvnote" style="--i:${bans.length}">最後の夜まで続きます。${netCaps() ? '部屋の全員にかかります。' : 'あなただけにかかります。'}</p></div>`;
 }
 
 /* ---------- 物語 ---------- */
@@ -573,8 +582,9 @@ function rowSay(si, text) {
 
 /* ---------- 画面 ---------- */
 function titleHTML() {
-  return `<div class="title"><img class="logo" src="img/logo.webp?v=${V}" alt="ミユキッス"><div class="starts"><button class="gong ready" data-act="toSelect">はじめる</button><div class="modes"><button class="btn primary storyin" data-act="story">ストーリー<span>${taleDone() >= TALES.length ? '全章クリア' : taleDone() ? `第${taleDone() + 1}章から` : '全7章'}</span></button>${N && N.ok ? '<button class="btn primary storyin netin" data-act="net">友達と対戦<span>2〜8人</span></button>' : ''}</div></div>
-    <div class="opts"><button class="btn" data-act="howto">あそびかた</button><button class="btn" data-act="rules">詳しいルール</button><button class="btn" data-act="book">団員図鑑</button><button class="btn" data-act="mute" aria-pressed="${!Sfx.muted}">音 ${Sfx.muted ? 'なし' : 'あり'}</button></div><div class="ver">${verText()}</div></div>${modalHTML()}`;
+  const opts = `<div class="opts"><button class="btn" data-act="howto">あそびかた</button><button class="btn" data-act="rules">詳しいルール</button><button class="btn" data-act="book">団員図鑑</button><button class="btn" data-act="mute" aria-pressed="${!Sfx.muted}">音 ${Sfx.muted ? 'なし' : 'あり'}</button></div>`;
+  const modes = `<div class="modes"><button class="btn primary storyin" data-act="story">ストーリーモード<span>${taleDone() >= TALES.length ? '全章クリア' : taleDone() ? `第${taleDone() + 1}章から` : '全7章'}</span></button>${N && N.ok ? '<button class="btn primary storyin netin" data-act="net">友達とあそぶ<span>2〜8人</span></button>' : ''}</div>`;
+  return `<div class="title"><img class="logo" src="img/logo.webp?v=${V}" alt="エドロワ ～江戸中バトルロワイヤル～"><div class="starts"><button class="gong ready" data-act="toSelect">はじめる</button>${isPort() || innerHeight <= 500 ? opts + modes : modes + opts}</div><div class="ver">${verText()}</div></div>${modalHTML()}`;
 }
 /* 開いたままの古いページを、新しい版に切りかえる。ゲームの途中では切りかえず、次のゲームの前に行う */
 let newV = 0, askedAt = 0;
@@ -599,7 +609,8 @@ function selectHTML() {
 }
 
 const joinsOf = it => (it && !it.sp ? me.board.filter(t => t.uid !== it.uid && E.canJoin(it, t)).map(t => t.uid) : []);   // 重ねると合体できる、舞台の機巧
-const burnsOf = it => (it && !it.sp && !it.reward ? me.board.filter(t => t.uid !== it.uid && E.canBurn(it, t)).map(t => t.uid) : []);   // 重ねるとくべられる、舞台の焔族
+const burnsOf = it => (it && !it.sp && !it.reward && E.mayFeed(me, it) ? me.board.filter(t => t.uid !== it.uid && E.canBurn(it, t)).map(t => t.uid) : []);   // 重ねるとくべられる、舞台の焔族
+const fedOut = it => !!it && !it.sp && !it.reward && !E.mayFeed(me, it) && me.board.some(t => t.uid !== it.uid && E.canBurn(it, t));   // このターンは、もう団員をくべたので、くべられない
 const lab = (a, b) => (isPort() ? b : a);   // 横長の画面の言い方 / スマホの言い方
 const waitBtn = () => (me.wait || hold ? `<button class="btn" data-act="waitOpen">${sel || mode ? '選び直す' : `受け取り待ち ${me.wait ? me.wait.length : 1}枚`}</button>` : '');
 function actionBar() { return actionBar0() + waitBtn(); }
@@ -609,12 +620,12 @@ function actionBar0() {
   if (mode === 'join' && s) return `<span class="msg">合体させる相手を、光っている機巧から選んでください。</span><button class="btn small" data-act="cancel">やめる</button>`;
   if (mode === 'burn' && s) return `<span class="msg">「${esc(D[s.item.id].name)}」を燃やして、強さを渡します。相手を、光っている焔族から選んでください。</span><button class="btn small" data-act="cancel">やめる</button>`;
   if (!s) return '';
-  const bb = s.zone !== 'shop' && burnsOf(s.item).length ? '<button class="btn burnb" data-act="burn">くべる</button>' : '';
+  const bb = s.zone !== 'shop' && burnsOf(s.item).length ? '<button class="btn burnb" data-act="burn">くべる</button>' : s.zone !== 'shop' && fedOut(s.item) ? '<button class="btn burnb" disabled>くべる：済み</button>' : '';
   if (s.zone === 'shop') return `<button class="btn primary" data-act="buy" data-i="${s.i}">${handFull() && me.board.length < E.boardMax(me) ? lab('雇って舞台に出す', '雇って出す') : '雇う'} <b>${E.buyCost(me, s.item)}</b></button>`;
   if (s.zone === 'spell' && handFull() && S[me.spell].target && me.gold >= S[me.spell].cost) return `<span class="msg">${me.board.length ? '控えがいっぱいです。光っている団員を押すと、買ってすぐ使えます。' : '控えがいっぱいです。'}</span><button class="btn" data-act="keepSpell">控えに入れる <b>${S[me.spell].cost}</b></button>`;
   if (s.zone === 'spell') return `<button class="btn primary" data-act="buySpell">${handFull() && !S[me.spell].target ? lab('買ってすぐ使う', '買って使う') : lab('アイテムを買う', '買う')} <b>${S[me.spell].cost}</b></button>${handFull() && !S[me.spell].target && me.gold >= S[me.spell].cost ? '<button class="btn" data-act="keepSpell">控えに入れる</button>' : ''}`;
   if (s.zone === 'hand') {
-    if (s.item.sp) return S[s.item.sp].target ? `<span class="msg">${me.board.length ? '光っている団員から、使う相手を選んでください。' : '先に団員を舞台に出すと、使えます。'}</span>` : `<button class="btn primary" data-act="castSel">${lab('このアイテムを使う', 'これを使う')}</button>`;
+    if (s.item.sp) return S[s.item.sp].target ? `<span class="msg">${!me.board.length ? '先に団員を舞台に出すと、使えます。' : S[s.item.sp].ok && !me.board.some(S[s.item.sp].ok) ? '今の舞台には、使える団員がいません。' : '光っている団員から、使う相手を選んでください。'}</span>` : `<button class="btn primary" data-act="castSel">${lab('このアイテムを使う', 'これを使う')}</button>`;
     return (E.canPlay(me, s.item) && me.board.length < E.boardMax(me) ? `<button class="btn primary" data-act="playSel">舞台に出す</button>` : `<span class="msg">${me.board.length >= E.boardMax(me) ? '舞台がいっぱいです。' : '同じ種族は2人までです。'}</span>`) + (joinsOf(s.item).length ? '<span class="msg">光っている機巧を押すと合体</span>' : '') + bb + `<button class="btn" data-act="sellSel">${sellBtn(s.item)}</button>`;
   }
   return `<button class="btn" data-act="moveL" ${s.i === 0 ? 'disabled' : ''}>左へ</button><button class="btn" data-act="moveR" ${s.i === me.board.length - 1 ? 'disabled' : ''}>右へ</button>${joinsOf(s.item).length ? '<button class="btn primary" data-act="join">合体する</button>' : ''}${bb}<button class="btn" data-act="sellSel">${sellBtn(s.item)}</button>`;
@@ -723,7 +734,7 @@ function guideStep() {
     { k: 'up', at: 'rank', t: 'ランクを上げる', p: '強い団員が並ぶようになります。値段は毎晩1枚ずつ安くなります。' }
   ];
   if (!guideOk.join && me.hand.some(u => !u.sp && joinsOf(u).length)) return held ? null : { k: 'join', at: 'hand', t: '機巧どうしは合体できます', p: '控えの機巧を、舞台の機巧の上に重ねると1体になります。攻撃力も体力も力も足されます。' };
-  if (!guideOk.burn && me.hand.some(u => !u.sp && burnsOf(u).length && (u.id === 'sumi' || D[u.id].onBurned || me.board.length >= E.boardMax(me)))) return held ? null : { k: 'burn', at: 'hand', t: '焔族に団員をくべられます', p: '「炭」を舞台の焔族の上に重ねると燃えて、強さを全部渡します。ほかの団員は、重ねて少し待つとくべられます。' };
+  if (!guideOk.burn && me.hand.some(u => !u.sp && burnsOf(u).length && (u.id === 'sumi' || D[u.id].onBurned || me.board.length >= E.boardMax(me)))) return held ? null : { k: 'burn', at: 'hand', t: '焔族に団員をくべられます', p: '「炭」を舞台の焔族の上に重ねると燃えて、強さを全部渡します。ほかの団員は、重ねて少し待つと、1ターンに1回だけくべられます。' };
   const tb = topBond(); if (g.turn >= 3 && tb && tb.n >= 2 && tb.n < E.BOND[0]) L.push({ k: 'bond', at: 'bond', t: '同じ種族をそろえる', p: `${E.BOND[0]}人で、その種族の力が${E.bondOf(E.BOND[0])}倍になります。${E.BOND[1]}人なら${E.bondOf(E.BOND[1])}倍です。` });
   if (g.turn >= 3 && !banned('kiwami')) L.push({ k: 'three', at: 'hand', t: '同じ団員を3人集める', p: '2倍強い「極」になり、上のランクの団員も1人もらえます。そろう札は、お店で金色に光ります。' });
   return L.find(x => !guideOk[x.k]) || null;
@@ -748,8 +759,9 @@ function shopHTML() {
     + (me.spell ? tokHTML({ uid: 'shopspell', sp: me.spell }, { zone: 'spell', i: 0, sel: sel === 'shopspell', price: S[me.spell].cost, enter: !seen['sp' + g.turn + me.spell] }) : '');
   const items = me.shop.length + (me.spell ? 1 : 0), port = app.classList.contains('port');
   const s = selItem(), castTarget = (s && (s.zone === 'hand' || (s.zone === 'spell' && handFull() && me.gold >= S[me.spell].cost)) && s.item.sp && S[s.item.sp].target) || mode === 'skill';
+  const castOk = u => mode === 'skill' || !(s && s.item && s.item.sp && S[s.item.sp].ok) || S[s.item.sp].ok(u);
   const joinT = s && mode === 'burn' ? burnsOf(s.item) : s && (s.zone === 'hand' || mode === 'join') ? joinsOf(s.item) : [];
-  const board = me.board.length ? me.board.map((u, i) => tokHTML(u, { zone: 'board', doom: !i && banned('first'), tri: triKey(u), i: i, at: cellOf(i, me.board.length, false, !!E.starPlan(g, me)), sel: sel === u.uid, cls: castTarget || joinT.includes(u.uid) ? 'target-ok' : '', enter: !seen[u.uid] })).join('')
+  const board = me.board.length ? me.board.map((u, i) => tokHTML(u, { zone: 'board', doom: !i && banned('first'), tri: triKey(u), i: i, at: cellOf(i, me.board.length, false, !!E.starPlan(g, me)), sel: sel === u.uid, cls: (castTarget && castOk(u)) || joinT.includes(u.uid) ? 'target-ok' : castTarget ? 'cant' : '', enter: !seen[u.uid] })).join('')
     : `<span class="empty">${guideOn ? 'ここが舞台です。' : `ここが舞台です。上の札を引っぱってくると、${payTip()}雇えます。`}</span>`;
   const html = `<div class="game phase-shop"><div class="tbl"></div><div class="plist">${rosterHTML()}</div>
     <section class="stall${me.frozen ? ' frozen' : ''}" id="stall"><div class="ctrl"><span class="rankbtn"><span class="rk">${me.rank}</span><button class="btn" data-act="up" data-tip="b:up" ${maxed || me.gold < me.upCost ? 'disabled' : ''}>${maxed ? (me.rank < E.MAX_RANK ? 'これより上は禁止' : 'ランク最大') : `ランクを上げる <b>${me.upCost}</b>`}</button></span><span class="sp"><em>お店</em>第${g.turn}夜</span>
@@ -794,7 +806,7 @@ function modalHTML() {
       const ids = Object.keys(D).filter(id => D[id].tier === t && !D[id].token);
       h += `<div class="book-tier">ランク${t}（${ids.length}種）</div><div class="row">${ids.map(id => tokHTML(proto(id), { tip: 'd:' + id })).join('')}</div>`;
     }
-    h += `<div class="book-tier">アイテム（${Object.keys(S).length}種）</div><div class="row">${Object.keys(S).map(id => tokHTML({ uid: 'xs-' + id, sp: id }, { tip: 's:' + id, cost: S[id].cost })).join('')}</div>`;
+    h += `<div class="book-tier">アイテム（${Object.keys(S).length}種）</div><div class="row">${Object.keys(S).map(id => tokHTML({ uid: 'xs-' + id, sp: id }, { tip: 's:' + id, cost: S[id].gate ? null : S[id].cost })).join('')}</div>`;
     h = `<div class="book-tier">種族の力</div><p class="bookp">${bondRule()}</p><div class="traits">${Object.keys(E.TRAITS).map(c => `<p><b style="color:${E.CLANS[c].col}">${E.CLANS[c].name}</b>${esc(say(E.TRAITS[c]))}</p>`).join('')}</div>` + h
       + `<div class="book-tier">禁止カード（${Object.keys(E.BANS).length}種）</div><div class="bcards all">${Object.keys(E.BANS).map((k, i) => banCard(k, i)).join('')}</div>`;
     return `<div class="veil" data-act="close"><div class="dialog wide book" role="dialog" aria-label="団員図鑑"><div class="dhead"><h2>団員図鑑</h2><button class="btn" data-act="close">閉じる</button></div>
@@ -809,7 +821,7 @@ function modalHTML() {
   }
   if (modal.code) return codeHTML();
   if (modal.land && g) return landDlg();
-  if (modal.bans && g) return `<div class="veil" data-act="close"><div class="dialog wide bansdlg" role="dialog" aria-label="禁止カード"><div class="dhead"><h2>禁止カード（${E.LEVELS[g.level].name}）</h2><button class="btn" data-act="close">閉じる</button></div><div class="bcards n${banIds().length}">${banIds().map((k, i) => banCard(k, i)).join('')}</div></div></div>`;
+  if (modal.bans && g) return `<div class="veil" data-act="close"><div class="dialog wide bansdlg" role="dialog" aria-label="禁止カード"><div class="dhead"><h2>禁止カード ${banIds().length}枚</h2><button class="btn" data-act="close">閉じる</button></div><div class="bcards n${banIds().length}">${banIds().map((k, i) => banCard(k, i)).join('')}</div></div></div>`;
   if (modal.menu && g) return `<div class="veil" data-act="close"><div class="dialog menudlg" role="dialog" aria-label="メニュー"><h2>メニュー</h2><div class="menubtns"><button class="btn" data-act="home">ホーム</button><button class="btn" data-act="rules">ルール</button><button class="btn" data-act="book">図鑑</button>${g.tale ? '<button class="btn" data-act="land">章のきまり</button>' : ''}${me.ban && banIds().length ? '<button class="btn" data-act="bans">禁止カード</button>' : ''}<button class="btn" data-act="mute" aria-pressed="${!Sfx.muted}">音 ${Sfx.muted ? 'なし' : 'あり'}</button><button class="btn primary" data-act="close">ゲームへ戻る</button></div></div></div>`;
   if (modal.bye && g) return `<div class="veil"><div class="dialog homedlg" role="alertdialog" aria-label="部屋を作った人が抜けました"><h2>部屋を作った人が抜けました</h2>
       <p>友達との対戦は、ここまでです。<br>${me.alive ? '残りの席をコンピューターにして、続きを遊べます。' : '残りはコンピューターが決着をつけます。'}</p>
@@ -1228,7 +1240,7 @@ const waitName = () => { const c = hold ? holdItem() : me.wait[0]; return c ? na
 function useWay(u) {
   if (u.sp) { if (S[u.sp].gate && E.gateDone(me, u.sp)) return ['もう働いています', 0]; return S[u.sp].target ? (me.board.length ? ['相手を選ぶ', 1] : ['舞台に団員がいません', 0]) : ['使う', 1]; }
   if (E.canPlay(me, u) && me.board.length < E.boardMax(me)) return ['舞台に出す', 1];
-  const j = joinsOf(u).length, b = burnsOf(u).length; return j ? ['合体する', 1] : b ? ['くべる', 1] : ['舞台がいっぱい', 0];
+  const j = joinsOf(u).length, b = burnsOf(u).length; return j ? ['合体する', 1] : b ? ['くべる', 1] : fedOut(u) ? ['くべる：済み', 0] : ['舞台がいっぱい', 0];
 }
 /* 控えの団員を売る。ごほうびをもらう前の「極」だけは、もう一度押すまで売らない */
 function sellHand(i) {
@@ -1296,7 +1308,11 @@ function act(name, ds) {
   if (name === 'toSelect') { view = 'level'; Sfx.play('start'); render(); return; }
   if (name === 'toTitle') { view = 'title'; Sfx.play('click'); render(); return; }
   if (name === 'level') {
-    level = ds.k; bans = E.drawBans(seed, E.LEVELS[level].cards); view = bans.length ? 'bans' : 'select'; Sfx.play('start'); render();
+    pickLv = ds.k; store.set('edogate-level', pickLv); Sfx.play('pick'); lvMark(); return;
+  }
+  if (name === 'cards') { pickN = +ds.n; store.set('edogate-cards', String(pickN)); Sfx.play('pick'); lvMark(); return; }
+  if (name === 'lvNext') {
+    level = pickLv; bans = E.drawBans(seed, pickN); view = bans.length ? 'bans' : 'select'; Sfx.play('start'); render();
     banDrop();
     return;
   }
@@ -1309,7 +1325,8 @@ function act(name, ds) {
   }
   if (name === 'netBack') { Sfx.play('start'); if (!netResume(true)) render(); return; }
   if (name === 'netLevel') { Sfx.play('pick'); N.level(ds.k); return; }
-  if (name === 'netShare') { const u = N.link(); navigator.share({ title: 'ミユキッス', text: `ミユキッスで対戦しよう。合言葉は「${N.C.code}」`, url: u }).catch(() => {}); return; }
+  if (name === 'netCards') { Sfx.play('pick'); N.cards(+ds.n); return; }
+  if (name === 'netShare') { const u = N.link(); navigator.share({ title: 'エドロワ ～江戸中バトルロワイヤル～', text: `エドロワで対戦しよう。合言葉は「${N.C.code}」`, url: u }).catch(() => {}); return; }
   if (name === 'netCopy') {
     const u = N.link(), done = ok => { netNote = ok ? 'コピーしました。友達に貼りつけて送れます。' : u; if (view === 'net') render(); }; Sfx.play('pick');
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u).then(() => done(true), () => done(false)); else done(false); return;
@@ -1604,13 +1621,14 @@ function startDrag(e) {
   d.el.classList.add('lifted'); if (d.zone === 'board') d.el.style.visibility = 'hidden';
   document.body.classList.add(d.zone === 'board' ? 'drag-board' : 'drag-place');
   d.sells = d.zone === 'board' || (d.zone === 'hand' && d.kind === 'unit'); if (d.sells) document.body.classList.add('drag-sell');
-  if (d.kind === 'tspell') document.body.classList.add('drag-target');
+  if (d.kind === 'tspell') { document.body.classList.add('drag-target'); boardToks().forEach(el => { const u = me.board.find(x => x.uid === el.dataset.uid); el.classList.toggle('notake', !!u && !takes(d, u)); }); }
   const none = d.kind === 'tspell' && !me.board.length;
   const tip = document.createElement('div'); tip.className = 'dragtip'; tip.textContent = d.zone === 'board' && d.still && d.burn.length ? burnTip(d) : d.zone === 'board' ? `上のお店に置くと、コイン${E.sellValue(me, me.board[d.i])}枚で売れます` : d.join.length ? '機巧に重ねると合体、間に置くと並びます' : d.item && !E.canPlay(me, d.item) ? '同じ種族は、舞台に2人までです' : none ? '先に団員を舞台に出すと、使えます' : d.kind === 'tspell' ? '使いたい団員に重ねてください' : d.kind === 'spell' ? '舞台に置くと使えます' : burnTip(d) || (d.zone === 'shop' ? '舞台に置くと雇えます' : `舞台に置くと出せます。上のお店に置くと、コイン${E.sellValue(me, d.item)}枚で売れます`);
   const sr = document.getElementById('stage').getBoundingClientRect(); tip.style.left = sr.left + sr.width / 2 + 'px'; tip.style.top = sr.top + 'px'; dragLayer.appendChild(tip);
   Sfx.play('pick'); requestAnimationFrame(swing);
 }
-function burnTip(d) { return d.still && d.burn.length ? `光る焔族に重ねると、くべます${isPort() || d.zone === 'board' || me.board.length >= E.boardMax(me) ? '' : '。ほかの所に置くと、舞台に出ます'}` : d.burn && d.burn.length ? `${isPort() ? '' : me.board.length >= E.boardMax(me) ? '舞台はいっぱいです。' : d.zone === 'shop' ? '舞台に置くと雇えます。' : '舞台に置くと出せます。'}焔族に重ねて待つと、くべます` : ''; }
+const takes = (d, u) => { const s = S[d.zone === 'spell' ? me.spell : (me.hand[d.i] || {}).sp]; return !s || !s.ok || s.ok(u); };   // このアイテムを使える団員か
+function burnTip(d) { return d.still && d.burn.length ? `光る焔族に重ねると、くべます${isPort() || d.zone === 'board' || me.board.length >= E.boardMax(me) ? '' : '。ほかの所に置くと、舞台に出ます'}` : d.burn && d.burn.length ? `${isPort() ? '' : me.board.length >= E.boardMax(me) ? '舞台はいっぱいです。' : d.zone === 'shop' ? '舞台に置くと雇えます。' : '舞台に置くと出せます。'}焔族に重ねて待つと、くべます` : fedOut(d.item) ? `${isPort() ? '' : me.board.length >= E.boardMax(me) ? '舞台はいっぱいです。' : d.zone === 'shop' ? '舞台に置くと雇えます。' : '舞台に置くと出せます。'}このターンは、もう団員をくべました` : ''; }
 function moveDrag(e) {
   const d = drag; d.px = e.clientX; d.py = e.clientY;
   paintGhost(d); clearMarks();
@@ -1618,7 +1636,7 @@ function moveDrag(e) {
   if (d.over && d.over !== jo) d.over.classList.remove('join'); showJoin(d, jo, !!bi); if (z !== 'stage') d.bEl = null;
   if (d.still && d.rest.length) showGap(d, unit ? gapOf(d, ghostX(d, d.px), ghostY(d, d.py)) : null);
   else if (d.kind === 'unit') openSlot(d, unit ? dropIndex(d, ghostX(d, d.px), ghostY(d, d.py)) : null);
-  if (z === 'stage' && d.kind === 'tspell') { const t = aimTok(d, d.px, d.py); if (t) t.classList.add('target-ok', 'aim'); }
+  if (z === 'stage' && d.kind === 'tspell') { const t = aimTok(d, d.px, d.py); if (t && !t.classList.contains('notake')) t.classList.add('target-ok', 'aim'); }
   else if (z === 'stall' && d.sells) { const sz = document.getElementById('sellzone'); if (sz) sz.classList.add('hot'); }
 }
 function endDrag(d, e) {
@@ -1729,7 +1747,7 @@ window.addEventListener('resize', () => { fit(); moreMark(); });
 function start(data) {
   try {
     if (data && data.g && data.g.players) {
-      g = data.g; ME = 0; netOn = false; me = g.players[0]; seed = data.seed || seed;
+      g = E.clearKw(data.g); ME = 0; netOn = false; me = g.players[0]; seed = data.seed || seed;
       if (data.view === 'shop') { level = g.level; bans = Object.keys(me.ban || {}); enterShop(); }
       else if (data.view === 'combat') { level = g.level; bans = Object.keys(me.ban || {}); if (data.picks) return resume(data.picks); if (!me.alive || g.over) { E.finishGame(g); view = 'over'; } else { E.startTurn(g); enterShop(); } }
       else if (data.view === 'over' || (data.view === 'scene' && g.tale)) view = 'over';
@@ -1745,7 +1763,7 @@ const Pics = (() => {
   const st = {}, tries = {}, keep = window.__hoshiImgs = [], queue = []; let run = 0, job = null, box = document.getElementById('wait');
   const ui = 'plank plank_red go panel portrait coin coins tier atk hp frame1 frame2 frame3 frame4 frame_spell guard ward'.split(' ').map(x => 'ui_' + x);
   const units = a => Object.keys(D).filter(k => a.includes(D[k].tier)).map(x => 'u_' + x);
-  const L = { boot: ['title', 'logo', 'ui_go', 'ui_plank', 'ui_plank_red'], level: ui.concat('hall', 's_onigiri', 'c_yami', Object.keys(E.BANS).map(x => 'b_' + x)), caps: Object.keys(E.CAPTAINS).map(x => 'c_' + x) };
+  const L = { boot: ['title', 'logo', 'ui_go', 'ui_plank', 'ui_plank_red'], level: ui.concat('hall', Object.keys(LV_ART).map(k => LV_ART[k].join('_')), Object.keys(E.BANS).map(x => 'b_' + x)), caps: Object.keys(E.CAPTAINS).map(x => 'c_' + x) };
   L.game = L.level.concat(L.caps, 'board', units([1, 2]), Object.keys(S).map(x => 's_' + x), 'peddler'); L.all = L.boot.concat(L.game, units([3]), units([4]), units([5, 6, 7]));
   L.story = ui.concat('t0', TALES.map((t, i) => 'th' + (i + 1)), TALES.map(t => 'u_' + t.boss)); L.dawn = ['t8'];
   TALES.forEach((t, i) => { L['ch' + i] = L.story.concat('t' + (i + 1), L.caps, TALES.slice(0, i + 1).map(x => 'g_' + x.gift)); }); L.all = L.all.concat(L.story, TALES.map((t, i) => 't' + (i + 1)), TALES.map(t => 'g_' + t.gift), 't8');
@@ -1783,7 +1801,7 @@ const Pics = (() => {
   const boot = f => { fonts.then(() => { fontOk = true; show(); }); need('boot', () => { f(); L.all.forEach(n => { if (!st[n]) { st[n] = 'q'; queue.push(n); } }); pump(); }); };
   return { need: need, have: have, boot: boot };
 })();
-const GATE = { story: () => (taleDone() >= TALES.length && !Pics.have('dawn') ? 'dawn' : 'story'), taleCh: ds => 'ch' + ds.ch, taleGo: () => 'game', toSelect: () => 'level', net: () => 'level', netMake: () => 'level', netJoin: () => 'level', level: ds => E.LEVELS[ds.k].cards ? 'level' : 'caps', toCaps: () => 'caps', start: () => 'game' };
+const GATE = { story: () => (taleDone() >= TALES.length && !Pics.have('dawn') ? 'dawn' : 'story'), taleCh: ds => 'ch' + ds.ch, taleGo: () => 'game', toSelect: () => 'level', net: () => 'level', netMake: () => 'level', netJoin: () => 'level', lvNext: () => (pickN ? 'level' : 'caps'), toCaps: () => 'caps', start: () => 'game' };
 Pics.boot(() => { const go = d => d && d.g ? Pics.need('all', () => start(d)) : start(d || {}); if (hot && hot.ready) { hot.ready(go); return; } if (hot && hot.data) { go(hot.data); return; }
   const code = N && N.ok ? (/[?&]room=(\d{5})(&|$)/.exec(location.search) || [])[1] : ''; if (code) { try { history.replaceState(null, '', location.pathname + (location.search.replace(/([?&])room=\d{5}&?/, '$1').replace(/[?&]$/, ''))); } catch (e) { /* ファイルで開いているとき */ } }
   if (N && N.ok && netResume(false)) return;
