@@ -1087,7 +1087,7 @@ function modalHTML() {
   if (modal.peek != null && g) {
     const p = g.players[modal.peek], c = E.capOf(p.cap);
     const b = p.shown && p.shown.length ? p.shown.map(u => tokHTML(u, { tip: 'd:' + u.id })).join('') : `<span class="empty">まだ旅団を見ていません。</span>`;
-    return `<div class="veil" data-act="close"><div class="dialog wide" role="dialog" aria-label="団長の情報"><div class="dhead"><h2>${esc(p.name)}${netOn && p.idx < g.seats ? `<small>${esc(E.capOf(p.cap).name)}</small>` : ''}</h2><button class="btn" data-act="close">閉じる</button></div>
+    return `<div class="veil" data-act="close"><div class="dialog wide peekdlg" role="dialog" aria-label="団長の情報"><div class="dhead"><h2>${esc(p.name)}${netOn && p.idx < g.seats ? `<small>${esc(E.capOf(p.cap).name)}</small>` : ''}</h2><button class="btn" data-act="close">閉じる</button></div>
       <p>${esc(say(c.text))}</p><p>${rankText(p.idx)}${p.shownTurn ? `・第${p.shownTurn}夜の戦い前の旅団` : ''}</p><div class="row">${b}</div></div></div>`;
   }
   return '';

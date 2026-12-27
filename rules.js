@@ -167,7 +167,7 @@ window.buildRules = function (E, ui) {
         ['森霊の種族の力', '攻撃力と体力が、「1+年輪」ずつ増えます。']
       ])}
       <p>たとえば、「${D.kumanushi.name}」が自分に足す量、「${D.wakagi.name}」が味方に足す量、種族の力は、こう変わります。</p>
-      ${table(['年輪', '森の主', '若木', '種族'], [0, 10, 20, 40].map(n => [String(n), '+' + E.RMULT.kumanushi * (5 + n), '+' + E.RMULT.wakagi * (2 + n), '+' + E.leafOf({ ring: n })]))}
+      ${table(['年輪', '森の主', '若木', '種族'], [0, 10, 20, 40].map(n => [String(n), '+' + E.RMULT.kumanushi * (E.RBASE.kumanushi + n), '+' + E.RMULT.wakagi * (E.RBASE.wakagi + n), '+' + E.leafOf({ ring: n })]))}
       <h4>年輪の増やし方</h4>
       <ul><li><b>舞台</b>: ${names(['mebuki', 'kinoko', 'kataribe', 'kumanushi', 'wakagi'])}の力が1回働くたびに、${E.GROW}増えます。${names(['okina'])}は、毎晩${2 * E.GROW2}増やします（年輪を${E.GROW2}増やす力が、自分の力で2回働くため）。</li><li><b>控え</b>: ${names(Object.keys(D).filter(id => D[id].rest).concat('tanemaki'))}を置くと、1人につき毎晩「お店のランク×${E.REST}」増えます。ランク3なら${3 * E.REST}、ランク6なら${6 * E.REST}です。何人置いても、その分だけ重なります。</li><li>「極」は、増える量も、増やす年輪も2倍です。</li><li>今夜増えた分は、舞台の団員には次の夜から効きます。</li></ul>
       <h4>土中育成</h4>
