@@ -1,4 +1,5 @@
-/* エドロワ — 効果音と曲を鳴らす。効果音の中身は snd.js（和太鼓・鉦・掛け声・手拍子などの録音から組んだもの）、曲の中身は bgm.js。
+/* エドロワ — 効果音と曲を鳴らす。効果音の中身は snd.js・snd2.js・snd3.js（和太鼓・鉦・掛け声・手拍子などの録音から組んだもの）、曲の中身は bgm.js。
+   絵を待たせないように、いつ取りに行くかは ui.js の絵の列（Pics）が決める: Sfx.part(1〜3)
    Sfx.play(名前, { x: 画面の横の位置, v: 大きさ, r: 速さ, d: 何秒あとに鳴らすか })  Sfx.tune('shop' | 'fight' | '') */
 (function (root) {
 'use strict';
@@ -11,7 +12,7 @@ const RULE = {
   level: { top: 1 }, triple: { top: 1 }, battle: { top: 1 }, battle2: { top: 1 }, begin: { top: 1, hush: 1 }, unlock: { top: 1 }, champ: { top: 1, long: 1, hush: 1 }, over: { top: 1, long: 1, hush: 1 }, win: { top: 1 }, lose: { top: 1 }
 };
 const RUN = .95, STEPS = 8;   // 続けて強くなったときは、小鼓の音が1段ずつ上がる
-let muted = false, ctx = null, bus = null, woke = false, tail = null, run = -1, runAt = -9, off = null, todo = 0, done = 0;
+let muted = false, ctx = null, bus = null, woke = false, tail = null, run = -1, runAt = -9, off = null, todo = 0, done = 0, fin = 0, got = 0, busy = 0; const PARTS = 3;
 const buf = {}, last = {}, turn = {}, live = []; let lead = {};
 /* 曲。want: いま流したい曲、cur: 流れている曲、hold: 「どんこどんこ…」などの前ぶれが終わって、曲の1拍目が来る時刻 */
 let tuneOn = true, mbus = null, want = '', cur = null, hold = 0, tick = 0, asked = false, round = 0; const songs = {};
@@ -45,16 +46,23 @@ function head(b, ms) {   // mp3 の頭には、ごく短い無音とにじみが
   while (i < L.length && Math.abs(L[i]) < top * .1 && Math.abs(R[i]) < top * .1) i++;
   return Math.max(0, i / b.sampleRate - ms / 1000 - .0004);
 }
+function script(f) {   // sfx.js と同じ場所の f を読む
+  return new Promise((ok, no) => { const s = document.createElement('script'); s.src = SELF.replace('sfx.js', f); s.async = true; s.onload = () => { s.remove(); ok(); }; s.onerror = () => { s.remove(); no(new Error(f)); }; document.head.appendChild(s); });
+}
+function part(k) {   // 1: 題と団長えらび、2: お店、3: 戦いと決着
+  const big = k > 1 ? 1 : 0; busy += big; const end = () => { busy -= big; };
+  return script(k > 1 ? `snd${k}.js` : 'snd.js').then(() => { end(); got++; later(); }, e => { end(); throw e; });
+}
 async function load() {
-  const D = root.HOSHI_SND; if (!D) return; root.HOSHI_SND = null; lead = D._lead || {}; delete D._lead;
+  const D = root.HOSHI_SND; if (!D) return; root.HOSHI_SND = null; if (D._lead) { lead = D._lead; delete D._lead; }
   const L = []; Object.keys(D).forEach(n => D[n].forEach((s, i) => L.push([n, i, s]))); todo += L.length;
-  const work = async () => { while (L.length) { const x = L.shift(); try { const c = x[2].indexOf(','), b = await decode(x[2].slice(c + 1)); (buf[x[0]] = buf[x[0]] || [])[x[1]] = { b: b, at: head(b, +x[2].slice(0, c)) }; done++; } catch (e) { /* この音だけ鳴らない */ } x[2] = null; } };
+  const work = async () => { while (L.length) { const x = L.shift(); try { const c = x[2].indexOf(','), b = await decode(x[2].slice(c + 1)); (buf[x[0]] = buf[x[0]] || [])[x[1]] = { b: b, at: head(b, +x[2].slice(0, c)) }; done++; } catch (e) { /* この音だけ鳴らない */ } fin++; x[2] = null; } };
   await Promise.all([work(), work(), work()]); later();
 }
 /* ---- 曲 ---- 中身は大きいので、効果音を読み終えて、画面に触れてから取りに行く */
 function fetchSongs() {
-  if (asked || !woke || muted || !tuneOn || (todo && done < todo)) return; asked = true;
-  const s = document.createElement('script'); s.src = SELF.replace('sfx.js', 'bgm.js'); s.async = true; s.onerror = () => { asked = false; s.remove(); }; document.head.appendChild(s);
+  if (asked || !woke || muted || !tuneOn || got < PARTS || fin < todo) return; asked = true; busy++;
+  script('bgm.js').then(() => { busy--; }, () => { busy--; asked = false; });
 }
 async function song() {   // bgm.js を読み終えたとき
   const D = root.HOSHI_BGM; if (!D) return; root.HOSHI_BGM = null;
@@ -103,8 +111,8 @@ function play(name, o) {
   s.start(at, it.at);
 }
 const Sfx = {
-  play: (n, o) => { try { play(n, o); } catch (e) { /* 音が鳴らなくても、遊べる */ } }, hush: hush, load: load, tap: null, tune: tune, song: song, songs: () => songs, now: () => cur && { n: cur.n, t: cur.t, c: ctx.currentTime, hold: hold }, mix: () => mbus,
-  names: () => Object.keys(buf), ready: () => [done, todo], state: () => (ctx ? ctx.state : 'none'), node: () => tail, peek: () => buf, live: () => live.length,
+  play: (n, o) => { try { play(n, o); } catch (e) { /* 音が鳴らなくても、遊べる */ } }, hush: hush, load: load, part: part, busy: () => busy > 0, tap: null, tune: tune, song: song, songs: () => songs, now: () => cur && { n: cur.n, t: cur.t, c: ctx.currentTime, hold: hold }, mix: () => mbus,
+  names: () => Object.keys(buf), ready: () => [done, todo, got === PARTS], state: () => (ctx ? ctx.state : 'none'), node: () => tail, peek: () => buf, live: () => live.length,
   get muted() { return muted; }, get tuneOn() { return tuneOn; },
   toggleTune() {
     tuneOn = !tuneOn; try { localStorage.setItem(TKEY, tuneOn ? '1' : '0'); } catch (e) { /* 保存できない */ }

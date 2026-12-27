@@ -2046,22 +2046,27 @@ const Pics = (() => {
   const st = {}, tries = {}, keep = window.__hoshiImgs = [], queue = []; let run = 0, job = null, box = document.getElementById('wait');
   const ui = 'plank plank_red go panel portrait coin coins tier atk hp frame1 frame2 frame3 frame4 frame_spell guard ward'.split(' ').map(x => 'ui_' + x);
   const units = a => Object.keys(D).filter(k => a.includes(D[k].tier)).map(x => 'u_' + x);
-  const L = { boot: [isPort() ? 'title_p' : 'title', 'logo'].concat(phone() ? ['m_story'].concat(N && N.ok ? 'm_net' : []) : [], [ 'ui_go', 'ui_plank', 'ui_plank_red']), level: ui.concat('hall', Object.keys(LV_ART).map(k => LV_ART[k].join('_')), Object.keys(E.BANS).map(x => 'b_' + x)), caps: Object.keys(E.CAPTAINS).map(x => 'c_' + x) };
-  L.game = L.level.concat(L.caps, 'board', units([1, 2]), Object.keys(S).map(x => 's_' + x), 'peddler'); L.all = L.boot.concat(L.game, units([3]), units([4]), units([5, 6, 7]));
+  const L = { boot: [isPort() ? 'title_p' : 'title', 'logo'].concat(phone() ? ['m_story'].concat(N && N.ok ? 'm_net' : []) : [], [ 'ui_go', 'ui_plank', 'ui_plank_red']), level: ['hall', 'ui_panel', 'ui_plank', 'ui_plank_red'].concat(Object.keys(LV_ART).map(k => LV_ART[k].join('_'))), caps: ['hall', 'ui_panel', 'ui_portrait', 'ui_go'].concat(Object.keys(E.CAPTAINS).map(x => 'c_' + x)) };
+  L.bans = L.level.concat('ui_go', Object.keys(E.BANS).map(x => 'b_' + x)); L.door = L.bans.concat(ui);
+  L.first = L.door.concat(L.caps, 'board', units([1]), Object.keys(S).map(x => 's_' + x)); L.game = L.first.concat(units([2]), 'peddler'); L.all = L.boot.concat(L.game, units([3]), units([4]), units([5, 6, 7]));
   L.story = ui.concat('t0', TALES.map((t, i) => 'th' + (i + 1)), TALES.map(t => 'u_' + t.boss)); L.dawn = ['t8'];
   TALES.forEach((t, i) => { L['ch' + i] = L.story.concat('t' + (i + 1), L.caps, TALES.slice(0, i + 1).map(x => 'g_' + x.gift)); }); L.all = L.all.concat(L.story, TALES.map((t, i) => 't' + (i + 1)), TALES.map(t => 'g_' + t.gift), 't8');
+  Object.keys(L).forEach(k => { L[k] = [...new Set(L[k])]; });
   let fontOk = false;
   const have = k => fontOk && L[k].every(n => st[n] === 'ok');
-  const pump = () => { while (run < 8 && queue.length) load(queue.shift()); };
+  // 一度に取りに行く数: 画面が絵を待っていて、1枚が早く届くなら多く。音を読んでいる間は少なくして、音を先に通す
+  let quick = false; const room = () => (job ? (quick ? 24 : 8) : Sfx.busy() ? 1 : 8);
+  const pump = () => { while (run < room() && queue.length && !(job && !L[job.k].includes(queue[0]))) load(queue.shift()); };
   function load(n) {
-    const m = new Image(); let tm = 0; run++; st[n] = 'l';
+    const m = n[0] === '@' ? null : new Image(), t0 = performance.now(); let tm = 0; run++; st[n] = 'l';
     const end = ok => {
-      clearTimeout(tm); m.onload = m.onerror = null; run--;
-      if (ok) { st[n] = 'ok'; keep.push(m); }
+      clearTimeout(tm); if (m) m.onload = m.onerror = null; run--;
+      if (ok) { st[n] = 'ok'; if (m) { keep.push(m); quick = performance.now() - t0 < 1500; } }
       else if ((tries[n] = (tries[n] || 0) + 1) % 4) { st[n] = 'w'; setTimeout(() => { if (st[n] === 'w') { st[n] = 'q'; queue.unshift(n); pump(); } }, 800); }
       else { st[n] = 'ng'; setTimeout(() => { if (st[n] === 'ng') { st[n] = 'q'; queue.push(n); pump(); } }, 20000); }
       show(); pump();
     };
+    if (!m) { Sfx.part(+n[1]).then(() => end(true), () => end(false)); return; }   // 音
     tm = setTimeout(() => end(false), 45000); m.onload = () => end(true); m.onerror = () => end(false); m.src = `img/${n}.webp?v=${V}`;
   }
   function want(list) {   // まだの絵を、列の先頭に入れる
@@ -2081,14 +2086,14 @@ const Pics = (() => {
   // 書体は画面を止めずに読む（media=print で受け取り、そろったら使う）
   const sheets = Promise.all([...document.querySelectorAll('link.gf')].map(l => new Promise(r => { const ok = () => { l.media = 'all'; r(); }; if (l.sheet) ok(); else { l.onload = ok; l.onerror = r; } })));
   const fonts = document.fonts ? Promise.race([sheets.then(() => Promise.all(['"Reggae One"', '"Kaisei Decol"', '"Zen Kaku Gothic New"', '"Lilita One"'].map((f, i) => document.fonts.load('700 20px ' + f, i < 3 ? 'あ団1' : '1').catch(() => 0)))), new Promise(r => setTimeout(r, 6000))]) : Promise.resolve();
-  const boot = f => { fonts.then(() => { fontOk = true; show(); }); need('boot', () => { f(); L.all.forEach(n => { if (!st[n]) { st[n] = 'q'; queue.push(n); } }); pump(); }); };
+  const boot = f => { fonts.then(() => { fontOk = true; show(); }); need('boot', () => { f(); ['@1'].concat(L.level, L.bans, L.caps, L.first, '@2', '@3', L.game, L.all).forEach(n => { if (!st[n]) { st[n] = 'q'; queue.push(n); } }); pump(); }); };
   return { need: need, have: have, boot: boot };
 })();
-const GATE = { story: () => (taleDone() >= TALES.length && !Pics.have('dawn') ? 'dawn' : 'story'), taleCh: ds => 'ch' + ds.ch, taleGo: () => 'game', toSelect: () => 'level', net: () => 'level', netMake: () => 'level', netJoin: () => 'level', lvNext: () => (pickN ? 'level' : 'caps'), toCaps: () => 'caps', start: () => 'game' };
+const GATE = { story: () => (taleDone() >= TALES.length && !Pics.have('dawn') ? 'dawn' : 'story'), taleCh: ds => 'ch' + ds.ch, taleGo: () => 'game', toSelect: () => 'level', net: () => 'door', netMake: () => 'door', netJoin: () => 'door', lvNext: () => (pickN ? 'bans' : 'caps'), toCaps: () => 'caps', start: () => 'first' };
 Pics.boot(() => { const go = d => d && d.g ? Pics.need('all', () => start(d)) : start(d || {}); if (hot && hot.ready) { hot.ready(go); return; } if (hot && hot.data) { go(hot.data); return; }
   const code = N && N.ok ? (/[?&]room=(\d{5})(&|$)/.exec(location.search) || [])[1] : ''; if (code) { try { history.replaceState(null, '', location.pathname + (location.search.replace(/([?&])room=\d{5}&?/, '$1').replace(/[?&]$/, ''))); } catch (e) { /* ファイルで開いているとき */ } }
   if (N && N.ok && netResume(false)) return;
-  if (code) { netCodeIn = code; netInv = true; Pics.need('level', () => { view = 'net'; netv = 'door'; netMsg = '友達の部屋に招待されました。名前を入れて、「部屋に入る」を押してください。'; render(); const n = document.getElementById('netName'); if (n && !n.value) n.focus({ preventScroll: true }); }); return; }
+  if (code) { netCodeIn = code; netInv = true; Pics.need('door', () => { view = 'net'; netv = 'door'; netMsg = '友達の部屋に招待されました。名前を入れて、「部屋に入る」を押してください。'; render(); const n = document.getElementById('netName'); if (n && !n.value) n.focus({ preventScroll: true }); }); return; }
   go(null); });
 
 window.Hoshi = { get g() { return g; }, get view() { return view; }, act: act, get me() { return ME; }, get report() { return report; }, get modal() { return modal; } };
