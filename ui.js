@@ -2,6 +2,7 @@
 (function () {
 'use strict';
 const E = window.Engine, D = E.DEFS, S = E.SPELLS, Sfx = window.Sfx;
+const sndAt = (el, v) => { const r = el && el.getBoundingClientRect(); return { x: r ? r.left + r.width / 2 : undefined, v: v }; };   // 音も、その札のある側から鳴らす
 const app = document.getElementById('app');
 const tipEl = document.getElementById('tip'), fxLayer = document.getElementById('fx'), dragLayer = document.getElementById('dragLayer');
 
@@ -115,8 +116,9 @@ const ringNow = u => (view === 'shop' && !!me && (mineNow(u) || (me.discover && 
 const numNow = u => (view === 'shop' && !!me && (mineNow(u) || (me.discover && !modal)) ? E.numsOf(me) : undefined);
 const mineNow = u => view === 'shop' && !!me && me.shop.concat(me.board, me.hand).includes(u);
 /* 潮族・影の力は、増える量がずっと大きくなる。説明には、今の量を出す */
-const CHEAP = Object.keys(D).filter(i => D[i].cost).map(i => `「${D[i].name}」だけは${D[i].cost}枚。`).join('');
+const CHEAP = `無所属の団員${Object.keys(D).filter(i => D[i].cost === E.COST_NONE).map(i => `と「${D[i].name}」`).join('')}は${E.COST_NONE}枚。`;
 const plusNow = c => (c === 'ushio' ? E.WAVE + (me.wUp || 0) : E.SHADE + (me.kUp || 0));
+const shopNow = () => (me.shopA ? `+${(me.shopUp || 0) + me.shopA}/+${me.shopUp || 0}` : '+' + (me.shopUp || 0));   // お店の団員に付く力
 const waveNow = () => `+${plusNow('ushio') + (me.wA || 0)}/+${plusNow('ushio')}`;
 const shadeNow = () => `+${plusNow('kage') + (me.kA || 0)}/+${plusNow('kage')}`;
 function traitNow(c) { const t = E.TRAITS[c]; if (view === 'shop' && me && c === 'mori') { const n = E.leafOf(me); return `ターン終了時、+${n}/+${n}（「1+年輪」ずつ）。`; } if (view === 'shop' && me && c === 'homura') { const n = E.flameOf(me); return t.replace(`+${E.FLAME}/+${E.FLAME}`, `+${n}/+${n}`).replace(/炭が.*$/, ''); } if (view !== 'shop' || !me || (c !== 'ushio' && c !== 'kage')) return t; const o = c === 'ushio' ? E.WAVE : E.SHADE; return t.replace(`+${o}/+${o}`, c === 'kage' ? shadeNow() : waveNow()); }
@@ -201,8 +203,9 @@ function unitTip(u) {
   if (t) h += `<p>${impBtn(esc(say(t)), u)}</p>`;
   if (!t && !kws.length && !tr) h += `<p>特別な力はない。</p>`;
   h += srcNote(u) + whoNote(u) + growNote(u) + (impShown(u) ? howUp(u) : !impFold() && t.includes(IMP) ? '<p class="imph">札を押すと、強化の仕方が出ます。</p>' : '') + markTip(u) + burnNote(u);
-  if (t.startsWith('名乗り') && banned('onplay')) h += '<p class="nope">禁止カードのため、「名乗り」は働きません。</p>';
+  if (/(^|。)名乗り: /.test(t) && banned('onplay')) h += '<p class="nope">禁止カードのため、「名乗り」は働きません。</p>';
   if (tr) h += `<p class="trait"><b style="color:${E.CLANS[d.clan].col}">${E.CLANS[d.clan].name}の力</b>${esc(say(tr))}${u.golden && d.clan !== 'kiko' && d.clan !== 'all' ? '（「極」は2倍）' : ''}${bondNote(u)}</p>`;
+  if (d.clan === 'none' && !d.token) h += `<p class="trait"><b style="color:${E.CLANS.none.col}">無所属</b>コイン${E.COST_NONE}枚で雇えます。</p>`;
   if (tr && d.clan === 'all') h += `<div class="six">${E.RACES.map(c => `<p><b style="color:${E.CLANS[c].col}">${E.CLANS[c].name}</b>${esc(say(mineNow(u) ? traitNow(c) : E.TRAITS[c]))}</p>`).join('')}</div>`;
   h += partsTip(u);
   h = h.replace('</div>', '</div>' + triTip(u));
@@ -212,7 +215,7 @@ function unitTip(u) {
 }
 const TIPS = {
   coin: `<h3>コイン</h3><p>団員は1人${E.COST_BUY}枚、入れ替えは${E.COST_REROLL}枚。${CHEAP}</p><p>毎晩もらえます。使い残しは、次の夜に持ちこせません。</p>`,
-  hp: `<h3>体力（HP）</h3><p>戦いに負けると減り、0になると脱落します。</p><p>減る数は、相手のお店のランクと、生き残った相手の団員のランクの合計です。</p>`,
+  hp: `<h3>体力（HP）</h3><p>戦いに負けると減り、0になると脱落します。</p><p>減る数は、相手のお店のランクと、生き残った相手の団員のランクの合計です。</p><p>1回に減るのは、第3夜までは${E.dmgCap(3)}、第7夜までは${E.dmgCap(7)}、第8夜からは${E.dmgCap(8)}までです。</p>`,
   up: `<h3>ランクを上げる</h3><p>強い団員が並び、人数も増えます。値段は、毎晩1枚ずつ安くなります。</p><p>力の数が「お店のランク」で決まる団員も、強くなります。</p>`,
   reroll: `<h3>入れ替え</h3><p>並んでいる札を、すべて新しくします。</p>`,
   freeze: `<h3>取り置き</h3><p>今の並びを、次の夜まで残します。</p>`,
@@ -232,6 +235,7 @@ function tipHTML(key) {
   if (k === 's') return spellTip(v, 'shop');
   if (k === 'c') { const c = E.capOf(v); return `<h3>${esc(c.name)}</h3><div class="sub">${E.BOSSES[v] ? 'この章のボス' : '団長'}${c.skill ? '・使う力（1夜に1回）' : '・いつも働く力'}</div><p>${c.skill && c.skill.cost ? `コイン${c.skill.cost}枚: ` : ''}${esc(say(c.text))}</p>${me && g && v === 'suzu' && me.cap === 'suzu' && !banned('captain') ? `<p class="tritip">${E.bellNight(g) ? '今夜は、「戦いへ」を押すともらえる。' : '今夜はもらえない。次は明日の夜。'}</p>` : ''}${me && v === 'hagane' && me.cap === 'hagane' && !banned('captain') ? `<p class="tritip">今は、ボタン1回ごとに+${E.HAGANE * me.rank}%。</p>` : ''}${me && v === 'hina' && me.cap === 'hina' && !banned('captain') ? `<p class="tritip">今は、毎晩${me.pay || 0}枚多く配られる。</p>` : ''}${me && v === me.cap && banned('captain') ? '<p class="nope">禁止カードのため、この力は働きません。</p>' : ''}${gloss(c.text)}`; }
   if (k === 'x') return banTip();
+  if (k === 'q') return stTips[+v] || '';
   if (k === 'm') return CHIP_TIP[v]();
   if (k === 'b') { const t = v === 'coin' && me && me.cap === 'roku' ? TIPS.coin.replace('枚、入れ替え', '枚（今のランクは1枚安い）、入れ替え') : TIPS[v] || ''; return v === 'coin' && me && me.banGot ? t + `<p class="tritip">今夜は、禁止カードの代わりに、${me.banGot}枚多くもらいました。</p>` : t; }
   if (k === 'y') return landTip();
@@ -310,11 +314,11 @@ const CHIP_TIP = {
   bond: () => { const b = topBond(); if (!b) return ''; const nm = E.CLANS[b.c].name, nx = E.BOND.find(x => x > b.n); return `<h3>${nm}の結束 ${b.n}人</h3><p>${b.k > 1 ? `${nm}の力が、今は${b.k}倍です。` : ''}${nx ? `あと${nx - b.n}人で${E.bondOf(nx, b.c)}倍になります。` : 'これが最大です。'}</p><p class="trait"><b style="color:${E.CLANS[b.c].col}">${nm}の力</b>${esc(say(traitNow(b.c)))}</p>${AFF[b.c] ? `<p>得意な相手は${AFF[b.c][0]}、苦手な相手は${AFF[b.c][1]}です。</p>` : ''}${banned('clan') ? '' : `<p>お店のランク${E.FAVOR[0]}から、舞台でいちばん多い種族が必ず1人並びます。ランク${E.FAVOR[1]}からは2人です。</p>`}`; },
   mk: () => `<h3>お店の機巧 +${me.mkA || 0}/+${me.mkH || 0}</h3><p>お店の機巧に、攻撃+${me.mkA || 0}・体力+${me.mkH || 0}が付きます。舞台の機巧にアイテムを使うと増えます。</p><p>${['zenmai', 'haihin'].map(i => `「${D[i].name}」`).join('')}が戦いで出す機巧には、この半分が付きます。</p>`,
   pay: () => `<h3>毎晩のコイン +${me.pay}</h3><p>次の夜から、配られるコインが毎晩${me.pay}枚多くなります。「${E.CAPTAINS.hina.name}」の力で、団員が「極」になるたびに1枚ずつ増えます。</p>`,
-  up: () => `<h3>お店の団員 +${me.shopUp}</h3><p>お店の団員全員に、攻撃+${me.shopUp}・体力+${me.shopUp}が付きます。</p>`,
+  up: () => `<h3>お店の団員 ${shopNow()}</h3><p>お店に並ぶ団員全員に、攻撃力+${(me.shopUp || 0) + (me.shopA || 0)}・体力+${me.shopUp || 0}が付きます。これから並ぶ団員にも付きます。</p><p>「${D.noraneko.name}」「${D.gishi.name}」が、この量を増やします。</p>`,
   burnt: () => { const n = E.coalOf(me), b = me.burnt || 0; return `<h3>炭 ${n}/${n}</h3><p>「炭」は、何回でもくべられます。ほかの団員は1ターンに1回までで、今は${me.fed ? '「済み」' : '「あと1回」'}です。</p><p>今、出てくる「炭」の攻撃力と体力です。3人くべるごとに、1ずつ大きくなります。これまで${b}人くべたので、あと${E.COAL - b % E.COAL}人で${n + 1}/${n + 1}です。</p><p>炭が大きくなるほど、次の団員の力も大きくなります。</p><p>${E.COALERS.map(i => D[i].name).join('・')}</p><p>焔族の種族の力は、炭が${E.FSTEP}大きくなるごとに+1/+1。今は${say(`+${E.flameOf(me)}/+${E.flameOf(me)}`)}です。</p>`; },
   ring: () => `<h3>年輪 ${me.ring || 0}</h3><p>場に1つだけたまる数です。森霊の力で増える攻撃力と体力が、今は次の分だけ大きくなっています。</p><p><b>+${me.ring || 0}</b>（年輪の数）${E.RINGERS.map(i => D[i].name + (E.RMULT[i] ? `（この${E.RMULT[i]}倍）` : '')).join('・')}</p><p><b>+${E.halfOf(me.ring || 0)}</b>（年輪の半分）${E.HALFERS.map(i => D[i].name).join('・')}</p><p><b>+${E.leafOf(me)}</b>（1+年輪）森霊の種族の力</p><p>「年輪を${E.GROW}増やす」団員が働くたびに増えます。「土中育成」の団員を控えに置くと、今は1人につき毎晩${E.restOf(me)}（お店のランク×${E.REST}）増えます。</p>`,
   wave: () => `<h3>潮族の力 ${waveNow()}</h3><p>「護符」が割れるたびに、潮族がずっと増える量です。「${D.amimoto.name}」「${D.odoriko.name}」「${D.banto.name}」「${D.shinen.name}」が、この量を増やします。「${D.shiomaneki.name}」は、攻撃力だけを増やします。</p><p>${E.WAVERS.map(i => `「${D[i].name}」`).join('と')}の力も、いっしょに大きくなります。</p>`,
-  shade: () => `<h3>影の力 ${shadeNow()}</h3><p>倒れるたびに、影がずっと増える量です。「${D.kagenui.name}」「${D.yotaka.name}」「${D.nakime.name}」「${D.kagemusha.name}」が、この量を増やします。「${D.hakamori.name}」は、攻撃力だけを増やします。</p><p>${E.SHADERS.map(i => `「${D[i].name}」`).join('')}の力も、いっしょに大きくなります。</p>`,
+  shade: () => `<h3>影の力 ${shadeNow()}</h3><p>倒れるたびに、影がずっと増える量です。「${D.kagefumi.name}」「${D.kagenui.name}」「${D.yotaka.name}」「${D.nakime.name}」「${D.kagemusha.name}」が、この量を増やします。「${D.komori.name}」「${D.hakamori.name}」は、攻撃力だけを増やします。</p><p>${E.SHADERS.map(i => `「${D[i].name}」`).join('')}の力も、いっしょに大きくなります。</p>`,
   gate: () => `<h3>関所</h3><p>この対戦が終わるまで、お店にランク${[1, 2, 3].filter(t => me.gate[t]).join('・')}の団員が現れません。</p>`,
   item: () => `<h3>アイテム強化 +${me.itemUp}%</h3><p>アイテムで上がる攻撃力と体力が、${me.itemUp}%増えています。</p><p>${E.ITEMERS.map(i => `「${D[i].name}」`).join('')}の力にも乗ります。</p>`
 };
@@ -332,10 +336,10 @@ function chipsHTML() {
   if (me.ring || me.board.concat(me.hand).some(u => !u.sp && (D[u.id].rest || ['kataribe', 'tanemaki', 'okina'].includes(u.id)))) L.push(['ring', 'mori', '年輪', '年輪', me.ring || 0]);
   if (me.wUp || me.wA || me.board.concat(me.hand).some(u => E.WAVERS.includes(u.id))) L.push(['wave', 'ushio', '潮の力', '潮の力', me.wA ? waveNow() : '+' + plusNow('ushio')]);
   if (me.kUp || me.kA || me.board.concat(me.hand).some(u => E.SHADERS.includes(u.id))) L.push(['shade', 'kage', '影の力', '影の力', me.kA ? shadeNow() : '+' + plusNow('kage')]);
-  if (me.board.concat(me.hand).some(u => !u.sp && (E.COALERS.concat(['sumiuri', 'hifuki', 'hanabi']).includes(u.id) || (me.burnt && E.isC(u, 'homura'))))) L.push(['burnt', 'homura', '炭', '炭', E.coalOf(me)]);
+  if (me.board.concat(me.hand).some(u => !u.sp && (E.COALERS.concat(['sumiuri', 'hibana', 'hifuki', 'hanabi']).includes(u.id) || (me.burnt && E.isC(u, 'homura'))))) L.push(['burnt', 'homura', '炭', '炭', E.coalOf(me)]);
   if (me.itemUp) L.push(['item', 'hoshi', 'アイテム', 'アイテム', `+${me.itemUp}%`]);
   if (me.pay) L.push(['pay', 'none', '毎晩コイン', '毎晩のコイン', '+' + me.pay]);
-  if (me.shopUp) L.push(['up', 'none', '全員', '店の全員', '+' + me.shopUp]);
+  if (me.shopUp || me.shopA) L.push(['up', 'none', '全員', '店の全員', shopNow()]);
   if (me.gate) L.push(['gate', 'none', '関所', '関所', [1, 2, 3].filter(t => me.gate[t]).join('') + '<i class="x">なし</i>']);
   if (isPort() && me.board.some(u => u.id === 'gishi')) { const i = L.findIndex(c => c[0] === 'up'); if (i > 1) L.splice(1, 0, L.splice(i, 1)[0]); }
   if (isPort()) L.length = Math.min(L.length, banIds().length > 2 ? 2 : 3);   // 横木に入る数まで
@@ -385,7 +389,7 @@ function netHTML() {
   const why = !c.host ? (R.phase === 'over' ? '部屋を作った人が、結果を見ています。' : '部屋を作った人が始めるのを待っています。') : one ? '友達が1人入ると、始められます。' : off ? 'つながっていない人がいます。戻るのを待つか、はずすと始められます。' : away ? '結果を見ている人が戻ると、始められます。' : `${R.seats.length}人${R.seats.length < N.MAX ? `とコンピューター${N.MAX - R.seats.length}人` : ''}で始めます。`;
   return `<div class="select netsel"><h2>友達とあそぶ</h2><div class="nroom"><div class="ncol"><section class="pbox ninv"><h3>合言葉</h3>${c.host && !c.openOk && !c.kept ? '<p class="nready">部屋を用意しています</p>' : `<p class="nnum">${esc(c.code)}</p>`}${c.host && c.trouble ? `<p class="netmsg">${NET_TROUBLE[c.trouble]}</p>` : `<p>友達に合言葉かリンクを送ってください。リンクを開くと、この部屋に入れます。</p>`}
       <div class="nbtns">${navigator.share ? '<button class="btn primary" data-act="netShare">リンクを送る</button>' : ''}<button class="btn${navigator.share ? '' : ' primary'}" data-act="netCopy">リンクをコピー</button></div>${netNote ? `<p class="nok" role="status">${esc(netNote)}</p>` : ''}</section>
-      <section class="pbox nlv"><h3>難易度</h3>${host ? `<div class="nlvs" role="radiogroup" aria-label="難易度">${LVS.map(k => `<button class="btn small${k === R.level ? ' on' : ''}" role="radio" aria-checked="${k === R.level}" data-act="netLevel" data-k="${k}"${lvOpen(k) ? '' : ` disabled aria-label="${E.LEVELS[k].name}（まだ開いていません）"`}>${E.LEVELS[k].name}</button>`).join('')}</div>` : `<p class="nval"><b class="lv-${R.level}">${L.name}</b></p>`}<h3>禁止カード</h3>${host ? `<div class="nlvs nbs" role="radiogroup" aria-label="禁止カードの枚数">${cardBtns(R.cards, 'netCards')}</div>` : `<p class="nval"><b>${cardSay(R.cards)}</b></p>`}<p class="nsay"><span>${L.say.replace('相手', 'コンピューター')}</span>${R.cards ? '<span>禁止カードは、全員に同じ物がかかります。</span>' : ''}${host && lvRec < LVS.length - 1 ? `<span>「${E.LEVELS[LVS[lvRec + 1]].name}」は、「${E.LEVELS[LVS[lvRec]].name}」で優勝すると開きます。</span>` : ''}</p></section></div>
+      <section class="pbox nlv"><h3>難易度</h3>${host ? `<div class="nlvs" role="radiogroup" aria-label="難易度">${LVS.map(k => `<button class="btn small${k === R.level ? ' on' : ''}" role="radio" aria-checked="${k === R.level}" data-act="netLevel" data-k="${k}"${lvOpen(k) ? '' : ` disabled aria-label="${E.LEVELS[k].name}（まだ開いていません）"`}>${E.LEVELS[k].name}</button>`).join('')}</div>` : `<p class="nval"><b class="lv-${R.level}">${L.name}</b></p>`}<h3>禁止カード</h3>${host ? `<div class="nlvs nbs" role="radiogroup" aria-label="禁止カードの枚数">${cardBtns(R.cards, 'netCards')}</div>` : `<p class="nval"><b>${cardSay(R.cards)}</b></p>`}<p class="nsay"><span>${L.say.replace('<br>', '').replace('相手', 'コンピューター')}</span>${R.cards ? '<span>禁止カードは、全員に同じ物がかかります。</span>' : ''}${host && lvRec < LVS.length - 1 ? `<span>「${E.LEVELS[LVS[lvRec]].name}」で優勝すると、次が開きます。</span>` : ''}</p></section></div>
     <section class="pbox nwho"><h3>集まった人（${R.seats.length}/${N.MAX}）</h3>${netList()}</section></div>
     <div class="ngo"><button class="btn" data-act="netLeave">部屋を出る</button><p role="status">${why}</p>${host ? `<button class="gong${can ? ' ready' : ''}" data-act="netStart" ${can ? '' : 'disabled'}>始める</button>` : '<span class="gsp"></span>'}</div>${host ? '<p class="lvnote">対戦が終わるまで、この画面を開いたままにしてください。閉じると、部屋もなくなります。</p>' : ''}</div>${modalHTML()}`;
 }
@@ -409,15 +413,16 @@ function netBar() {
   if (on) { const long = c.gone || Date.now() - c.lostAt > 12000; if (!long) netT = setTimeout(netBar, 12300 - (Date.now() - c.lostAt)); h = `<span>${c.gone ? '部屋を作った人が抜けました' : c.trouble === 'nobody' ? '部屋を作った人の画面が閉じています。戻るのを待っています' : '通信が切れました。つなぎ直しています'}</span>${long ? '<button class="btn small">コンピューター相手に続ける</button>' : ''}`; }
   if (netBarEl.innerHTML !== h) netBarEl.innerHTML = h; netBarEl.className = h ? 'on' : '';
 }
-const banDrop = () => bans.forEach((k, i) => setTimeout(() => { if (view === 'bans') { Sfx.play('swing'); setTimeout(() => { const el = view === 'bans' && app.querySelectorAll('.bc-st')[i]; if (el) { const q = center(el); FX.hit(q.x, q.y, q.r.width * 1.6); quake(false); Sfx.play('hit'); } }, 620); } }, 420 + i * 420));
+{ const f = FX.firework; FX.firework = (x, y, s) => { f(x, y, s); Sfx.play('firework', { x: x, v: fireV }); }; }   // 花火が開くたびに「ドン、パチパチ」。三本締めの邪魔をしない大きさで
+const banDrop = () => bans.forEach((k, i) => setTimeout(() => { if (view === 'bans') { Sfx.play('page'); setTimeout(() => { const el = view === 'bans' && app.querySelectorAll('.bc-st')[i]; if (el) { const q = center(el); FX.hit(q.x, q.y, q.r.width * 1.6); quake(false); Sfx.play('stamp', { x: q.x }); } }, 620); } }, 420 + i * 420));
 const copyOf = o => JSON.parse(JSON.stringify(o));
 function netClear() { playToken++; ending = null; man = null; modal = null; sel = null; mode = null; toast = ''; hideTip(); if (drag) dropDrag(); fxLayer.innerHTML = ''; FX.clear(); lastBoards = null; bannerEl.className = ''; }
 function netShop() { g = E.netLocal(N.C.S, ME); me = g.players[ME]; bans = Object.keys(me.ban || {}); enterShop(); }
 function netWatch() { g = copyOf(N.C.S); me = g.players[ME]; logEnd(); view = 'watch'; bannerEl.className = ''; }
-function netOver() { g = copyOf(N.C.S); me = g.players[ME]; if (g.seats < N.MAX || N.C.solo) lvClear(); logEnd(); view = 'over'; bannerEl.className = ''; Sfx.play(me.place === 1 ? 'win' : 'lose'); if (me.place === 1) for (let i = 0; i < 9; i++) setTimeout(() => FX.firework(innerWidth * (.1 + Math.random() * .8), innerHeight * (.12 + Math.random() * .4), 110 * P()), i * 330); }
+function netOver() { g = copyOf(N.C.S); me = g.players[ME]; if (g.seats < N.MAX || N.C.solo) lvClear(); logEnd(); view = 'over'; bannerEl.className = ''; Sfx.play(me.place === 1 ? 'champ' : 'over'); if (me.place === 1) fires(); }
 function netShow(why) {   // 届いた対戦の、今の夜を出す
   const c = N.C; if (!c || !c.S) return; netClear(); ME = c.idx; netOn = true; level = c.level;
-  if (why === 'begin') { kept = []; keptSeen = 0; seen = {}; report = null; starSaid = false; Sfx.play('level'); }
+  if (why === 'begin') { kept = []; keptSeen = 0; seen = {}; report = null; starSaid = false; Sfx.play('begin'); }
   if (c.over) netOver(); else if (!c.S.players[ME].alive) netWatch(); else { netShop(); const t = { lent: '戻りました。いないあいだは、コンピューターが代わりに動かしました。', behind: 'つなぎ直しました。この夜のはじめから続けます。', back: '戻りました。この夜のはじめから続けます。', fix: 'ほかの人とそろえるため、この夜のはじめに戻しました。', kept: '続きから始めます。' }[why]; if (t) toast = t; if (why === 'begin') logStart(1); }
   render();
 }
@@ -430,8 +435,8 @@ function netResume(old) {   // 開き直したとき、前の部屋に戻る
   render(); return true;
 }
 if (N && N.ok) Object.assign(N.H, {
-  draw(old) { const R = N.C && N.C.room; netBar(); if (old && R && R.seats.length > old.seats.length) Sfx.play('buy'); if (!modal && !drag && ((view === 'net' && netv === 'room') || (view === 'select' && netCaps()) || netWait() || view === 'watch')) netDraw(); },
-  caps(again) { if (again && (view === 'select' || view === 'bans')) { netDraw(); return; } Pics.need('game', () => { if (!netCaps()) return; netClear(); netOn = false; ME = 0; g = null; me = null; const c = N.C.caps; level = N.C.level; bans = c.bans; view = bans.length && !c.cap ? 'bans' : 'select'; Sfx.play('start'); render(); if (view === 'bans') banDrop(); }); },
+  draw(old) { const R = N.C && N.C.room; netBar(); if (old && R && R.seats.length > old.seats.length) Sfx.play('merchant'); if (!modal && !drag && ((view === 'net' && netv === 'room') || (view === 'select' && netCaps()) || netWait() || view === 'watch')) netDraw(); },
+  caps(again) { if (again && (view === 'select' || view === 'bans')) { netDraw(); return; } Pics.need('game', () => { if (!netCaps()) return; netClear(); netOn = false; ME = 0; g = null; me = null; const c = N.C.caps; level = N.C.level; bans = c.bans; view = bans.length && !c.cap ? 'bans' : 'select'; Sfx.play('go'); render(); if (view === 'bans') banDrop(); }); },
   state(why) { Pics.need('game', () => netShow(why)); },
   night(R, before, packs) {
     if (view === 'watch') { if (N.C.over) netOver(); else netWatch(); render(); return; } if (view !== 'shop' || !netOn || !R.report.of[ME] || !packs[ME]) { if (view === 'shop' && netOn) netShow('behind'); return; }
@@ -458,7 +463,7 @@ const foeSay = l => (l.foe ? `相手のコインは、${l.each > 1 ? '2夜に1�
 const LV_ART = { easy: ['s', 'onigiri'], normal: ['c', 'yami'], hard: ['c', 'raiden'], super: ['u', 'tokoyo'], inferno: ['u', 'entei'] };
 let pickLv = E.LEVELS[store.get('edogate-level')] ? store.get('edogate-level') : 'easy', pickN = E.CARDS.includes(+store.get('edogate-cards')) ? +store.get('edogate-cards') : 0;   // 難易度と、禁止カードの枚数。前にえらんだ物を覚えておく
 /* 記録 edogate-open = 下から続けて優勝した難易度の数。えらべるのは、その1つ上まで */
-const LVS = Object.keys(E.LEVELS), LV_WORDS = ['ふうりん', 'かざぐるま', 'おみこし', 'えんまさま'];   // 合言葉: 2つめ・3つめ・4つめ・5つめの難易度が開く
+const LVS = Object.keys(E.LEVELS);
 let lvRec = Math.max(0, Math.min(LVS.length, Math.floor(+store.get('edogate-open')) || 0)), lvNew = '';   // lvNew: たったいま開いた難易度
 const lvOpen = k => LVS.indexOf(k) <= lvRec, lvBefore = k => E.LEVELS[LVS[LVS.indexOf(k) - 1]].name;
 const lvKept = () => store.get('edogate-open') === String(lvRec);   // この画面で記録が残るか
@@ -490,7 +495,7 @@ function lvUpHTML() {   // 結果の画面: 開いたこと、または次に開
   const i = LVS.indexOf(g.level); if (g.tale || i < 0) return '';
   if (!g.lvUp) return me.place > 1 && i === lvRec && LVS[i + 1] ? `<p class="lvhint">優勝すると、「${E.LEVELS[LVS[i + 1]].name}」が開きます。</p>` : '';
   if (g.lvUp >= LVS.length) return '<section class="pbox lvup"><h3>すべての難易度で優勝しました</h3><p>江戸でいちばんの旅団です。禁止カードを増やすと、もっと難しくなります。</p></section>';
-  return `<section class="pbox lvup"><h3>「${E.LEVELS[LVS[g.lvUp]].name}」が開きました</h3><p>合言葉 <b class="word">${LV_WORDS[g.lvUp - 1]}</b></p><p>${lvKept() ? 'ほかのスマホやパソコンで遊ぶときに入れると、同じ所まで開きます。' : 'この画面では記録が残りません。次に遊ぶときに入れると、同じ所まで開きます。'}</p></section>`;
+  return `<section class="pbox lvup"><h3>「${E.LEVELS[LVS[g.lvUp]].name}」が開きました</h3><p>${lvKept() ? '難易度をえらぶ画面で、えらべるようになりました。' : 'この画面では記録が残りません。<br>閉じると、元にもどります。'}</p></section>`;
 }
 if (!lvOpen(pickLv)) pickLv = LVS[lvRec];
 const cardSay = n => (n ? `${n}枚` : 'なし');
@@ -513,8 +518,9 @@ function levelHTML() {
   };
   return `<div class="select lvsel"><h2>難易度をえらぶ</h2><div class="lvls" role="radiogroup" aria-label="難易度">${LVS.map(card).join('')}</div>
     <section class="pbox lvban"><h3 id="lvb">禁止カード</h3><div class="nlvs" role="radiogroup" aria-labelledby="lvb">${cardBtns(pickN, 'cards')}</div><span class="slots" aria-hidden="true">${[1, 2, 3].map(i => `<i${i <= pickN ? ' class="on"' : ''}>禁</i>`).join('')}</span><p><span>あなただけにかかる、不利な決まりです。</span><span>どれになるかは、くじで決まります。</span></p></section>
-    <p class="lvnote" id="lvn" role="status">${LV_NOTE}</p><div class="lvgo"><button class="btn" data-act="toTitle">もどる</button>${lvRec < LVS.length - 1 ? '<button class="btn lvword" data-act="lvCode">合言葉</button>' : ''}<button class="btn primary" data-act="lvNext">次へ</button></div></div>${modalHTML()}`;
+    <p class="lvnote" id="lvn" role="status">${LV_NOTE}</p><div class="lvgo"><button class="btn" data-act="toTitle">もどる</button><button class="btn stbtn" data-act="stats">${BARS}分析</button><button class="btn primary" data-act="lvNext">次へ</button></div></div>${modalHTML()}`;
 }
+const BARS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2" fill="none" stroke="#ffe98a" stroke-width="3.400" stroke-linecap="round"/></svg>';
 const LOCK = '<span class="lk"><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M10 20v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#e9c478" stroke-width="5"/><rect x="4" y="19" width="32" height="25" rx="5" fill="#e9c478"/><circle cx="20" cy="29" r="3.600" fill="#3a1a08"/><path d="M20 30v7" stroke="#3a1a08" stroke-width="3.400" stroke-linecap="round"/></svg></span>';
 const LV_NOTE = `どの難易度でも、第3夜から毎晩、コンピューターの相手だけ、配られるコインが${-E.LEVELS.normal.foe}枚少なくなります。`;
 function lvMark() {   // えらんだ所だけを書きかえる（札が出てくる動きを、くり返さない）
@@ -524,6 +530,179 @@ function lvMark() {   // えらんだ所だけを書きかえる（札が出て�
 }
 function bansHTML() {
   return `<div class="select bansel"><h2>禁止カード ${bans.length}枚</h2><div class="bcards n${bans.length}">${bans.map((k, i) => banCard(k, i, true)).join('')}</div><button class="gong ready next" data-act="toCaps" style="--i:${bans.length}">団長へ</button><p class="lvnote" style="--i:${bans.length}">最後の夜まで続きます。${netCaps() ? '部屋の全員にかかります。' : 'あなただけにかかります。'}</p></div>`;
+}
+
+/* ---------- 分析の画面 ----------
+   自分: このスマホやパソコンに残した対戦の記録（logRead）から数える。コンピューター: 同じルールで遊ばせて測った数（ref.js の HOSHI_REF）
+   集計の列は、どれも [試合, 優勝, 上半分, 順位の合計, …] */
+const REF = window.HOSHI_REF || null, ST_TABS = [['sum', '成績'], ['clan', '種族'], ['cap', '団長'], ['unit', '団員'], ['item', 'アイテム'], ['hist', '履歴']];
+const ST_F = [['all', 'すべて', x => x.m !== 2]].concat(LVS.map(k => [k, E.LEVELS[k].name, x => x.m === 0 && x.l === k]), [['net', '友達と', x => x.m === 1], ['tale', 'ストーリー', x => x.m === 2]]);
+const ST_OPP = Object.keys(LOG_CLAN).reduce((o, k) => { o[LOG_CLAN[k]] = k; return o; }, {}), ST_NI = ['1〜2', '3〜4', '5〜6', '7〜8', '9〜10', '11〜12', '13〜'];
+const ST_WHO = [['f', 'ふつう', 'イージーの相手と同じ'], ['j', '上手', 'ノーマルの相手と同じ'], ['t', '達人', 'インフェルノの相手と同じ']], ST_RAMP = ['#8a6532', '#c9963a', '#ffd97a'], ST_ME = '#c98b24', ST_PC = '#5c9ede';
+const st = { who: '', tab: 'sum', f: '', sort: 'use', rank: 0, all: false };
+let stTips = [];
+const stTip = h => { stTips.push(h); return ` data-tip="q:${stTips.length - 1}"`; };
+const stRate = (a, b) => (b ? 100 * a / b : 0), stNum = v => (v > 0 && v < 9.95 ? v.toFixed(1) : String(Math.round(v)));   // 小さい割合だけ、小数1けたまで
+const stPc = v => `${stNum(v)}<small>%</small>`, stP = (a, b) => (b ? stPc(stRate(a, b)) : '—'), stPl = (s, n) => (n ? `${(s / n).toFixed(1)}<small>位</small>` : '—');
+const stBar = (v, max, t) => `<span class="sbar"><i style="width:${Math.min(100, Math.max(v > 0 ? 1.5 : 0, 100 * v / max)).toFixed(1)}%"></i>${t == null ? '' : `<u style="left:${Math.min(100, 100 * t / max).toFixed(1)}%"></u>`}</span>`;
+const stShort = c => E.CLANS[c].name.replace('族', ''), stKin = c => `<span class="skin"><i style="background:${E.CLANS[c].col}"></i>${E.CLANS[c].name}</span>`;
+const stBox = (t, sub, h, cls) => `<section class="pbox${cls ? ' ' + cls : ''}"><h3>${t}</h3>${sub ? `<p class="ssub">${sub}</p>` : ''}${h}</section>`;
+const stTable = (head, rows, cls) => `<table class="stt${cls ? ' ' + cls : ''}"><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`;
+const stKeep = () => { store.set('edogate-try', '1'); return store.get('edogate-try') === '1'; };   // 記録が残る場所か
+const stGood = x => x.q > 1 && [x.u, x.i, x.n, x.g].every(v => v && typeof v === 'object') && [x.f, x.o, x.r].every(v => typeof v === 'string');   // こわれた記録は数えない
+
+function stAgg(L) {
+  const T = { n: L.length, win: 0, top: 0, sum: 0, pl: [0, 0, 0, 0, 0, 0, 0, 0], cl: {}, cap: {}, un: {}, it: {}, vs: {}, ni: {}, rk: {}, ban: {}, mix: {}, left: [0, 0], re: 0, sec: 0, big: null };
+  L.forEach(x => {
+    const w = x.p === 1 ? 1 : 0, h = x.p <= x.q / 2 ? 1 : 0, up = (o, k, n) => { const q = o[k] = o[k] || [0, 0, 0, 0, 0]; q[0]++; q[1] += w; q[2] += h; q[3] += x.p; q[4] += n || 0; };
+    T.win += w; T.top += h; T.sum += x.p; T.pl[x.p - 1]++; T.re += x.e || 0; T.sec += x.s || 0; up(T.ban, x.n.length);
+    if (E.RACES.includes(x.k)) up(T.cl, x.k); if (E.CAPTAINS[x.c]) up(T.cap, x.c);
+    Object.keys(x.u).forEach(id => { if (!D[id] || D[id].token) return; up(T.un, id, x.u[id][2]); T.mix[D[id].clan] = (T.mix[D[id].clan] || 0) + x.u[id][1]; });
+    Object.keys(x.i).forEach(id => { if (S[id]) up(T.it, id, x.i[id]); });
+    for (let i = 0; i < x.f.length; i++) {
+      const k = 'WLD'.indexOf(x.f[i]), c = ST_OPP[x.o[i]], b = Math.min(6, i >> 1), r = +x.r[i]; if (k < 0) continue;
+      (T.ni[b] = T.ni[b] || [0, 0, 0])[k]++; if (c) (T.vs[c] = T.vs[c] || [0, 0, 0])[k]++;
+      if (r) { const q = T.rk[i + 1] = T.rk[i + 1] || [0, 0]; q[0]++; q[1] += r; } if (x.g[i] != null) { T.left[0]++; T.left[1] += x.g[i]; }
+    }
+    if (x.x && D[x.x[0]] && (!T.big || x.x[1] + x.x[2] > T.big[1] + T.big[2])) T.big = x.x;
+  });
+  return T;
+}
+const stSum3 = a => a[0] + a[1] + a[2], stTile = (n, t, s) => `<div class="stile"><b>${n}</b><span>${t}</span>${s ? `<em>${s}</em>` : ''}</div>`;
+
+/* 縦の棒。A: [{v: 高さ%, t: 上の字, n: 下の字, c: 色, tip}] */
+const stCols = (A, cls) => `<div class="scols${cls ? ' ' + cls : ''}">${A.map(a => `<div class="scol"${a.tip ? stTip(a.tip) : ''}><div class="sc" style="--v:${a.v.toFixed(1)}">${a.t === '' ? '' : `<b>${a.t}</b>`}<i style="background:${a.c || ST_ME}"></i></div><span>${a.n}</span></div>`).join('')}</div>`;
+/* 折れ線。点は%で置くので、どの幅でも字と点の大きさは同じ。o: {x: [左, 右], y: [上, 下], ys/xs: [[値, 字]…]} */
+function stLine(G, o) {
+  const X = v => (100 * (v - o.x[0]) / (o.x[1] - o.x[0] || 1)).toFixed(2), Y = v => (100 * (v - o.y[0]) / (o.y[1] - o.y[0])).toFixed(2);
+  return `<div class="sline"><div class="splot">${o.ys.map(y => `<hr style="top:${Y(y[0])}%"><span class="syl" style="top:${Y(y[0])}%">${y[1]}</span>`).join('')}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${G.map(s => `<polyline points="${s.p.map(p => X(p[0]) + ',' + Y(p[1])).join(' ')}" stroke="${s.c}"/>`).join('')}</svg>${G.map(s => s.p.map(p => `<span class="sdot" style="left:${X(p[0])}%;top:${Y(p[1])}%;--c:${p[3] || s.c}"${stTip(p[2])}></span>`).join('')).join('')}</div><div class="sxl">${o.xs.map(x => `<span style="left:${X(x[0])}%">${x[1]}</span>`).join('')}</div></div>`;
+}
+const stKeys = K => `<p class="skeys">${K.map(k => `<span><i style="background:${k[0]}"></i>${k[1]}</span>`).join('')}</p>`;
+/* 勝った割合の色: 青=負けやすい 灰=五分 赤=勝ちやすい */
+function stHeat(v) { const a = [47, 106, 168], m = [70, 58, 61], b = [181, 72, 42], t = Math.max(-1, Math.min(1, (v - 50) / 25)), e = t < 0 ? a : b; return `rgb(${m.map((x, i) => Math.round(x + (e[i] - x) * Math.abs(t))).join(',')})`; }
+const stCell = (q, tip) => (q && stSum3(q) ? `<td style="background:${stHeat(stRate(q[0], stSum3(q)))}"${stTip(`<h3>${tip}</h3><p>勝った割合は${stNum(stRate(q[0], stSum3(q)))}%です（${stSum3(q)}戦）。</p>`)}>${Math.round(stRate(q[0], stSum3(q)))}</td>` : '<td class="no">—</td>');
+
+/* ---- 自分の成績 ---- */
+const ST_AGAINST = { kiko: '「腐食」は、大きな機巧の体力を9割けずれます。', ushio: '「全体攻撃」で「護符」をはがすと、潮族は育ちません。', kage: '「全体攻撃」で倒すと、影は育たず、「怨恨」も働きません。', homura: '「全体攻撃」に耐えられる、体力の高い団員を増やしましょう。' };
+function stHints(T) {   // 数がそろったものだけ、直すと効く順に3つまで
+  const H = [], best = Object.keys(T.cl).filter(c => T.cl[c][0] >= 3).sort((a, b) => T.cl[a][3] / T.cl[a][0] - T.cl[b][3] / T.cl[b][0])[0];
+  const bad = Object.keys(T.vs).filter(c => stSum3(T.vs[c]) >= 6).map(c => [c, stRate(T.vs[c][0], stSum3(T.vs[c]))]).sort((a, b) => a[1] - b[1])[0];
+  const ni = Object.keys(T.ni).filter(b => stSum3(T.ni[b]) >= 6).map(b => [b, stRate(T.ni[b][0], stSum3(T.ni[b]))]).sort((a, b) => a[1] - b[1])[0], left = T.left[0] ? T.left[1] / T.left[0] : 0;
+  const slow = REF && T.n >= 3 ? [5, 6, 7, 8].map(t => (T.rk[t] && REF.rk[t] ? [t, T.rk[t][1] / T.rk[t][0], REF.rk[t][1] / REF.rk[t][0]] : null)).filter(Boolean).sort((a, b) => (b[2] - b[1]) - (a[2] - a[1]))[0] : null;
+  if (T.n >= 3 && best && T.cl[best][3] / T.cl[best][0] <= T.sum / T.n) H.push(`<b>${E.CLANS[best].name}が得意</b>です。平均${(T.cl[best][3] / T.cl[best][0]).toFixed(1)}位（${T.cl[best][0]}試合）。`);
+  if (bad && bad[1] < 45) H.push(`<b>${E.CLANS[bad[0]].name}に負けがち</b>です。勝ったのは${stNum(bad[1])}%。${ST_AGAINST[bad[0]] || ''}`);
+  if (T.n >= 3 && left >= 1) H.push(`<b>コインを毎晩${left.toFixed(1)}枚残しています</b>。次の夜には持ちこせません。`);
+  if (slow && slow[2] - slow[1] >= .6) H.push(`<b>お店のランクが低め</b>です。第${slow[0]}夜は平均${slow[1].toFixed(1)}。優勝したコンピューターは${slow[2].toFixed(1)}です。`);
+  if (ni && ni[1] < 42) H.push(`<b>第${ST_NI[ni[0]]}夜に負けがち</b>です。勝ったのは${stNum(ni[1])}%。`);
+  return H.slice(0, 3);
+}
+function stMySum(L, T) {
+  const tale = st.f === 'tale', H = stHints(T), W = tale ? 'クリア' : '優勝', all = logRead().filter(stGood); let h = '';
+  h += `<div class="stiles">${stTile(T.n, '試合')}${stTile(stP(T.win, T.n), W + 'した割合', T.win + '回')}${stTile(stP(T.top, T.n), (tale ? 2 : 4) + '位までに入った割合', T.top + '回')}${stTile(stPl(T.sum, T.n), '平均の順位')}</div><div class="stcols">`;
+  if (st.f === 'all') {
+    const row = (k, n) => { const q = all.filter(ST_F.find(f => f[0] === k)[2]), w = q.filter(x => x.p === 1).length, s = q.reduce((a, x) => a + x.p, 0), r = REF && REF.lv[k] ? REF.lv[k].j[0] : null;
+      return `<tr${stTip(`<h3>${n}</h3><p>${q.length ? `${q.length}試合で優勝${w}回（${stNum(stRate(w, q.length))}%）。平均${(s / q.length).toFixed(1)}位。` : 'まだ遊んでいません。'}</p>${r == null ? '' : `<p>上手なコンピューターが優勝した割合は${stNum(r)}%です。</p>`}`)}><th scope="row">${n}</th><td class="wide">${stBar(stRate(w, q.length), 100, r)}</td><td>${stP(w, q.length)}</td><td>${q.length || '—'}</td><td>${stPl(s, q.length)}</td></tr>`; };
+    h += stBox('難易度ごとの優勝した割合', REF ? '<u></u>は、上手なコンピューターの割合です。' : '', stTable(['難易度', '', '優勝', '試合', '平均'], LVS.map(k => row(k, E.LEVELS[k].name)).concat(all.some(x => x.m === 1) ? [row('net', '友達と')] : []), 'lvt'));
+  } else if (tale) {
+    h += stBox('章ごとのクリアした割合', REF && REF.tale ? '<u></u>は、上手なコンピューターの割合です。' : '', stTable(['章', '', 'クリア', '回数'], E.TALES.map((t, i) => { const q = L.filter(x => +x.l === i), w = q.filter(x => x.p === 1).length, r = REF && REF.tale ? REF.tale[i] : null; return `<tr><th scope="row">第${i + 1}章</th><td class="wide">${stBar(stRate(w, q.length), 100, r)}</td><td>${stP(w, q.length)}</td><td>${q.length || '—'}</td></tr>`; }), 'lvt'));
+  }
+  h += stBox('わかったこと', '', H.length ? `<ul class="shint">${H.map(x => `<li>${x}</li>`).join('')}</ul>` : `<p>${T.n < 3 ? '3試合ほど遊ぶと、得意な種族や負けがちな相手が、ここに出ます。' : '今のところ、目立った弱点はありません。'}</p>`);
+  const hi = Math.max(1, ...T.pl), np = tale ? 4 : 8, half = np / 2;
+  h += stBox('順位の分かれ方', '', stCols(T.pl.slice(0, np).map((n, i) => ({ v: 100 * n / hi, t: n || '', n: i + 1 + '位', c: ST_RAMP[i === 0 ? 2 : i < half ? 1 : 0], tip: `<h3>${i + 1}位</h3><p>${n}回（${stNum(stRate(n, T.n))}%）</p>` }))) + stKeys([[ST_RAMP[2], W], [ST_RAMP[1], `2〜${half}位`], [ST_RAMP[0], `${half + 1}位から下`]]));
+  const nb = Object.keys(T.ni).map(Number).sort((a, b) => a - b);
+  if (nb.length) h += stBox('夜ごとの、戦いに勝った割合', '点線は50%です。', stCols(nb.map(b => { const q = T.ni[b], v = stRate(q[0], stSum3(q)); return { v: v, t: Math.round(v) + '<small>%</small>', n: ST_NI[b], tip: `<h3>第${ST_NI[b]}夜</h3><p>${stSum3(q)}戦 ${q[0]}勝${q[1]}敗${q[2] ? `${q[2]}引き分け` : ''}</p>` }; }), 's50') + '<p class="sax">夜</p>');
+  const R = L.slice(-20); if (R.length >= 3) h += stBox(`最近の${R.length}試合の順位`, '右が新しい試合です。', stLine([{ c: ST_ME, p: R.map((x, i) => [i, x.p, `<h3>${x.p}位</h3><p>${stWhen(x)}　${stWhere(x)}${E.CLANS[x.k] ? '　' + E.CLANS[x.k].name : ''}</p>`, x.p === 1 ? ST_RAMP[2] : 0]) }], { x: [0, R.length - 1], y: [1, np], ys: [[1, '1位'], [half, half + '位'], [np, np + '位']], xs: [] }));
+  const mine = Object.keys(T.rk).map(Number).filter(t => t <= 12 && T.rk[t][0] >= Math.min(3, T.n)).sort((a, b) => a - b);
+  if (mine.length > 2) { const G = [{ c: ST_ME, p: mine.map(t => [t, T.rk[t][1] / T.rk[t][0], `<h3>第${t}夜</h3><p>自分: ランク${(T.rk[t][1] / T.rk[t][0]).toFixed(1)}（${T.rk[t][0]}試合の平均）</p>`]) }]; if (REF && !tale) G.unshift({ c: ST_PC, p: mine.filter(t => REF.rk[t]).map(t => [t, REF.rk[t][1] / REF.rk[t][0], `<h3>第${t}夜</h3><p>優勝したコンピューター: ランク${(REF.rk[t][1] / REF.rk[t][0]).toFixed(1)}</p>`]) });
+    h += stBox('お店のランクの上がり方', '', stLine(G, { x: [1, mine[mine.length - 1]], y: [6, 1], ys: [1, 2, 3, 4, 5, 6].map(r => [r, r]), xs: mine.filter(t => t % 2).map(t => [t, t]) }) + '<p class="sax">夜</p>' + (G.length > 1 ? stKeys([[ST_ME, '自分'], [ST_PC, '優勝したコンピューター']]) : '')); }
+  const bn = Object.keys(T.ban).map(Number).sort(); if (bn.length > 1 || bn[0] > 0) h += stBox('禁止カードの枚数ごと', '', stTable(['枚数', '', '優勝', '試合', '平均'], bn.map(n => { const q = T.ban[n]; return `<tr><th scope="row">${cardSay(n)}</th><td class="wide">${stBar(stRate(q[1], q[0]), 100)}</td><td>${stP(q[1], q[0])}</td><td>${q[0]}</td><td>${stPl(q[3], q[0])}</td></tr>`; }), 'lvt'));
+  const nights = L.reduce((a, x) => a + x.d, 0);
+  h += stBox('そのほか', '', `<dl class="sdl"><div><dt>1試合の長さ</dt><dd>${(nights / T.n).toFixed(1)}<small>夜</small>・${Math.max(1, Math.round(T.sec / T.n / 60))}<small>分</small></dd></div><div><dt>1試合で入れ替えた回数</dt><dd>${(T.re / T.n).toFixed(1)}<small>回</small></dd></div>${T.left[0] ? `<div><dt>1夜に残したコイン</dt><dd>${(T.left[1] / T.left[0]).toFixed(1)}<small>枚</small></dd></div>` : ''}${T.big ? `<div${stTip(unitTip(Object.assign(proto(T.big[0]), { atk: T.big[1], hp: T.big[2] })))}><dt>いちばん大きくなった団員</dt><dd class="sbig"><span class="spic" ${img('u', T.big[0])}></span><span>${esc(D[T.big[0]].name)}<br><span class="snw">攻撃力${kazu(T.big[1])}</span> <span class="snw">体力${kazu(T.big[2])}</span></span></dd></div>` : ''}</dl>`);
+  return h + '</div>';
+}
+const stWhen = x => { const d = new Date(x.t * 1000); return `${d.getMonth() + 1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`; };
+const stWhere = x => (x.m === 2 ? `ストーリー第${+x.l + 1}章` : x.m === 1 ? '友達と' : (E.LEVELS[x.l] || { name: '' }).name);
+
+/* ---- コンピューターの成績 ---- */
+function stPcSum() {
+  const V = LVS.filter(k => REF.lv[k]), rows = V.map(k => `<div class="sgrp"><h4>${E.LEVELS[k].name}</h4>${ST_WHO.map((w, i) => { const q = REF.lv[k][w[0]]; return `<div class="sg"${stTip(`<h3>${E.LEVELS[k].name}・${w[1]}</h3><p>優勝${stNum(q[0])}%、平均${q[1].toFixed(1)}位。</p><p>${w[1]}は、${w[2]}コンピューターが、あなたの席で遊んだ成績です。</p>`)}><span>${w[1]}</span><span class="sbar"><i style="width:${Math.max(1, q[0]).toFixed(1)}%;background:${ST_RAMP[i]}"></i></span><b>${stPc(q[0])}</b></div>`; }).join('')}</div>`).join('');
+  let h = '<div class="stcols">' + stBox('難易度ごとの優勝した割合', 'あなたの席を、3つの腕前のコンピューターに遊ばせました。', rows + `<ul class="swho">${ST_WHO.map((w, i) => `<li><i style="background:${ST_RAMP[i]}"></i><b>${w[1]}</b>${w[2]}腕前</li>`).join('')}</ul>`);
+  h += stBox('難易度ごとの平均の順位', '', stTable(['難易度', 'ふつう', '上手', '達人'], V.map(k => `<tr><th scope="row">${E.LEVELS[k].name}</th>${ST_WHO.map(w => `<td>${REF.lv[k][w[0]][1].toFixed(1)}<small>位</small></td>`).join('')}</tr>`), 'num4'));
+  if (REF.tale) h += stBox('ストーリーのクリアした割合', '上手なコンピューターの成績です。', stTable(['章', '', 'クリア'], REF.tale.map((v, i) => `<tr><th scope="row">第${i + 1}章</th><td class="wide">${stBar(v, 100)}</td><td>${stPc(v)}</td></tr>`), 'lvt lv3'));
+  if (REF.ban) h += stBox('禁止カードを増やすと', `${E.LEVELS[REF.ban.l].name}で、達人が優勝した割合です。`, stTable(['枚数', '', '優勝'], REF.ban.v.map((v, i) => `<tr><th scope="row">${cardSay(i)}</th><td class="wide">${stBar(v, 100)}</td><td>${stPc(v)}</td></tr>`), 'lvt lv3'));
+  return h + '</div>';
+}
+
+/* ---- 種族・団長・団員・アイテム（自分とコンピューターで同じ形） ---- */
+function stRank(o, n, kind, few) {   // 使った割合と成績の表。o: {id: [試合, 優勝, 上半分, 順位の合計, …]}、n: 全体の数、few: 成績の順に並べるときに、いる数
+  const pcm = st.who === 'pc', P = kind === 'u' ? D : kind === 's' ? S : null, nm = id => (P ? P[id].name : kind === 'c' ? E.CAPTAINS[id].name : E.CLANS[id].name), rk = id => (kind === 'u' ? D[id].tier : kind === 's' ? S[id].rank : 0);
+  let ids = Object.keys(o); if (kind === 'u' && st.rank) ids = ids.filter(id => rk(id) === st.rank);
+  const use = id => stRate(o[id][0], n), pl = id => o[id][3] / o[id][0], small = st.sort === 'good' ? ids.filter(id => o[id][0] < few).length : 0;
+  if (st.sort === 'good') ids = ids.filter(id => o[id][0] >= few);
+  ids.sort((a, b) => (st.sort === 'good' ? pl(a) - pl(b) || o[b][0] - o[a][0] : o[b][0] - o[a][0] || pl(a) - pl(b)));
+  const max = Math.max(1, ...ids.map(use)), cut = st.all || ids.length <= 14 ? ids : ids.slice(0, 12), it = kind === 's';
+  const pic = id => (kind === 'k' ? `<i class="sclan" style="background:${E.CLANS[id].col}"></i>` : `<span class="spic${it ? ' sq' : ''}" ${img(kind, id)}></span>`);
+  const tip = id => `${kind === 'u' ? unitTip(proto(id)) : it ? spellTip(id, 'book') : kind === 'c' ? tipHTML('c:' + id) : `<h3>${nm(id)}</h3>`}<p class="trait"><b>${pcm ? 'コンピューター' : '自分'}</b>${o[id][0]}回使い、優勝${o[id][1]}回。平均${pl(id).toFixed(1)}位。${it ? `使った試合では、平均${(o[id][4] / o[id][0]).toFixed(1)}枚。` : kind === 'u' && o[id][4] ? `「極」は${o[id][4]}回。` : ''}</p>`;
+  const rows = cut.map((id, i) => `<tr${stTip(tip(id))}><td class="sno">${i + 1}</td><th scope="row"><div class="snm">${pic(id)}<div><span class="nm">${esc(nm(id))}</span>${stBar(use(id), max)}</div></div></th><td${st.sort === 'use' ? ' class="on"' : ''}>${stPc(use(id))}</td><td>${stP(o[id][1], o[id][0])}</td><td${st.sort === 'good' ? ' class="on"' : ''}>${stPl(o[id][3], o[id][0])}</td></tr>`);
+  const opt = (k, v, t, on) => `<button class="${on ? 'on' : ''}" role="radio" aria-checked="${on}" data-act="${k}" data-v="${v}">${t}</button>`;
+  return `<div class="sopts"><span class="sset" role="radiogroup" aria-label="並べ方">${opt('stSort', 'use', '使った順', st.sort === 'use')}${opt('stSort', 'good', '順位のよい順', st.sort === 'good')}</span>${kind === 'u' ? `<span class="sset" role="radiogroup" aria-label="団員のランク"><em>ランク</em>${[0, 1, 2, 3, 4, 5, 6].map(r => opt('stRank', r, r || '全部', st.rank === r)).join('')}</span>` : ''}</div>`
+    + (rows.length ? stTable(['', { u: '団員', s: 'アイテム', c: '団長', k: '種族' }[kind], '使った', '優勝', '平均'], rows, 'rank') : '<p class="snone">まだ、当てはまる物がありません。</p>')
+    + (small ? `<p class="ssub">使った回数が${few}回より少ない${small}${kind === 's' ? '種類' : kind === 'k' ? '種族' : '人'}は、のせていません。</p>` : '') + (cut.length < ids.length ? `<button class="btn small smore" data-act="stMore">残りの${ids.length - cut.length}${it ? '種類' : '人'}も見る</button>` : '');
+}
+const stSays = { k: '最後の舞台で、いちばん多かった種族で数えています。', c: '', u: '「使った」は、その団員が1夜でも舞台に出た試合の割合です。', s: '「使った」は、そのアイテムを1枚でも使った試合の割合です。' };
+function stClan(T, n, few) {
+  let h = '<div class="stcols">' + stBox('種族ごとの成績', stSays.k, stRank(T.cl, n, 'k', few));
+  if (st.who === 'me') { const V = E.RACES.filter(c => T.vs[c]).sort((a, b) => stRate(T.vs[a][0], stSum3(T.vs[a])) - stRate(T.vs[b][0], stSum3(T.vs[b])));
+    h += stBox('相手の種族ごとの、勝った割合', '点線は50%です。上ほど、負けがちな相手です。', V.length ? stTable(['相手', '', '勝ち', '戦い'], V.map(c => { const q = T.vs[c], k = stSum3(q); return `<tr${stTip(`<h3>${E.CLANS[c].name}との戦い</h3><p>${k}戦 ${q[0]}勝${q[1]}敗${q[2] ? `${q[2]}引き分け` : ''}</p>${ST_AGAINST[c] ? `<p>${ST_AGAINST[c]}</p>` : ''}`)}><th scope="row">${stKin(c)}</th><td class="wide s50">${stBar(stRate(q[0], k), 100)}</td><td>${stP(q[0], k)}</td><td>${k}</td></tr>`; }), 'lvt') : '<p class="snone">まだ記録がありません。</p>');
+  } else {
+    const key = '<p class="skeys"><span><i style="background:rgb(181,72,42)"></i>勝ちやすい</span><span><i style="background:rgb(70,58,61)"></i>五分</span><span><i style="background:rgb(47,106,168)"></i>負けやすい</span></p>';
+    h += stBox('種族の相性', '左の種族が、上の種族と戦って勝った割合（%）です。', `<table class="sheat"><thead><tr><th></th>${E.RACES.map(c => `<th scope="col">${stShort(c)}</th>`).join('')}</tr></thead><tbody>${E.RACES.map(a => `<tr><th scope="row">${stShort(a)}</th>${E.RACES.map(b => stCell(T.mat[a + '-' + b], `${stShort(a)}が${stShort(b)}と戦うと`)).join('')}</tr>`).join('')}</tbody></table>${key}`);
+    h += stBox('強い夜・弱い夜', '夜ごとの、戦いに勝った割合（%）です。', `<table class="sheat"><thead><tr><th></th>${ST_NI.map(t => `<th scope="col">${t}</th>`).join('')}</tr></thead><tbody>${E.RACES.map(a => `<tr><th scope="row">${stShort(a)}</th>${ST_NI.map((t, i) => stCell(T.ni[a + '-' + i], `${E.CLANS[a].name}・第${t}夜`)).join('')}</tr>`).join('')}</tbody></table>${key}`);
+    h += stBox('優勝した旅団にいた団員', '種族ごとに、多かった順の5人です。絵を押すと、名前と力が出ます。', E.RACES.map(c => { const q = T.fin[c]; return q ? `<div class="sfin"><h4>${stKin(c)}</h4><div>${q.map(x => `<span${stTip(unitTip(proto(x[0])) + `<p class="trait"><b>コンピューター</b>${E.CLANS[c].name}で優勝した旅団の${x[1]}%にいました。</p>`)}><span class="spic" ${img('u', x[0])}></span><b>${x[1]}<small>%</small></b></span>`).join('')}</div></div>` : ''; }).join(''));
+  }
+  return h + '</div>';
+}
+function stMix(T) {   // 使った団員の、種族の割合
+  const C = E.RACES.concat('all', 'none').filter(c => T.mix[c]), n = C.reduce((a, c) => a + T.mix[c], 0); if (!n) return '';
+  return stBox('舞台に出した団員の種族', '', `<div class="smix">${C.map(c => `<i style="flex:${T.mix[c]};background:${E.CLANS[c].col}"${stTip(`<h3>${E.CLANS[c].name}</h3><p>${stNum(stRate(T.mix[c], n))}%</p>`)}></i>`).join('')}</div><p class="skeys">${C.map(c => `<span><i style="background:${E.CLANS[c].col}"></i>${E.CLANS[c].name} ${stNum(stRate(T.mix[c], n))}%</span>`).join('')}</p>`, 'wide');
+}
+function stHist(L) {
+  return `<ul class="shist">${L.slice(-30).reverse().map(x => `<li class="pbox"><b class="spl${x.p === 1 ? ' p1' : x.p <= x.q / 2 ? ' p2' : ''}">${x.p}<small>位</small></b><div><p class="sh1">${stWhere(x)}${E.CLANS[x.k] ? stKin(x.k) : ''}</p><p class="sh2">${stWhen(x)}　${E.CAPTAINS[x.c] ? esc(E.CAPTAINS[x.c].name) + '　' : ''}${x.d}夜${x.n.length ? `　禁止${x.n.length}枚` : ''}</p></div><div class="sbd">${(Array.isArray(x.z) ? x.z : []).filter(u => D[u[0]]).map(u => `<span class="spic${u[1] ? ' gold' : ''}" ${img('u', u[0])}${stTip(unitTip(Object.assign(proto(u[0]), { golden: !!u[1], atk: u[2], hp: u[3] })))}></span>`).join('')}</div></li>`).join('')}</ul>${L.length > 30 ? '<p class="snone">新しいほうから30試合です。</p>' : ''}`;
+}
+
+/* ---- 組み立て ---- */
+function stBody() {
+  stTips = []; const pcm = st.who === 'pc';
+  if (pcm) {
+    if (st.tab === 'sum') return stPcSum();
+    const few = 100, n = REF.g * 8, note = `<p class="snote">インフェルノの相手と同じコンピューター8人が、${REF.g}試合遊んだ成績です。だれが使っても同じなら、優勝は12.5%、平均は4.5位になります。</p>`;
+    return note + (st.tab === 'clan' ? stClan(REF, n, few) : `<div class="stone">${stBox({ cap: '団長ごとの成績', unit: '団員ごとの成績', item: 'アイテムごとの成績' }[st.tab], stSays[{ cap: 'c', unit: 'u', item: 's' }[st.tab]], st.tab === 'cap' ? stRank(REF.cap, n, 'c', few) : st.tab === 'unit' ? stRank(REF.un, n, 'u', few) : stRank(REF.it, n, 's', few))}</div>`);
+  }
+  const all = logRead().filter(stGood), F = ST_F.find(f => f[0] === st.f) || ST_F[0], L = all.filter(F[2]);
+  if (!L.length) return `<div class="stone"><section class="pbox sempty"><h3>自分の記録は、まだありません</h3><p>1試合終えると、ここに出ます。途中でやめた対戦は数えません。</p>${REF ? '<p>それまでは、「コンピューター」の成績を目安にできます。</p>' : ''}</section></div>`;
+  const T = stAgg(L), few = Math.min(3, Math.max(1, Math.ceil(T.n / 4)));
+  if (st.tab === 'sum') return stMySum(L, T);
+  if (st.tab === 'clan') return stClan(T, T.n, few);
+  if (st.tab === 'hist') return stHist(L);
+  return `<div class="stone">${st.tab === 'unit' ? stMix(T) : ''}${stBox({ cap: '団長ごとの成績', unit: '団員ごとの成績', item: 'アイテムごとの成績' }[st.tab], stSays[{ cap: 'c', unit: 'u', item: 's' }[st.tab]], st.tab === 'cap' ? stRank(T.cap, T.n, 'c', few) : st.tab === 'unit' ? stRank(T.un, T.n, 'u', few) : stRank(T.it, T.n, 's', few))}</div>`;
+}
+function statsHTML() {
+  const all = logRead().filter(stGood), chips = ST_F.map(f => [f[0], f[1], all.filter(f[2]).length]).filter(f => f[2]), me1 = st.who === 'me';
+  return `<div class="stats"><div class="sthead"><button class="btn small" data-act="stBack">もどる</button><h2>分析</h2>${REF ? `<div class="stwho" role="radiogroup" aria-label="だれの成績か">${[['me', '自分'], ['pc', 'コンピューター']].map(w => `<button class="${st.who === w[0] ? 'on' : ''}" role="radio" aria-checked="${st.who === w[0]}" data-act="stWho" data-v="${w[0]}">${w[1]}</button>`).join('')}</div>` : ''}</div>
+    <div class="sttabs" role="tablist">${ST_TABS.filter(t => me1 || t[0] !== 'hist').map(t => `<button role="tab" class="${st.tab === t[0] ? 'on' : ''}" aria-selected="${st.tab === t[0]}" data-act="stTab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>
+    <div class="stbody" id="stb" tabindex="-1">${me1 && chips.length > 1 ? `<div class="stchips" role="radiogroup" aria-label="どの対戦を数えるか">${chips.map(f => `<button role="radio" class="${st.f === f[0] ? 'on' : ''}" aria-checked="${st.f === f[0]}" data-act="stF" data-v="${f[0]}">${f[1]}<small>${f[2]}</small></button>`).join('')}</div>` : ''}${me1 ? '' : all.length ? '' : '<p class="snote">自分の記録は、まだありません。1試合終えると、「自分」に出ます。</p>'}${stBody()}${me1 && all.length ? `<p class="snote">${stKeep() ? '記録は、遊んだスマホやパソコンごとに残ります。' : 'この画面では記録が残りません。ページを閉じると消えます。'}途中でやめた対戦は数えません。</p>` : ''}</div></div>`;
+}
+function stOpen() {   // 記録があれば自分、なければコンピューターから
+  const all = logRead().filter(stGood); if (!st.who || (st.who === 'me' && !all.length && REF)) st.who = all.length || !REF ? 'me' : 'pc';
+  if (!all.some((ST_F.find(f => f[0] === st.f) || [0, 0, () => false])[2])) st.f = (ST_F.find(f => all.some(f[2])) || ST_F[0])[0];
+  view = 'stats'; Sfx.play('go'); render();
+}
+function stAct(name, v) {
+  const el = document.getElementById('stb'), y = el ? el.scrollTop : 0, same = name === 'stSort' || name === 'stRank' || name === 'stMore';
+  if (name === 'stWho') { st.who = v; if (v === 'pc' && st.tab === 'hist') st.tab = 'sum'; st.all = false; } else if (name === 'stTab') { st.tab = v; st.all = false; } else if (name === 'stF') { st.f = v; st.all = false; }
+  else if (name === 'stSort') st.sort = v; else if (name === 'stRank') { st.rank = +v; st.all = false; } else if (name === 'stMore') st.all = true;
+  render(); const n = document.getElementById('stb'); if (n) n.scrollTop = same || name === 'stF' ? y : 0;
+  const f = name !== 'stMore' && app.querySelector(`[data-act="${name}"][data-v="${v}"]`); if (f && f.focus) f.focus({ preventScroll: true });
 }
 
 /* ---------- 物語 ---------- */
@@ -564,10 +743,17 @@ function sceneEnd() {
   clearInterval(typing); typing = null; const t = tale;
   if (t.part === 'open') { sceneGo(0, 'before'); return; }
   if (t.part === 'before') { taleReady(t.ch); return; }
-  if (t.part === 'after' && t.ch === TALES.length - 1) { Pics.need('dawn', () => { sceneGo(t.ch, 'end'); Sfx.play('win'); fires(7); }); return; }
-  view = 'over'; render(); Sfx.play('triple');
+  if (t.part === 'after' && t.ch === TALES.length - 1) { Pics.need('dawn', () => { sceneGo(t.ch, 'end'); Sfx.play('champ'); fires(); }); return; }
+  view = 'over'; render(); Sfx.play('unlock');
 }
-const fires = n => { for (let i = 0; i < n; i++) setTimeout(() => FX.firework(innerWidth * (.1 + Math.random() * .8), innerHeight * (.12 + Math.random() * .4), 110 * P()), i * 330); };
+let fireV = .55, fireT = [];
+const firesOff = () => { fireT.forEach(clearTimeout); fireT = []; Sfx.hush(); };
+const fires = () => { fireT.forEach(clearTimeout); fireT = [];
+  const up = (t, x, s, v) => fireT.push(setTimeout(() => { fireV = v; FX.firework(innerWidth * x, innerHeight * (.12 + Math.random() * .36), s * P()); fireV = .55; }, t)), any = () => .1 + Math.random() * .8;
+  [0, 420, 840].forEach((t, i) => up(t, [.24, .76, .5][i], 90, .16));           // すぐに、遠くの花火
+  up(3856, .22, 115, .5); up(3990, .78, 115, .4);                                  // 1本目の「パン」
+  up(6704, .16, 115, .5); up(6830, .5, 115, .4); up(6960, .84, 115, .4);           // 2本目の「パン」
+  up(9552, .5, 230, .6); for (let i = 0; i < 9; i++) up(9790 + i * 250, any(), i % 3 ? 135 : 185, .42); };   // 3本目の「パン」から、一気に
 /* 準備: 団長とお土産を選ぶ */
 function taleReady(ch) {
   const team = taleTeam(), gs = taleGifts(); talePick = { ch: ch, cap: team.includes(taleRec.cap) ? taleRec.cap : 'mina', gift: gs.includes(taleRec.gift) ? taleRec.gift : gs[gs.length - 1] || null };
@@ -603,8 +789,7 @@ function taleWon() {   // 記録を付ける。同じ試合で2度は付けな�
 }
 const plainWord = s => String(s).normalize('NFKC').replace(/[\s　]/g, '').replace(/[ァ-ヶ]/g, x => String.fromCharCode(x.charCodeAt(0) - 96));
 function codeHTML() {
-  const lv = modal.code === 2;
-  return `<div class="veil" data-act="close"><div class="dialog homedlg codedlg" role="dialog" aria-label="合言葉を入れる"><h2>合言葉を入れる</h2><p>${lv ? '優勝して難易度が開いたときの合言葉を入れると、同じ所まで開きます。' : '章をクリアしたときに出た合言葉を入れると、その次の章から遊べます。'}</p>
+  return `<div class="veil" data-act="close"><div class="dialog homedlg codedlg" role="dialog" aria-label="合言葉を入れる"><h2>合言葉を入れる</h2><p>章をクリアしたときに出た合言葉を入れると、その次の章から遊べます。</p>
     <input id="taleWord" type="text" maxlength="12" autocomplete="off" enterkeyhint="done" aria-label="合言葉" placeholder="ひらがなで入れる"><p class="codemsg" id="codeMsg" role="status">${modal.msg || ''}</p><div class="homebtns"><button class="btn" data-act="close">やめる</button><button class="btn primary" data-act="taleWord">決める</button></div></div></div>`;
 }
 /* 対戦中: 土地のきまりとボスの力 */
@@ -774,7 +959,7 @@ function guideStep() {
   if (g.turn === 1) {
     if (me.board.length) return { k: 'go', at: 'gong', t: '準備ができました', p: '「戦いへ」を押すと、戦いが始まります。' + (netOn ? '全員が押すと、始まります。' : '攻撃する相手を自分で選びたいときは、「マニュアル」に切り替えます。') };
     if (me.hand.some(u => !u.sp)) return held ? null : { k: 'place', at: 'hand', t: '舞台に出しましょう', p: '雇った団員は下の控えにいます。青い舞台へ引っぱってください。' };
-    if (me.gold >= E.COST_BUY) return { k: 'buy', at: 'purse', t: `${payTip()}1人雇えます`, p: '上に並んだ札を1枚、青い舞台へ引っぱってください。' };
+    if (me.gold >= Math.min(E.COST_BUY, ...me.shop.map(u => E.buyCost(me, u)))) return { k: 'buy', at: 'purse', t: `${payTip()}1人雇えます`, p: '上に並んだ札を1枚、青い舞台へ引っぱってください。' };
     return null;
   }
   if (!guideOk.spell && !held && me.board.length && me.hand.some(u => u.sp)) return { k: 'spell', at: 'hand', t: 'アイテムは1回だけ使えます', p: '札に「団員に重ねる」とあれば団員の上へ、「舞台で使う」とあれば舞台へ引っぱります。' };
@@ -857,7 +1042,7 @@ function modalHTML() {
       h += `<div class="book-tier">ランク${t}（${ids.length}種）</div><div class="row">${ids.map(id => tokHTML(proto(id), { tip: 'd:' + id })).join('')}</div>`;
     }
     h += `<div class="book-tier">アイテム（${Object.keys(S).length}種）</div><div class="row">${Object.keys(S).map(id => tokHTML({ uid: 'xs-' + id, sp: id }, { tip: 's:' + id, cost: S[id].gate ? null : S[id].cost })).join('')}</div>`;
-    h = `<div class="book-tier">種族の力</div><p class="bookp">${bondRule()}</p><div class="traits">${Object.keys(E.TRAITS).map(c => `<p><b style="color:${E.CLANS[c].col}">${E.CLANS[c].name}</b>${esc(say(E.TRAITS[c]))}</p>`).join('')}</div>` + h
+    h = `<div class="book-tier">種族の力</div><p class="bookp">${bondRule()}</p><div class="traits">${Object.keys(E.TRAITS).map(c => `<p><b style="color:${E.CLANS[c].col}">${E.CLANS[c].name}</b>${esc(say(E.TRAITS[c]))}</p>`).join('')}<p><b style="color:${E.CLANS.none.col}">${E.CLANS.none.name}</b>種族の力はありません。どのランクでも、コイン${E.COST_NONE}枚で雇えます。</p></div>` + h
       + `<div class="book-tier">禁止カード（${Object.keys(E.BANS).length}種）</div><div class="bcards all">${Object.keys(E.BANS).map((k, i) => banCard(k, i)).join('')}</div>`;
     return `<div class="veil" data-act="close"><div class="dialog wide book" role="dialog" aria-label="団員図鑑"><div class="dhead"><h2>団員図鑑</h2><button class="btn" data-act="close">閉じる</button></div>
       <div class="scroll">${h}</div></div></div>`;
@@ -917,6 +1102,7 @@ function overHTML() {
 
 let dropRect = null;   // 引っぱって離した札の位置。ここから置き場所まで動かす
 function render() {
+  if (fireT.length && view !== 'over' && view !== 'scene') firesOff();
   if (netOn && N.C) N.save();
   if (ending) return;   // ターン終了時の力を見せている間も描き直さない
   if (drag && drag.on) return;   // 引っぱっている間は描き直さない。離したときに必ず描き直す
@@ -926,8 +1112,8 @@ function render() {
   const old = new Map(); if (view === 'shop') app.querySelectorAll('.phase-shop .row .tok').forEach(el => old.set(el.dataset.uid, el.getBoundingClientRect()));
   if (dropRect) old.set(dropRect.uid, dropRect.r);
   const tbg = view === 'scene' ? sceneBg() : view === 'story' ? (taleDone() >= TALES.length ? 't8' : 't0') : view === 'prep' ? 't' + (talePick.ch + 1) : view === 'over' && g.tale ? 't' + (g.tale.ch + 1) : '';
-  const bg = document.getElementById('bg'); bg.className = tbg ? (view === 'scene' ? 'full' : 'far') : view === 'title' ? 'full' : ['level', 'bans', 'select', 'over', 'net', 'watch'].includes(view) ? 'hall' : '';
-  bg.style.backgroundImage = `url(img/${tbg || view === 'title' ? tbg || (isPort() ? 'title_p' : 'title') : ['level', 'bans', 'select', 'over', 'net', 'watch'].includes(view) ? 'hall' : 'board'}.webp?v=${V})`;
+  const bg = document.getElementById('bg'); bg.className = tbg ? (view === 'scene' ? 'full' : 'far') : view === 'title' ? 'full' : ['level', 'bans', 'select', 'over', 'net', 'watch', 'stats'].includes(view) ? 'hall' : '';
+  bg.style.backgroundImage = `url(img/${tbg || view === 'title' ? tbg || (isPort() ? 'title_p' : 'title') : ['level', 'bans', 'select', 'over', 'net', 'watch', 'stats'].includes(view) ? 'hall' : 'board'}.webp?v=${V})`;
   app.classList.remove('still');
   if (view === 'title') app.innerHTML = titleHTML();
   else if (view === 'net') { const f = document.activeElement, k = f && f.id, v = f && f.value, wl = app.querySelector('.nwho'), y = wl ? wl.scrollTop : 0; app.innerHTML = netHTML(); if (k === 'netName' || k === 'netCode') { const n = document.getElementById(k); if (n && document.activeElement !== n) { n.value = v; n.focus({ preventScroll: true }); } } if (y) { const w = app.querySelector('.nwho'); if (w) w.scrollTop = y; } }
@@ -936,6 +1122,7 @@ function render() {
   else if (view === 'scene') app.innerHTML = sceneHTML();
   else if (view === 'prep') app.innerHTML = prepHTML();
   else if (view === 'level') app.innerHTML = levelHTML();
+  else if (view === 'stats') app.innerHTML = statsHTML();
   else if (view === 'bans') app.innerHTML = bansHTML();
   else if (view === 'select') app.innerHTML = selectHTML();
   else if (view === 'shop') app.innerHTML = shopHTML();
@@ -1017,16 +1204,16 @@ function syncRows(boards, instant) {
   boards.forEach((units, si) => {
     const row = rows[si], keep = {};
     units.forEach(u => { keep[u.uid] = 1; });
-    Array.from(row.children).forEach(el => { if (!keep[el.dataset.uid]) { if (!instant) { deathFx(el); died = true; } el.remove(); } });
+    Array.from(row.children).forEach(el => { if (!keep[el.dataset.uid]) { if (!instant) { deathFx(el); died = sndAt(el); } el.remove(); } });
     units.forEach((u, i) => {
       let el = row.querySelector(`.tok[data-uid="${u.uid}"]`);
-      if (!el) { el = mkTok(u); if (!instant) { el.classList.add('enter'); born = true; } }
+      if (!el) { el = mkTok(u); if (!instant) { el.classList.add('enter'); born = { x: undefined }; } }
       updateTok(el, u);
       if (row.children[i] !== el) row.insertBefore(el, row.children[i] || null);
       el.style.gridArea = cellOf(i, units.length, si === 1, true);
     });
   });
-  if (died) Sfx.play('death'); else if (born) Sfx.play('summon');
+  if (died) Sfx.play('death', died); if (born) Sfx.play('summon', born);
   if (!instant) app.querySelectorAll('#rowA .tok, #rowB .tok').forEach(el => {
     const b = before.get(el.dataset.uid); if (!b) return;
     const a = el.getBoundingClientRect(), dx = b.left - a.left, dy = b.top - a.top;
@@ -1045,7 +1232,7 @@ async function lunge(from, to, safe) {
     { transform: `translate(${dx * .7}px,${dy * .7}px) scale(1.08) rotate(${tilt * .7}deg)`, offset: .62, easing: 'cubic-bezier(.3,0,.2,1)' },
     { transform: 'none' }], { duration: dur / speed });
   an.onfinish = () => { a.style.zIndex = ''; a.classList.remove('fx'); };
-  await wait(dur * .3); Sfx.play('swing'); await wait(dur * .22);
+  await wait(dur * .3); Sfx.play('swing', { x: ca.x, r: Math.min(1.7, Math.sqrt(speed)) }); await wait(dur * .22);
 }
 function whoShow(L) {   // 自分のほかの団員を強くした力だけ。返すのは、強くなった団員の数
   const S = {}, up = {};
@@ -1060,7 +1247,7 @@ function whoShow(L) {   // 自分のほかの団員を強くした力だけ。�
 }
 async function showHit(e, cur) {
   const ranged = e.hits.filter(h => h.src && !blasting[h.src] && !(cur && (h.src === cur.from || h.src === cur.to)));
-  if (ranged.length) { ranged.forEach(h => orb(cel(h.src), cel(h.uid))); Sfx.play('zap'); await wait(300); }
+  if (ranged.length) { ranged.forEach(h => orb(cel(h.src), cel(h.uid))); Sfx.play('zap', sndAt(cel(ranged[0].uid))); await wait(300); }
   blasting = {}; const sum = {}, blocked = {}, bit = {}, half = {}, safe = {};
   e.hits.forEach(h => { if (h.safe) safe[h.uid] = 1; else if (h.ward) blocked[h.uid] = 1; else { sum[h.uid] = (sum[h.uid] || 0) + h.amt; if (h.bite) bit[h.uid] = 1; if (h.half) half[h.uid] = 1; } });
   // 数字と揺れ
@@ -1069,8 +1256,8 @@ async function showHit(e, cur) {
   Object.keys(blocked).forEach(uid => { const el = cel(uid); if (el) { const q = center(el); FX.ward(q.x, q.y, q.r.width); pop(el, '護符', 'block', -10); } });
   Object.keys(safe).forEach(uid => { const el = cel(uid); if (el) { const q = center(el); FX.ward(q.x, q.y, q.r.width); pop(el, '無敵', 'safe', -10); } });
   if (total > 0) quake(worst >= 8);
-  if (Object.keys(blocked).length) Sfx.play('ward');
-  if (total > 0) Sfx.play(total >= 12 ? 'bighit' : 'hit');
+  { const w = Object.keys(blocked)[0], t = Object.keys(sum).sort((a, b) => sum[b] - sum[a])[0]; if (w) Sfx.play('ward', sndAt(cel(w)));
+    if (total > 0) { const down = e.boards.reduce((n, L) => n + L.filter(u => sum[u.uid] && u.hp <= 0).length, 0), big = down > 2 || (worst > hitTop && worst > 4); Sfx.play(big ? 'bighit' : 'hit', sndAt(cel(t))); hitTop = Math.max(hitTop, worst); if (Object.keys(bit).length) Sfx.play('venom', sndAt(cel(Object.keys(bit)[0]))); } }   // 重い音は、この戦いでいちばん大きな一撃と、3人以上が倒れたとき
   const bsum = {};
   (e.buffs || []).forEach(b => { const x = bsum[b.uid] || (bsum[b.uid] = { a: 0, h: 0, kw: [] }); if (b.keep) x.keep = 1; if (b.say) { x.kw.push(b.say); x.keep = 1; } else if (b.kw) x.kw.push((E.KEYWORDS[b.kw] || E.TERMS[b.kw]).name); else { x.a += b.a; x.h += b.h; } });
   Object.keys(bsum).forEach(uid => { const el = cel(uid), x = bsum[uid]; if (!el) return; const q = center(el); FX.buff(q.x, q.y, q.r.width); popBuff(el, uid, x, sum[uid] ? 26 : 0, x.keep ? 'keep' : ''); });
@@ -1081,12 +1268,12 @@ async function showHit(e, cur) {
   await wait((ranged.length || total ? 430 : 300) + (whoN > 1 ? 650 : whoN ? 200 : 0));
 }
 /* 焔族の全体攻撃: 相手の列を炎がなめる。腐食が付くと緑になる */
-let blasting = {};
+let blasting = {}, hitTop = 0;
 async function blastFx(e) {
   const el = cel(e.uid); blasting[e.uid] = 1; if (!el) return;
   const row = document.getElementById(el.closest('#rowA') ? 'rowB' : 'rowA'), r = row.getBoundingClientRect(), s = document.createElement('div');
   el.classList.add('fx'); setTimeout(() => el.classList.remove('fx'), 600 / speed); s.className = 'blast' + (e.acid ? ' acid' : ''); s.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;animation-duration:${.62 / speed}s`; fxLayer.appendChild(s); setTimeout(() => s.remove(), 700 / speed);
-  setMsg(e.acid ? '全体攻撃（腐食）' : '全体攻撃'); Sfx.play('zap'); await wait(300);
+  setMsg(e.acid ? '全体攻撃（腐食）' : '全体攻撃'); Sfx.play('blast', { x: r.left + r.width / 2 }); if (e.acid) Sfx.play('venom'); await wait(300);
 }
 function widen(evs) {   // 選び方で並ぶ人数が増えたときだけ、列の形を変える
   const gm = app.querySelector('.phase-combat'); if (!gm) return; const n = evs.reduce((m, e) => e.boards ? Math.max(m, e.boards[0].length, e.boards[1].length) : m, 0);
@@ -1096,8 +1283,8 @@ async function playCombat() {
   const token = ++playToken; let evs = report.human.events, k = 0;
   cmap = {}; cmax = {}; lastBoards = null; noteKey = null; outNote = '';
   let last = null, cur = null;
-  const msg = setMsg;
-  Sfx.play('start');
+  const msg = setMsg; hitTop = 0;
+  Sfx.play(speed > 1 ? 'battle2' : 'battle');
   for (;;) {
    for (; k < evs.length; k++) {
     const e = evs[k]; if (token !== playToken) return;
@@ -1105,12 +1292,12 @@ async function playCombat() {
     if (skip || catchUp) continue;
     if (e.t === 'start') { syncRows(e.boards, true); banner(e.first === 0 ? '先手' : '後手'); await wait(1250); }
     else if (e.t === 'say') {   // 物語: 土地のきまりとボスの力を、名前つきで見せる
-      const nm = e.boss ? `「${E.BOSSES[e.boss].name}」の力` : `きまり「${E.LANDS[e.land].name}」`; rowSay(e.side, nm); msg(nm); Sfx.play('spell');
+      const nm = e.boss ? `「${E.BOSSES[e.boss].name}」の力` : `きまり「${E.LANDS[e.land].name}」`; rowSay(e.side, nm); msg(nm); Sfx.play('skill');
       if (e.boss) { const c = document.getElementById('foePic'); if (c) { c.classList.remove('pulse'); void c.offsetWidth; c.classList.add('pulse'); } }
       await wait(420); (e.pops || []).forEach(x => { const el = cel(x[0]); if (el) { pop(el, x[1], 'cut'); el.classList.remove('hitshake'); void el.offsetWidth; el.classList.add('hitshake'); } }); if ((e.pops || []).length) { quake(false); Sfx.play('hit'); } await wait(620);
     }
     else if (e.t === 'cap') { const c = document.getElementById(e.side === 0 ? 'capMe' : 'foePic'); if (c) { c.classList.remove('pulse'); void c.offsetWidth; c.classList.add('pulse'); } msg(e.side === 0 ? 'あなたの団長の力' : '相手の団長の力'); await wait(380); }
-    else if (e.t === 'fx') { const el = cel(e.uid); if (el) { el.classList.add('fx'); setTimeout(() => el.classList.remove('fx'), 600 / speed); if (e.ban) { pop(el, '禁止', 'forbid'); quake(true); Sfx.play('bighit'); } msg(e.ban ? `禁止カード「${E.BANS[e.ban].name}」` : D[cmap[e.uid].id].name + 'の力'); } await wait(380); }
+    else if (e.t === 'fx') { const el = cel(e.uid); if (el) { el.classList.add('fx'); setTimeout(() => el.classList.remove('fx'), 600 / speed); if (e.ban) { pop(el, '禁止', 'forbid'); quake(true); Sfx.play('stamp', sndAt(el)); } msg(e.ban ? `禁止カード「${E.BANS[e.ban].name}」` : D[cmap[e.uid].id].name + 'の力'); } await wait(380); }
     else if (e.t === 'attack') { syncRows(e.boards); cur = { from: e.from, to: e.to }; msg(''); await lunge(e.from, e.to, e.safe); }
     else if (e.t === 'blast') { await blastFx(e); }
     else if (e.t === 'hit') { await showHit(e, cur); cur = null; }
@@ -1177,16 +1364,16 @@ function burnFx(card, to, delay) {
   c.className = c.className.replace(/ (enter|sel|cant|tri-now|lifted|join|target-ok)/g, ''); c.style.cssText += `;position:absolute;margin:0;left:${a.left}px;top:${a.top}px;--u:${a.width}px;z-index:5`; fxLayer.appendChild(c);
   const an = c.animate([{ transform: 'none', filter: 'none' }, { transform: `translate(0,${-a.height * .06}px) scale(1.06)`, filter: `brightness(1.5) ${hot1}`, offset: .4 }, { transform: `translate(${dx}px,${dy}px) scale(.16) rotate(16deg)`, filter: `brightness(2.2) ${hot1}` }], { duration: 520, delay: delay || 0, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'both' });
   FX.buff(a.left + a.width / 2, a.top + a.height / 2, a.width, '255,140,60');
-  an.onfinish = () => { c.remove(); if (view === 'shop') { FX.hit(b.x, b.y, b.r.width); Sfx.play('hit'); } }; setTimeout(() => c.remove(), 1400 + (delay || 0));
+  an.onfinish = () => { c.remove(); if (view === 'shop') { FX.hit(b.x, b.y, b.r.width); Sfx.play('burn', { x: b.x }); } }; setTimeout(() => c.remove(), 1400 + (delay || 0));
 }
-function showGain(old, cards, wait1) {
+function showGain(old, cards, wait1, sound0) {
   const fire = me.fire || []; me.fire = []; if (dropRect) fire.forEach(f => { if (f.uid === dropRect.uid && cards[f.uid]) cards[f.uid].r = dropRect.r; });
   const ch = unitsOf().filter(u => old[u.uid]).map(u => { const o = old[u.uid]; return { uid: u.uid, x: { a: Math.max(0, u.atk - o.atk), h: Math.max(0, u.hp - o.hp), kw: E.KW.filter(k => u[k] && !o[k]).map(k => KW_MARK[k]) } }; }).filter(c => c.x.a || c.x.h || c.x.kw.length);
   if (!ch.length && !fire.length) return;
   setTimeout(() => {
     if (view !== 'shop') return;
     fire.forEach((f, i) => burnFx(cards[f.uid], tokOf(f.to), i * 140));
-    setTimeout(() => { if (view === 'shop') ch.forEach(c => { const el = tokOf(c.uid); if (el) { popBuff(el, c.uid, c.x, 0); el.classList.add('fx'); setTimeout(() => el.classList.remove('fx'), 600); } }); }, fire.length ? 440 : 0);
+    setTimeout(() => { if (view === 'shop') { if (ch.length && (sound0 !== 'spell' || fire.length)) Sfx.play('buff'); ch.forEach(c => { const el = tokOf(c.uid); if (el) { popBuff(el, c.uid, c.x, 0); el.classList.add('fx'); setTimeout(() => el.classList.remove('fx'), 600); } }); } }, fire.length ? 440 : 0);
   }, wait1);
 }
 /* ターン終了時の力を、左の団員から順に見せてから戦いへ進む。画面を押すと早く進む */
@@ -1203,7 +1390,7 @@ async function growShow(steps) {
     if (s.fire.some(f => tokOf(f.uid))) await w(430);
     if (s.say && by && !tk.fast) popBuff(by, s.by, { a: 0, h: 0, kw: [s.say] }, 0);
     s.ch.forEach(c => { const el = tokOf(c.uid); if (!el) return; put(el, c.atk, c.hp, c.ward); const o = tot[c.uid] = tot[c.uid] || { a: 0, h: 0, n: 0 }; o.a += Math.max(0, c.a); o.h += Math.max(0, c.h); if (c.a || c.h) o.n++; if (tk.fast) return; const q = center(el); FX.buff(q.x, q.y, q.r.width); popBuff(el, c.uid, { a: Math.max(0, c.a), h: Math.max(0, c.h), kw: (s.fire.some(f => f.to === c.uid && f.id === 'sumi') ? ['炭をくべた'] : []).concat(c.ward ? [KW_MARK.ward] : []).concat(c.rup ? ['年輪+' + c.rup] : []) }, 0); });
-    if (s.up) { me.shop.forEach(u => { const el = tokOf(u.uid); if (el) { put(el, u.atk, u.hp); if (!tk.fast) popBuff(el, u.uid, { a: s.up, h: s.up, kw: [] }, 0); } }); const b = app.querySelector('[data-chip="up"] b'); if (b) b.textContent = '+' + s.upAll; }
+    if (s.up) { me.shop.forEach(u => { const el = tokOf(u.uid); if (el) { put(el, u.atk, u.hp); if (!tk.fast) popBuff(el, u.uid, { a: s.up, h: s.up, kw: [] }, 0); } }); const b = app.querySelector('[data-chip="up"] b'); if (b) b.textContent = s.upA ? `+${s.upAll + s.upA}/+${s.upAll}` : '+' + s.upAll; }
     const rc = s.ring === undefined ? null : app.querySelector('[data-chip=ring] b'); if (rc && rc.textContent !== String(s.ring)) { rc.textContent = s.ring; if (!tk.fast) rc.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.5)' }, { transform: 'scale(1)' }], 360); }   // 場の年輪も、その場で増やす
     if (!tk.fast) Sfx.play('buff');
     await w(T); if (by) by.classList.remove('fx');
@@ -1258,7 +1445,7 @@ function showKept() {   // 前の戦いで育ち、ずっと残る分
 function bondUp(was) {   // 結束の段階が上がったら、その種族を光らせて知らせる
   const now = bondMap(), c = E.RACES.filter(k => now[k] > was[k]).sort((a, b) => now[b] - now[a])[0]; if (!c) return;
   if (!toast) toast = `${E.CLANS[c].name}が${E.bondCount(me, c)}人になり、${E.CLANS[c].name}の力が${now[c]}倍になりました。`;
-  setTimeout(() => { if (view !== 'shop') return; Sfx.play('triple'); me.board.forEach(u => { const el = E.isC(u, c) && tokOf(u.uid); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width * .8); el.classList.add('fx'); setTimeout(() => el.classList.remove('fx'), 900); } }); const chip = app.querySelector('[data-chip="bond"]'); if (chip) chip.classList.add('up'); }, 420);
+  setTimeout(() => { if (view !== 'shop') return; Sfx.play('star'); me.board.forEach(u => { const el = E.isC(u, c) && tokOf(u.uid); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width * .8); el.classList.add('fx'); setTimeout(() => el.classList.remove('fx'), 900); } }); const chip = app.querySelector('[data-chip="bond"]'); if (chip) chip.classList.add('up'); }, 420);
 }
 let starSaid = false;   // 星霊の力の案内は、1試合に1回だけ
 function triNote() { toast = `「${D[me.lastTriple].name}」が3人そろって「極」になりました。${me.pay ? `毎晩のコインが、合わせて${me.pay}枚増えます。` : '舞台に出すとごほうびがもらえます。'}`; Sfx.play('triple'); setTimeout(() => { const el = app.querySelector('#handRow .tok.golden:last-child'); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width); quake(false); } }, 60); }
@@ -1278,7 +1465,12 @@ function whoList(u) {
   const w = WHO[u.id]; if (!w || !mineNow(u)) return null; if (u.id === 'tanemaki' && me.board.includes(u)) return null;
   const from = u.id === 'yakusha' ? me.hand : me.board; return from.filter(x => x !== u && !x.sp && (w[0] ? E.has(x, w[0]) : /「全体攻撃」/.test(D[x.id].text ? D[x.id].text(1, x) : '')));
 }
+function weakNote(u) {   // 旅の楽師・鍛冶屋の親方
+  const w = view === 'shop' && me && (me.board.includes(u) || me.hand.includes(u) || me.shop.includes(u)) ? E.weakOf(me, u) : null;
+  return `<p class="tritip">${w ? `今、一番弱い味方は「${esc(D[w.id].name)}」（攻撃力${kazu(w.atk)}・体力${kazu(w.hp)}）です。` : '一番弱い味方は、自分を除いて、攻撃力と体力の合計が一番小さい団員です。'}${u.id === 'gakushi' ? '追加する2人は、くじで決まります。' : ''}</p>`;
+}
 function whoNote(u) {
+  if (u.id === 'gakushi' || u.id === 'oyakata') return weakNote(u);
   const L = whoList(u); if (!L) return ''; const n = [...new Set(L.map(x => D[x.id].name))], w = WHO[u.id][1].replace('2回', u.golden ? '3回' : '2回');
   return `<p class="tritip">${L.length ? `${w}、${n.map(x => `「${esc(x)}」`).join('')}。` : u.id === 'yakusha' ? '控えには、名乗りを持つ団員がいない。' : '今は、当てはまる味方が舞台にいない。'}</p>`;
 }
@@ -1316,28 +1508,39 @@ function waitHTML() {
 function settleWait() {
   if (view !== 'shop' || !me) return;
   if (me.wait) { const w = me.wait.map(c => c), had = w.length; E.settleHand(g, me); const left = me.wait || [], got = w.filter(c => !left.includes(c)); if (got.length) { if (!toast) toast = `${got.map(c => `「${nameOf(c)}」`).join('')}が控えに入りました。`; } if (!me.wait) waitHide = false; else if (left.length > had) waitHide = false; }
-  if (hold) { const c = holdItem(); if (!c) hold = null; else if (!handFull()) { const h = hold; hold = null; if (h.sp) doIt(() => E.buySpell(g, me), 'coin'); else doIt(() => hire(me.shop.findIndex(u => u.uid === h.uid)), 'coin'); } }
+  if (hold) { const c = holdItem(); if (!c) hold = null; else if (!handFull()) { const h = hold; hold = null; if (h.sp) doIt(() => E.buySpell(g, me), 'buy'); else doIt(() => hire(me.shop.findIndex(u => u.uid === h.uid)), 'buy'); } }
 }
 /* 雇う・買うとき、控えも舞台もいっぱいなら、使う物を選ぶ画面を出す */
-function getOr(fn, h) { if (doIt(fn, 'coin')) return true; if (toast.startsWith('控えがいっぱい')) { hold = h; toast = ''; sel = null; } return false; }
+function getOr(fn, h) { if (doIt(fn, 'buy')) return true; if (toast.startsWith('控えがいっぱい')) { hold = h; toast = ''; sel = null; } return false; }
 const buyOr = i => { const u = me.shop[i]; return getOr(() => hire(i), { uid: u && u.uid }); }, spellOr = () => getOr(() => E.buySpell(g, me), { sp: me.spell });
 function doIt(fn, sound) {
-  toast = ''; me.lastTriple = null; me.fire = []; const d0 = me.discover, h0 = me.hand.map(u => u.uid), pw0 = [me.wUp || 0, me.kUp || 0, me.wA || 0];
+  toast = ''; me.lastTriple = null; me.fire = []; const gold0 = me.gold, d0 = me.discover, h0 = me.hand.map(u => u.uid), pw0 = [me.wUp || 0, me.kUp || 0, me.wA || 0, me.kA || 0, me.shopA || 0];
   const m0 = [me.mkA || 0, me.mkH || 0], st0 = E.starPlan(g, me); const was = view === 'shop' ? bondMap() : null, old = {}, cards = view === 'shop' ? grabShop() : {}; unitsOf().forEach(u => { old[u.uid] = Object.assign({}, u); });
   twinMsg = ''; const err = fn(), fired = (me.fire || []).slice(); if (!err && twinMsg) toast = twinMsg;
   if (err) { toast = err; Sfx.play('error'); return false; }
-  const got = view === 'shop' && sound !== 'coin' && me.discover && !d0 && !S[me.discover[0]] ? gainSay(old, h0) : ''; if (!me.discover || !d0) discSay = got; if (got) discHold = setTimeout(discOpen, 1700);
-  { const w = (me.wUp || 0) - pw0[0], k = (me.kUp || 0) - pw0[1], a = (me.wA || 0) - pw0[2]; if (!toast && !got && view === 'shop' && (w > 0 || k > 0 || a > 0)) toast = w > 0 ? `潮の力が${w}増えて、今は${waveNow()}。` : a > 0 ? `潮の力の攻撃が${a}増えて、今は${waveNow()}。` : `影の力が${k}増えて、今は${shadeNow()}。`; } if (got && !toast) toast = got; showGain(old, cards, sound === 'spell' ? 50 : 250); if (was) bondUp(was);
+  const got = view === 'shop' && sound !== 'buy' && sound !== 'gain' && me.discover && !d0 && !S[me.discover[0]] ? gainSay(old, h0) : ''; if (!me.discover || !d0) discSay = got; if (got) discHold = setTimeout(discOpen, 1700);
+  if (!toast && !got && view === 'shop' && (me.shopA || 0) > pw0[4]) toast = `お店の団員が、ずっと強くなりました。今は${say(shopNow())}。`;
+  { const w = (me.wUp || 0) - pw0[0], k = (me.kUp || 0) - pw0[1], a = (me.wA || 0) - pw0[2], b = (me.kA || 0) - pw0[3]; if (!toast && !got && view === 'shop' && (w > 0 || k > 0 || a > 0 || b > 0)) toast = b > 0 ? `影の力の攻撃が${b}増えて、今は${shadeNow()}。` : w > 0 ? `潮の力が${w}増えて、今は${waveNow()}。` : a > 0 ? `潮の力の攻撃が${a}増えて、今は${waveNow()}。` : `影の力が${k}増えて、今は${shadeNow()}。`; } if (got && !toast) toast = got; showGain(old, cards, sound === 'spell' || sound === 'skill' ? 50 : 250, sound); if (was) bondUp(was);
   const n0 = me.wait ? me.wait.length : 0; if (n0 > (doIt.n || 0)) waitHide = false; settleWait(); doIt.n = me.wait ? me.wait.length : 0;
+  if (sound !== 'sell' && me.gold > gold0) setTimeout(() => Sfx.play('coin'), sound === 'page' ? 620 : 140);
   if (me.lastTriple) triNote();
-  else if (sound) Sfx.play(sound);
+  else if (sound) { const u = sound === 'place' && me.board.find(x => h0.includes(x.uid)); Sfx.play(u && (u.golden || D[u.id].tier > 3) ? 'place2' : sound, u ? sndAt(tokOf(u.uid)) : undefined); }
   if (!toast && fired.length) toast = burnSay(fired, old);
   if (!toast && ((me.mkA || 0) > m0[0] || (me.mkH || 0) > m0[1])) toast = `機巧の力で、お店の機巧もずっと${say(`+${(me.mkA || 0) - m0[0]}/+${(me.mkH || 0) - m0[1]}`)}になりました。`;
   if (!toast && !st0 && !starSaid && (E.starPlan(g, me) || {}).cost) { starSaid = true; toast = '星霊が舞台に出ました。「アイテム強化」のボタンで、コイン1枚からアイテムを強くできます。'; }
   return true;
 }
 function bellNote() { if (me.bell && !toast) toast = `スズの力で、「${me.bell}」が控えに入りました。`; me.bell = null; }
-function enterShop() { view = 'shop'; lastGold = 0; if (guideOn && g.turn > 4) guideEnd(); sel = null; mode = null; toast = ''; hold = null; waitHide = false; doIt.n = me.wait ? me.wait.length : 0; lootNote(); if (me.lastTriple && !toast) triNote(); bellNote(); taleNote(); banner(`第${g.turn}夜`); }
+function wardNote() {
+  const q = me.morn, k = kept; me.morn = null; if (!q || !me.board) return;
+  const L = me.board.filter(u => q.u.includes(u.uid)), say = [];
+  if (L.length) say.push(`${L.slice(0, 3).map(u => `「${D[u.id].name}」`).join('')}${L.length > 3 ? `ほか${L.length - 3}人` : ''}に「護符」が付きました。`);
+  if (q.w > 0) say.push(`潮の力が${q.w}増えて、今は${waveNow()}。`);
+  if (say.length && !toast) toast = 'ターン開始時の力で、' + say.join('');
+  L.forEach(u => setTimeout(() => { if (view !== 'shop' || modal) return; const el = tokOf(u.uid); if (el) { const q = center(el); FX.buff(q.x, q.y, q.r.width, '150,210,255'); popBuff(el, u.uid, { a: 0, h: 0, kw: ['護符'] }, 0); } }, k.some(c => c.uid === u.uid) ? 2200 : 950));
+}
+const nightSnd = () => Sfx.play(me.peddler ? 'merchant' : 'night');
+function enterShop() { view = 'shop'; lastGold = 0; if (guideOn && g.turn > 4) guideEnd(); sel = null; mode = null; toast = ''; hold = null; waitHide = false; doIt.n = me.wait ? me.wait.length : 0; lootNote(); if (me.lastTriple && !toast) triNote(); bellNote(); taleNote(); wardNote(); banner(`第${g.turn}夜`); }
 function act(name, ds) {
   ds = ds || {};
   if (hurry() && name !== 'mute') return;
@@ -1358,7 +1561,10 @@ function act(name, ds) {
     const t = document.getElementById('rtab' + i); if (from && t) t.focus({ preventScroll: true });
     return;
   }
-  if (name === 'toSelect') { view = 'level'; Sfx.play('start'); render(); return; }
+  if (name === 'stats') { stOpen(); return; }
+  if (name === 'stBack') { view = 'level'; render(); return; }
+  if (name === 'stWho' || name === 'stTab' || name === 'stF' || name === 'stSort' || name === 'stRank' || name === 'stMore') { stAct(name, ds.v); return; }
+  if (name === 'toSelect') { view = 'level'; Sfx.play(lvNew ? 'unlock' : 'go'); render(); return; }
   if (name === 'toTitle') { view = 'title'; Sfx.play('click'); render(); return; }
   if (name === 'level') {
     const n = document.getElementById('lvn'), no = !lvOpen(ds.k); if (n) { n.innerHTML = no ? `「${E.LEVELS[ds.k].name}」は、まだえらべません。先に「${lvBefore(ds.k)}」で優勝してください。` : LV_NOTE; n.classList.toggle('no', no); }
@@ -1368,19 +1574,19 @@ function act(name, ds) {
   if (name === 'cards') { pickN = +ds.n; store.set('edogate-cards', String(pickN)); Sfx.play('pick'); lvMark(); return; }
   if (name === 'lvNext') {
     if (!lvOpen(pickLv)) pickLv = LVS[lvRec]; lvNew = '';
-    level = pickLv; bans = E.drawBans(seed, pickN); view = bans.length ? 'bans' : 'select'; Sfx.play('start'); render();
+    level = pickLv; bans = E.drawBans(seed, pickN); view = bans.length ? 'bans' : 'select'; Sfx.play('go'); render();
     banDrop();
     return;
   }
   if (netWait() && !['home', 'homeYes', 'close', 'netLend', 'netSolo', 'netQuit'].includes(name)) return;
-  if (name === 'net') { view = 'net'; netv = 'door'; netMsg = ''; netInv = false; Sfx.play('start'); render(); return; }
-  if (name === 'netMake') { const n = netName(); N.make(n); netv = 'room'; netMsg = netNote = ''; Sfx.play('level'); render(); return; }
+  if (name === 'net') { view = 'net'; netv = 'door'; netMsg = ''; netInv = false; Sfx.play('go'); render(); return; }
+  if (name === 'netMake') { const n = netName(); N.make(n); netv = 'room'; netMsg = netNote = ''; Sfx.play('go'); render(); return; }
   if (name === 'netJoin') {
     const e = document.getElementById('netCode'), v = (e ? e.value : '').normalize('NFKC').replace(/\D/g, ''); netCodeIn = v; const n = netName(); if (v.length !== 5) { netMsg = '友達から聞いた、5けたの数字を入れてください。'; Sfx.play('click'); render(); const q = document.getElementById('netCode'); if (q) q.focus({ preventScroll: true }); return; }
-    N.join(v, n); netv = 'room'; netMsg = netNote = ''; Sfx.play('level'); render(); return;
+    N.join(v, n); netv = 'room'; netMsg = netNote = ''; Sfx.play('go'); render(); return;
   }
   if (name === 'netHelp') { modal = { netHelp: 1 }; Sfx.play('click'); render(); if (view === 'net') app.classList.add('still'); return; }
-  if (name === 'netBack') { Sfx.play('start'); if (!netResume(true)) render(); return; }
+  if (name === 'netBack') { Sfx.play('go'); if (!netResume(true)) render(); return; }
   if (name === 'netLevel') { if (!lvOpen(ds.k)) return; Sfx.play('pick'); N.level(ds.k); return; }
   if (name === 'netCards') { Sfx.play('pick'); N.cards(+ds.n); return; }
   if (name === 'netShare') { const u = N.link(); navigator.share({ title: 'エドロワ ～江戸中バトルロワイヤル～', text: `エドロワで対戦しよう。合言葉は「${N.C.code}」`, url: u }).catch(() => {}); return; }
@@ -1390,33 +1596,33 @@ function act(name, ds) {
   }
   if (name === 'netOut') { Sfx.play('click'); N.out(+ds.i); return; }
   if (name === 'netLend') { Sfx.play('click'); N.lend(+ds.i); return; }
-  if (name === 'netStart') { if (N.start(N.C.room.level)) Sfx.play('level'); return; }
+  if (name === 'netStart') { if (N.start(N.C.room.level)) Sfx.play('go'); return; }
   if (name === 'netLeave') { if (N.C && N.C.host && N.C.room && N.C.room.seats.length > 1) { modal = { out: 1 }; Sfx.play('click'); render(); return; } Sfx.play('click'); N.leave(); netv = 'door'; netMsg = ''; view = 'net'; modal = null; render(); return; }
   if (name === 'netQuit') { Sfx.play('click'); netQuit(); return; }
-  if (name === 'netSolo') { modal = null; Sfx.play('start'); if (N.solo()) { toast = ''; netBar(); render(); } return; }
-  if (name === 'story') { hideTip(); modal = null; tale = null; g = null; me = null; view = 'story'; Sfx.play('start'); render(); return; }
-  if (name === 'taleCode' || name === 'lvCode') { modal = { code: name === 'lvCode' ? 2 : 1 }; Sfx.play('click'); render(); const n = document.getElementById('taleWord'); if (n) n.focus({ preventScroll: true }); return; }
+  if (name === 'netSolo') { modal = null; Sfx.play('go'); if (N.solo()) { toast = ''; netBar(); render(); } return; }
+  if (name === 'story') { hideTip(); modal = null; tale = null; g = null; me = null; view = 'story'; Sfx.play('go'); render(); return; }
+  if (name === 'taleCode') { modal = { code: 1 }; Sfx.play('click'); render(); const n = document.getElementById('taleWord'); if (n) n.focus({ preventScroll: true }); return; }
   if (name === 'taleWord') {
-    const n = document.getElementById('taleWord'), w = n ? plainWord(n.value) : '', lv = !!modal && modal.code === 2, inT = TL.chapters.findIndex(c => c.word === w), inL = LV_WORDS.indexOf(w), k = lv ? inL : inT;
-    if (k < 0) { const m = document.getElementById('codeMsg'); if (m) m.textContent = !w ? '合言葉を入れてください。' : inT >= 0 ? 'これはストーリーモードの合言葉です。ストーリーモードの画面で入れてください。' : inL >= 0 ? 'これは難易度の合言葉です。「はじめる」のあとの画面で入れてください。' : 'この合言葉は見つかりません。もう一度たしかめてください。'; Sfx.play('click'); if (n) n.focus({ preventScroll: true }); return; }
-    if (lv) { if (k + 1 > lvRec) lvSet(k + 1); } else if (k + 1 > taleDone()) { taleRec.done = k + 1; taleSave(); } modal = null; Sfx.play('win'); render(); return;
+    const n = document.getElementById('taleWord'), w = n ? plainWord(n.value) : '', k = TL.chapters.findIndex(c => c.word === w);
+    if (k < 0) { const m = document.getElementById('codeMsg'); if (m) m.textContent = w ? 'この合言葉は見つかりません。もう一度たしかめてください。' : '合言葉を入れてください。'; Sfx.play('click'); if (n) n.focus({ preventScroll: true }); return; }
+    if (k + 1 > taleDone()) { taleRec.done = k + 1; taleSave(); } modal = null; Sfx.play('unlock'); render(); return;
   }
-  if (name === 'taleCh') { const ch = +ds.ch; if (ch > taleDone()) return; Sfx.play('start'); if (ch === 0 && !taleDone()) sceneGo(0, 'open'); else sceneGo(ch, 'before'); return; }
+  if (name === 'taleCh') { const ch = +ds.ch; if (ch > taleDone()) return; Sfx.play('go'); if (ch === 0 && !taleDone()) sceneGo(0, 'open'); else sceneGo(ch, 'before'); return; }
   if (name === 'sceneNext') {
     if (view !== 'scene') return; if (typing) { clearInterval(typing); typing = null; const p = document.getElementById('sayT'); if (p) p.textContent = p.textContent; return; }
-    if (tale.i + 1 < sceneLines().length) { tale.i++; Sfx.play('pick'); render(); typeOut(); } else sceneEnd(); return;
+    if (tale.i + 1 < sceneLines().length) { tale.i++; Sfx.play('page'); render(); typeOut(); } else sceneEnd(); return;
   }
   if (name === 'sceneSkip') { if (view !== 'scene') return; Sfx.play('click'); if (tale.part === 'open') tale.part = 'before'; sceneEnd(); return; }
   if (name === 'taleCap') { talePick.cap = taleRec.cap = ds.cap; taleSave(); Sfx.play('pick'); render(); return; }
   if (name === 'taleGift') { talePick.gift = taleRec.gift = ds.k; taleSave(); Sfx.play('pick'); render(); return; }
-  if (name === 'taleRetry') { const c = g.tale.ch; g = null; me = null; taleReady(c); Sfx.play('start'); return; }
+  if (name === 'taleRetry') { const c = g.tale.ch; g = null; me = null; taleReady(c); Sfx.play('go'); return; }
   if (name === 'taleGo') {
     if (view !== 'prep') return; const q = talePick; seed = (seed * 1103515245 + 12345) | 0; bans = []; level = null;
     g = E.newGame(seed, q.cap, { tale: { ch: q.ch, gift: q.gift, cheer: cheerOf(q.ch) } }); kept = []; keptSeen = 0; ME = 0; netOn = false; me = g.players[0]; seen = {}; report = null; man = null; starSaid = false; logStart(2);
-    E.startTurn(g); enterShop(); Sfx.play('level'); render(); return;
+    E.startTurn(g); enterShop(); Sfx.play('begin'); render(); return;
   }
   if (name === 'land') { if (!g || !g.tale) return; hideTip(); modal = { land: 1 }; Sfx.play('click'); render(); return; }
-  if (name === 'toCaps') { view = 'select'; Sfx.play('start'); render(); return; }
+  if (name === 'toCaps') { view = 'select'; Sfx.play('go'); render(); return; }
   if (name === 'bans') { modal = { bans: 1 }; Sfx.play('click'); render(); return; }
   if (name === 'peek') { modal = { peek: +ds.i }; Sfx.play('click'); render(); return; }
   if (name === 'close') { modal = null; render(); return; }
@@ -1433,10 +1639,10 @@ function act(name, ds) {
   if (name === 'start' && netCaps()) { N.cap(ds.cap); Sfx.play('pick'); netDraw(); return; }
   if (name === 'start') {
     g = E.newGame(seed, ds.cap, { bans: bans, level: level || 'easy' }); kept = []; keptSeen = 0; ME = 0; netOn = false; me = g.players[0]; seen = {}; report = null; man = null; starSaid = false; logStart(0);
-    E.startTurn(g); enterShop(); Sfx.play('level');
+    E.startTurn(g); enterShop(); Sfx.play('begin');
   } else if (name === 'again' && netOn) {
     const c = N.C; if (!c || c.solo) { netQuit(); return; } if (c.gone) { N.leave(); N.H.stop('closed'); return; }
-    N.back(); netClear(); netOn = false; ME = 0; g = null; me = null; view = 'net'; netv = 'room'; netNote = ''; Sfx.play('start');
+    N.back(); netClear(); netOn = false; ME = 0; g = null; me = null; view = 'net'; netv = 'room'; netNote = ''; Sfx.play('go');
   } else if (name === 'again' && g && g.tale) {
     act('story'); return;
   } else if (name === 'again') {
@@ -1473,7 +1679,7 @@ function act(name, ds) {
     else if (name === 'reroll') { doIt(() => { const err = E.reroll(g, me); if (!err && rec) rec.e++; return err; }, 'reroll'); sel = null; }
     else if (name === 'star') {
       const s = E.starPlan(g, me);
-      if (doIt(() => E.starUp(g, me), 'triple')) { toast = `アイテムで上がる攻撃力と体力が、ずっと${s.pct}%増えました（${s.smith ? `うちハガネの力で+${s.smith}%。` : ''}合わせて+${me.itemUp}%）。`; setTimeout(() => { const el = view === 'shop' && (s.uid ? tokOf(s.uid) : document.getElementById('capMe')); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width); pop(el, `強化\n+${s.pct}%`, 'buff keep'); } }, 60); }
+      if (doIt(() => E.starUp(g, me), 'star')) { toast = `アイテムで上がる攻撃力と体力が、ずっと${s.pct}%増えました（${s.smith ? `うちハガネの力で+${s.smith}%。` : ''}合わせて+${me.itemUp}%）。`; setTimeout(() => { const el = view === 'shop' && (s.uid ? tokOf(s.uid) : document.getElementById('capMe')); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width); pop(el, `強化\n+${s.pct}%`, 'buff keep'); } }, 60); }
     }
     else if (name === 'way') {
       const m = !isMan(); store.set('edogate-way', m ? 'manual' : 'auto'); isMan.v = m; Sfx.play('click'); sel = null; mode = null; hideTip();
@@ -1484,9 +1690,9 @@ function act(name, ds) {
     else if (name === 'skill') {
       const sk = E.CAPTAINS[me.cap].skill;
       if (sk && sk.target) { mode = mode === 'skill' ? null : 'skill'; sel = null; Sfx.play('pick'); }
-      else withFx(() => E.useSkill(g, me), 'spell');
+      else withFx(() => E.useSkill(g, me), 'skill');
     }
-    else if (name === 'pick') doIt(() => E.pickDiscover(g, me, +ds.i), 'coin');
+    else if (name === 'pick') doIt(() => E.pickDiscover(g, me, +ds.i), 'gain');
     else if (name === 'go') {
       hideTip(); sel = null; mode = null; toast = '';
       if (me.wait) { E.settleHand(g, me); if (me.wait) { waitHide = false; Sfx.play('error'); render(); return; } }   // 受け取り待ちを決めてから戦う
@@ -1500,10 +1706,10 @@ function act(name, ds) {
     if (name === 'hit') { if (man && man.ask && man.sel) man.done(man.sel); return; }
     if (name === 'next' && combatDone) {
       playToken++; fxLayer.innerHTML = ''; FX.clear(); lastBoards = null;
-      if (netOn) { const c = N.C; if (!c || !c.S) { netQuit(); return; } if (c.over) netOver(); else if (!me.alive) netWatch(); else { netShop(); showKept(); } if (c.gone && !c.solo && !c.over) { modal = { bye: 1 }; netBar(); } render(); return; }
-      if ((!me.alive || g.over) && g.tale) { g.tale.out = g.turn; E.finishGame(g); taleWon(); logEnd(); if (me.place === 1) { Sfx.play('win'); fires(7); sceneGo(g.tale.ch, 'after'); return; } view = 'over'; Sfx.play('lose'); }
-      else if (!me.alive || g.over) { E.finishGame(g); lvClear(); logEnd(); view = 'over'; Sfx.play(me.place === 1 ? 'win' : 'lose'); if (me.place === 1) for (let i = 0; i < 9; i++) setTimeout(() => FX.firework(innerWidth * (.1 + Math.random() * .8), innerHeight * (.12 + Math.random() * .4), 110 * P()), i * 330); }
-      else { E.startTurn(g); enterShop(); showKept(); }
+      if (netOn) { const c = N.C; if (!c || !c.S) { netQuit(); return; } if (c.over) netOver(); else if (!me.alive) netWatch(); else { netShop(); showKept(); nightSnd(); } if (c.gone && !c.solo && !c.over) { modal = { bye: 1 }; netBar(); } render(); return; }
+      if ((!me.alive || g.over) && g.tale) { g.tale.out = g.turn; E.finishGame(g); taleWon(); logEnd(); if (me.place === 1) { Sfx.play('champ'); fires(); sceneGo(g.tale.ch, 'after'); return; } view = 'over'; Sfx.play('over'); }
+      else if (!me.alive || g.over) { E.finishGame(g); lvClear(); logEnd(); view = 'over'; Sfx.play(me.place === 1 ? 'champ' : 'over'); if (me.place === 1) fires(); }
+      else { E.startTurn(g); enterShop(); showKept(); nightSnd(); }
     } else return;
   }
   render();
@@ -1515,7 +1721,7 @@ function clickToken(zone, uid) {
   if (discHold) { discOpen(); return; }
   if (view !== 'shop' || me.discover || modal || asking() || netWait()) return;
   if (zone === 'board') {
-    if (mode === 'skill') { const i0 = me.itemUp || 0, t = me.board.find(u => u.uid === uid), a0 = t ? [t.atk, t.hp] : null; withFx(() => E.useSkill(g, me, uid), 'spell'); mode = null; const up = (me.itemUp || 0) - i0; if (up > 0 && t) toast = `「${D[t.id].name}」が${say(`+${t.atk - a0[0]}/+${t.hp - a0[1]}`)}。アイテム強化が+${up}%（合わせて+${me.itemUp}%）。`; render(); return; }
+    if (mode === 'skill') { const i0 = me.itemUp || 0, t = me.board.find(u => u.uid === uid), a0 = t ? [t.atk, t.hp] : null; withFx(() => E.useSkill(g, me, uid), 'skill'); mode = null; const up = (me.itemUp || 0) - i0; if (up > 0 && t) toast = `「${D[t.id].name}」が${say(`+${t.atk - a0[0]}/+${t.hp - a0[1]}`)}。アイテム強化が+${up}%（合わせて+${me.itemUp}%）。`; render(); return; }
     const s = selItem();
     if (mode === 'burn') { if (s && burnsOf(s.item).includes(uid)) { mode = null; doBurn(s.zone, s.i, uid); sel = null; } render(); return; }
     if (mode === 'join' && s && joinsOf(s.item).includes(uid)) { mode = null; doJoin(() => E.mergeBoard(g, me, s.i, uid), uid); sel = null; render(); return; }
@@ -1536,27 +1742,27 @@ const useSpell = (i, uid) => { const sp = me.hand[i] && me.hand[i].sp, ok = with
 const buyUse = uid => { const sp = me.spell, ok = withFx(() => twinSay(sp, () => E.buyCast(g, me, uid)), 'spell'); if (ok) { guideOk.spell = true; logAdd('i', sp); } return ok; };   // 控えに入れずに、買ってそのまま使う
 function buyToStage(i, idx) {   // 雇って、そのまま舞台に出す。3人そろって「極」になったときは控えに入る
   const uid = me.shop[i] && me.shop[i].uid;
-  if (!doIt(() => hire(i, true), 'coin')) return;
+  if (!doIt(() => hire(i, true), 'buy')) return;
   const hi = me.hand.findIndex(u => u.uid === uid); if (hi < 0) return;
   if (me.board.length < E.boardMax(me)) { const keep = toast; if (!E.canPlay(me, me.hand[hi])) { toast = '「同じ種族 禁止」のため、控えに入りました。'; return; } doIt(() => E.play(g, me, hi, idx), 'place'); if (keep && !toast) toast = keep; }
   else if (!toast) toast = `舞台は${E.boardMax(me)}人でいっぱいなので、控えに入りました。`;
 }
 
 function doJoin(fn, to) {   // 機巧を重ねて1体にする
-  if (!doIt(fn, 'triple')) return;
+  if (!doIt(fn, 'join')) return;
   const t = me.board.find(u => u.uid === to); if (t && !toast) toast = `合体しました。${D[t.id].name}は攻撃${kazu(t.atk)}・体力${kazu(t.hp)}です。`;
   guideOk.join = 1;
   setTimeout(() => { const el = tokOf(to); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width); quake(false); } }, 60);
 }
-function doBurn(zone, i, to) { if (doIt(() => E.feed(g, me, zone, i, to), 'place')) guideOk.burn = 1; }   // 団員を燃やして、舞台の焔族に強さを渡す
+function doBurn(zone, i, to) { if (doIt(() => E.feed(g, me, zone, i, to), 'page')) guideOk.burn = 1; }   // 団員を燃やして、舞台の焔族に強さを渡す
 function buyBurn(i, to) {   // 雇って、そのままくべる
   const uid = me.shop[i] && me.shop[i].uid;
-  if (!doIt(() => hire(i, true, true), 'coin')) return;
+  if (!doIt(() => hire(i, true, true), 'buy')) return;
   const hi = me.hand.findIndex(u => u.uid === uid); if (hi >= 0) doBurn('hand', hi, to);
 }
 function buyJoin(i, to) {   // 雇って、そのまま舞台の機巧に重ねる
   const uid = me.shop[i] && me.shop[i].uid;
-  if (!doIt(() => hire(i, true, true), 'coin')) return;
+  if (!doIt(() => hire(i, true, true), 'buy')) return;
   const hi = me.hand.findIndex(u => u.uid === uid); if (hi >= 0) doJoin(() => E.merge(g, me, hi, to), to);
 }
 
@@ -1785,10 +1991,12 @@ app.addEventListener('keydown', e => {
 });
 let overX = -1, overY = -1, overWait = false;   // マウスが止まったまま、下の絵だけが変わったときは、動かすまで待つ
 const tipOver = e => { const t = e.target.closest && e.target.closest('[data-tip]'); if (t) showTip(t); else dropTip(e); };
-document.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && e.clientX === overX && e.clientY === overY) { overWait = true; if (!(sel && tipKey === 'u:' + sel && tipEl.querySelector('.howup'))) hideTip(); return; } overWait = false; tipOver(e); });
+document.addEventListener('pointerover', e => { if (e.pointerType !== 'mouse' && view === 'stats' && e.target.closest && e.target.closest('.stats [data-tip]')) return; if (e.pointerType === 'mouse' && e.clientX === overX && e.clientY === overY) { overWait = true; if (!(sel && tipKey === 'u:' + sel && tipEl.querySelector('.howup'))) hideTip(); return; } overWait = false; tipOver(e); });
 document.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const far = Math.abs(e.clientX - overX) + Math.abs(e.clientY - overY); if (overWait && far > 3) { overWait = false; if (!drag) tipOver(e); } if (!overWait) { overX = e.clientX; overY = e.clientY; } });
 document.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') { overX = e.clientX; overY = e.clientY; } }, true);
-document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { if (e.target.closest && e.target.closest('#tip')) return; const t = e.target.closest && e.target.closest('[data-tip]'); if (t) showTip(t); else dropTip(e); } }, true);
+document.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') { if (e.target.closest && e.target.closest('#tip')) return; const t = e.target.closest && e.target.closest('[data-tip]'); if (t && view === 'stats' && t.closest('.stats')) return; if (t) showTip(t); else dropTip(e); } }, true);
+app.addEventListener('click', e => { if (view !== 'stats' || ptr === 'mouse') return; const t = e.target.closest && e.target.closest('[data-tip]'); if (!t || e.target.closest('[data-act]')) return; if (tipKey === t.dataset.tip && tipEl.style.display !== 'none') hideTip(); else showTip(t); });
+app.addEventListener('scroll', e => { if (e.target.id === 'stb' && tipKey[0] === 'q') hideTip(); }, true);
 
 /* 表示領域の実寸をCSSに渡す（札の大きさはここから決まる） */
 function fit() {

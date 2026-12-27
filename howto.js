@@ -16,15 +16,15 @@ window.buildHowto = function (E, ui) {
 
   return [
     { t: 'お店で団員を雇う',
-      p: say(['上の「お店」の札を下の「舞台」へ引っぱると、', 'あなたの団員になります。'], [`1人につき、ふつうはコイン${C}枚。`, 'コインは毎晩もらえます。']),
+      p: say(['上の「お店」の札を下の「舞台」へ引っぱると、', 'あなたの団員になります。'], [`1人につきコイン${C}枚、無所属は${E.COST_NONE}枚。`, 'コインは毎晩もらえます。']),
       s: `<div class="hs hboard"><i class="hlb top">お店</i><i class="hlb bot">自分の舞台</i>
-        <div class="hrow top">${unit('noraneko', { price: C })}<span class="hslot"></span>${unit('kinoko', { price: C })}</div>
+        <div class="hrow top">${unit('noraneko', { price: E.costOf('noraneko') })}<span class="hslot"></span>${unit('kinoko', { price: E.costOf('kinoko') })}</div>
         <div class="hrow bot"><span class="hslot"></span></div>${arrow('down')}${coin(C)}
-        <div class="hmove">${unit('hinoko', { price: C })}${finger}</div></div>` },
+        <div class="hmove">${unit('hinoko', { price: E.costOf('hinoko') })}${finger}</div></div>` },
 
     { t: '札の見方',
       p: touch ? '札を押すと、くわしい説明が出ます。' : '札にマウスを重ねると、くわしい説明が出ます。',
-      s: `<div class="hs hread">${unit('monban', { price: C, tip: 'd:monban' })}
+      s: `<div class="hs hread">${unit('monban', { price: E.costOf('monban'), tip: 'd:monban' })}
         ${call('tier', 'ランク', '強さの段階')}${call('kw', '特別な力', '「かばう」は、敵の攻撃を<br>先に受ける力')}
         ${call('atk', '攻撃力', '相手に与えるダメージ')}${call('hp', '体力', '0になると倒れる')}${call('cost', '値段', '雇うコインの枚数')}</div>` },
 
