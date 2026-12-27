@@ -903,7 +903,7 @@ function noteParts() {
   app.dataset.guide = !t && s ? s.at : '';
   return { h: h, btn: btn };
 }
-function noteHTML() { const q = noteParts(); return `<section class="note" id="note" aria-live="polite"><div class="nt-tx" id="ntx">${q.h}</div><div class="nt-bt" id="${view === 'combat' ? 'ctl' : 'nbt'}">${view === 'combat' ? ctlHTML() : q.btn}</div></section>`; }
+function noteHTML() { const q = noteParts(); return `<section class="note" id="note" aria-live="polite"><div class="nt-tx" id="ntx">${q.h}</div><div class="nt-bt" id="${view === 'combat' ? 'ctl' : 'nbt'}">${view === 'combat' ? ctlHTML() : q.btn}</div>${view === 'combat' ? sndBtn() : ''}</section>`; }
 app.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#ntx'); if (!t) return; if (t.parentNode.classList.contains('more')) t.scrollBy({ top: t.clientHeight - lineH(), behavior: 'smooth' }); else if (t.scrollTop > 4) t.scrollTo({ top: 0, behavior: 'smooth' }); });   // 続きがあるとき、押すと先へ進む
 const lineH = () => 48 * parseFloat(document.documentElement.style.getPropertyValue('--p'));
 function moreMark() { const t = document.getElementById('ntx'); if (!t) return; const L = lineH(); t.style.height = Math.floor((t.parentNode.clientHeight - 36 * L / 48 + 2) / L) * L + 'px'; t.parentNode.classList.toggle('more', t.scrollHeight > t.clientHeight + 6 && t.scrollTop + t.clientHeight < t.scrollHeight - 6); }
@@ -930,7 +930,7 @@ function aimTip(uid) {
 const aimWord = c => (c.lose ? (c.kill ? '相打ち' : '返り討ち') : c.ward ? '護符を割る' : c.kill ? '倒せる' : `残り${c.left}`);
 const aimCls = c => (c.lose ? (c.kill ? 'even' : 'bad') : c.ward ? 'ward' : c.kill ? 'good' : 'part');
 function ctlHTML() {
-  if (!man || !man.ask) return speedHTML();
+  if (!man || !man.ask) return speedHTML() + (isPort() ? sndBtn() : '');
   return `${man.sel ? '<button class="btn primary" data-act="hit">攻撃する</button>' : ''}<button class="btn small" data-act="toAuto">残りはオート</button>${man.sel && isPort() ? '' : '<button class="btn small" data-act="skip">結果へ</button>'}`;
 }
 function showAsk() {   // 攻撃する団員と、選べる相手を光らせる
@@ -1014,7 +1014,7 @@ function shopHTML() {
     <section class="stage" id="stage"><i class="zlb">舞台</i><div class="row${me.board.length > 3 ? ' lanes' + (me.board.length < 5 ? ' one' : '') : ''}" id="boardRow" style="--n:7">${board}</div></section>
     ${port ? headHTML() + barHTML() + noteHTML() : `<div class="mid">${toast ? `<span class="toast" role="status">${esc(toast)}</span>` : ''}${actionBar()}</div>`}
     <div class="gobox"><button class="gong${me.gold < 1 ? ' ready' : ''}" data-act="go" data-tip="b:go">戦いへ</button>${netOn ? '' : wayHTML()}</div>${starBtn()}
-    ${port ? '' : `<div class="util"><button class="btn small" data-act="home">ホーム</button><button class="btn small" data-act="rules">ルール</button><button class="btn small" data-act="book">図鑑</button><button class="btn small" data-act="mute" aria-pressed="${!Sfx.muted}">${Sfx.muted ? '音なし' : '音あり'}</button></div>${banChips()}${guideHTML()}`}
+    ${port ? '' : `<div class="util"><button class="btn small" data-act="home">ホーム</button><button class="btn small" data-act="rules">ルール</button><button class="btn small" data-act="book">図鑑</button>${sndBtn()}</div>${banChips()}${guideHTML()}`}
     ${deckHTML(true)}</div>${discoverHTML()}${waitHTML()}${netWaitHTML()}${modalHTML()}`;
   me.shop.concat(me.board, me.hand).forEach(u => { seen[u.uid] = 1; });
   if (me.spell) seen['sp' + g.turn + me.spell] = 1;
@@ -1069,7 +1069,7 @@ function modalHTML() {
   if (modal.code) return codeHTML();
   if (modal.land && g) return landDlg();
   if (modal.bans && g) return `<div class="veil" data-act="close"><div class="dialog wide bansdlg" role="dialog" aria-label="禁止カード"><div class="dhead"><h2>禁止カード ${banIds().length}枚</h2><button class="btn" data-act="close">閉じる</button></div><div class="bcards n${banIds().length}">${banIds().map((k, i) => banCard(k, i)).join('')}</div></div></div>`;
-  if (modal.menu && g) return `<div class="veil" data-act="close"><div class="dialog menudlg" role="dialog" aria-label="メニュー"><h2>メニュー</h2><div class="menubtns"><button class="btn" data-act="home">ホーム</button><button class="btn" data-act="rules">ルール</button><button class="btn" data-act="book">図鑑</button>${g.tale ? '<button class="btn" data-act="land">章のきまり</button>' : ''}${me.ban && banIds().length ? '<button class="btn" data-act="bans">禁止カード</button>' : ''}<button class="btn" data-act="mute" aria-pressed="${!Sfx.muted}">音 ${Sfx.muted ? 'なし' : 'あり'}</button><button class="btn primary" data-act="close">ゲームへ戻る</button></div></div></div>`;
+  if (modal.menu && g) return `<div class="veil" data-act="close"><div class="dialog menudlg" role="dialog" aria-label="メニュー"><h2>メニュー</h2><div class="menubtns"><button class="btn" data-act="home">ホーム</button><button class="btn" data-act="rules">ルール</button><button class="btn" data-act="book">図鑑</button>${g.tale ? '<button class="btn" data-act="land">章のきまり</button>' : ''}${me.ban && banIds().length ? '<button class="btn" data-act="bans">禁止カード</button>' : ''}<div class="twin"><button class="btn" data-act="mute" aria-pressed="${!Sfx.muted}">音 ${Sfx.muted ? 'なし' : 'あり'}</button><button class="btn" data-act="tune" aria-pressed="${Sfx.tuneOn}"${Sfx.muted ? ' disabled' : ''}>曲 ${Sfx.tuneOn ? 'あり' : 'なし'}</button></div><button class="btn primary" data-act="close">ゲームへ戻る</button></div><p class="snote">効果音：ポケットサウンド<br>https://pocket-se.info/</p></div></div>`;
   if (modal.bye && g) return `<div class="veil"><div class="dialog homedlg" role="alertdialog" aria-label="部屋を作った人が抜けました"><h2>部屋を作った人が抜けました</h2>
       <p>友達との対戦は、ここまでです。<br>${me.alive ? '残りの席をコンピューターにして、続きを遊べます。' : '残りはコンピューターが決着をつけます。'}</p>
       <div class="homebtns"><button class="btn primary" data-act="netSolo">${me.alive ? 'コンピューター相手に続ける' : '結果を見る'}</button><button class="btn" data-act="netQuit">タイトルへ</button></div></div></div>`;
@@ -1094,7 +1094,7 @@ function modalHTML() {
 function combatHTML() {
   const h = report.human, foeHp = h.opp >= 0 && !h.ghost && rosterData ? rosterData[h.opp].hp : null;
   const most = (man ? E.preview(g, man.picks.concat('auto')) : h).events.reduce((m, e) => e.boards ? Math.max(m, e.boards[0].length, e.boards[1].length) : m, 0);   // この戦いでいちばん多く並ぶ人数。途中で札の大きさを変えない
-  return `<div class="game phase-combat ${most > 4 ? 'two' : most > 3 ? 'one' : 'one big'}"><div class="tbl"></div><div class="plist" id="plist">${rosterHTML(rosterData)}</div>
+  return `<div class="game phase-combat ${most > 4 ? 'two' : most > 3 ? 'one' : 'one big'}"><div class="tbl"></div><div class="plist" id="plist">${rosterHTML(rosterData)}</div>${isPort() ? '' : `<div class="util">${sndBtn()}</div>`}
     <section class="stall" id="stall"><div class="foe">${h.oppCap ? por(h.oppCap, 'foePic', true) : ''}${foeHp != null ? `<span class="hpb" id="foeHp">${foeHp}</span>` : ''}<span class="who">${esc(h.oppName)}</span></div><div class="row" id="rowB" style="--n:7"></div></section>
     <section class="stage" id="stage"><div class="row" id="rowA" style="--n:7"></div></section>
     <div class="mid" id="mid"><span class="msg" id="msg"></span>${isPort() ? '' : `<span id="ctl">${ctlHTML()}</span>`}</div>${isPort() ? noteHTML() : ''}
@@ -1111,7 +1111,10 @@ function overHTML() {
 }
 
 let dropRect = null;   // 引っぱって離した札の位置。ここから置き場所まで動かす
+const sndBtn = () => `<button class="btn small sndbtn" data-act="sound">${(Sfx.muted ? ['音', 'なし'] : Sfx.tuneOn ? ['音と', '曲'] : ['音', 'だけ']).map(x => `<span>${x}</span>`).join('')}</button>`;
+const tuneNow = () => Sfx.tune(!g || !me ? '' : view === 'shop' ? 'shop' : view === 'combat' && !combatDone ? 'fight' : '');
 function render() {
+  tuneNow();
   if (fireT.length && view !== 'over' && view !== 'scene') firesOff();
   if (netOn && N.C) N.save();
   if (ending) return;   // ターン終了時の力を見せている間も描き直さない
@@ -1334,6 +1337,7 @@ function strike(win) {   // 決着: 生き残りから負けた団長へ光が�
   setTimeout(() => { if (!t.isConnected) return; FX.hit(b.x, b.y, b.r.width, true); quake(true); Sfx.play('bighit'); t.classList.add('pulse'); if (report && report.human.dmg) pop(t, '-' + report.human.dmg); }, 420);
 }
 function finishCombatUI(first) {
+  tuneNow();
   const h = report.human, msg = setMsg;
   const gm0 = app.querySelector('.phase-combat'); if (gm0) gm0.classList.add('done');
   if (h.winner === 0) { msg(`勝ち！ 相手の体力を${h.dmg}減らした`, 'win'); if (first) { Sfx.play('win'); strike(true); } }
@@ -1549,14 +1553,16 @@ function wardNote() {
   if (say.length && !toast) toast = 'ターン開始時の力で、' + say.join('');
   L.forEach(u => setTimeout(() => { if (view !== 'shop' || modal) return; const el = tokOf(u.uid); if (el) { const q = center(el); FX.buff(q.x, q.y, q.r.width, '150,210,255'); popBuff(el, u.uid, { a: 0, h: 0, kw: ['護符'] }, 0); } }, k.some(c => c.uid === u.uid) ? 2200 : 950));
 }
-const nightSnd = () => Sfx.play(me.peddler ? 'merchant' : 'night');
+const nightSnd = () => { Sfx.play('night'); if (me.peddler) Sfx.play('merchant', { d: 1.846 }); };
 function enterShop() { view = 'shop'; lastGold = 0; if (guideOn && g.turn > 4) guideEnd(); sel = null; mode = null; toast = ''; hold = null; waitHide = false; doIt.n = me.wait ? me.wait.length : 0; lootNote(); if (me.lastTriple && !toast) triNote(); bellNote(); taleNote(); wardNote(); banner(`第${g.turn}夜`); }
 function act(name, ds) {
   ds = ds || {};
-  if (hurry() && name !== 'mute') return;
+  if (hurry() && !['mute', 'tune', 'sound'].includes(name)) return;
   noteKey = null;
   if (GATE[name]) { const k = GATE[name](ds); if (!Pics.have(k)) { Pics.need(k, () => act(name, ds)); return; } }
   if (name === 'mute') { Sfx.toggle(); Sfx.play('click'); render(); return; }
+  if (name === 'tune') { Sfx.toggleTune(); Sfx.play('click'); render(); return; }
+  if (name === 'sound') { if (Sfx.muted) { if (!Sfx.tuneOn) Sfx.toggleTune(); Sfx.toggle(); } else if (Sfx.tuneOn) Sfx.toggleTune(); else Sfx.toggle(); Sfx.play('click'); if (view === 'combat') { app.querySelectorAll('.sndbtn').forEach(b => { b.outerHTML = sndBtn(); }); } else render(); return; }
   if (name === 'book') { modal = 'book'; Sfx.play('click'); render(); return; }
   if (name === 'howto') {
     const from = !!modal && modal.how != null; modal = { how: ds.i != null ? +ds.i : 0, still: from }; Sfx.play('click'); render();
