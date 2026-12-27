@@ -12,7 +12,6 @@ window.buildHowto = function (E, ui) {
   const face = (hp, cap, cls) => `<figure class="hface ${cls || ''}"><span class="hpic">${por('asa')}<span class="hpb">${hp}</span></span><figcaption>${cap}</figcaption></figure>`;
   const call = (k, t, p) => `<div class="hcall c-${k}"><b>${t}</b><span>${p}</span></div>`;
   const say = (...lines) => lines.map(l => l.map(x => `<span class="ph">${x}</span>`).join('')).join('<br>');   // 文の途中で改行しない
-  const touch = !!(window.matchMedia && matchMedia('(hover: none)').matches);
 
   return [
     { t: 'お店で団員を雇う',
@@ -23,7 +22,7 @@ window.buildHowto = function (E, ui) {
         <div class="hmove">${unit('hinoko', { price: E.costOf('hinoko') })}${finger}</div></div>` },
 
     { t: '札の見方',
-      p: touch ? '札を押すと、くわしい説明が出ます。' : '札にマウスを重ねると、くわしい説明が出ます。',
+      p: () => (ui.touch() ? '札を押すと、くわしい説明が出ます。' : '札にマウスを重ねると、くわしい説明が出ます。'),   // ペンの付いたスマホは「マウスあり」と名乗るので、実際に何で押したかで決める
       s: `<div class="hs hread">${unit('monban', { price: E.costOf('monban'), tip: 'd:monban' })}
         ${call('tier', 'ランク', '強さの段階')}${call('kw', '特別な力', '「かばう」は、敵の攻撃を<br>先に受ける力')}
         ${call('atk', '攻撃力', '相手に与えるダメージ')}${call('hp', '体力', '0になると倒れる')}${call('cost', '値段', '雇うコインの枚数')}</div>` },

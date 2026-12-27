@@ -169,7 +169,7 @@ function growNote(u) {
 let impOpen = null;
 const inNote = () => isPort() && !modal && !(me && me.discover) && !!document.getElementById('ntx'), impFold = () => inNote() || (isPort() && touchy());   // 注釈そのものを押して開く画面
 const impMine = u => view === 'shop' && !modal && !!me && me.shop.concat(me.board, me.hand).includes(u), impShown = u => (impFold() ? impOpen === u.uid : isPort() || !impMine(u) || sel === u.uid);   // 横長の画面では、札を押して選ぶと開く
-const IMP = 'これを強化する', impBtn = (t, u) => (t.includes(IMP) ? t.replace(IMP, `<button type="button" class="impr" data-imp="${u.uid}" aria-expanded="${impShown(u)}">${IMP}</button>`) : t);
+const IMP = 'これを強化する', impBtn = (t, u) => (t.includes(IMP) ? t.replace(/これを強化する([。、）]?)/, (_, e) => `<span class="impw"><button type="button" class="impr" data-imp="${u.uid}" aria-expanded="${impShown(u)}">${IMP}</button>${e}</span>`) : t);
 function howUp(u) {
   const L = [], P0 = mineNow(u) ? me : undefined, up = E.upOf(u, P0);
   if (up && up.add) {
@@ -737,7 +737,7 @@ function sceneHTML() {
   const L = sceneLines(), [who, tx] = L[tale.i], left = x => x === 'mina' || x === 'suzu', seen = L.slice(0, tale.i + 1).map(x => x[0]).filter(Boolean);
   const l = seen.filter(left).pop(), r = seen.filter(x => !left(x)).pop(), face = (id, side) => (id ? `<span class="face ${side}${id === who ? ' on' : ''}${E.BOSSES[id] ? ' boss' : ''}${id === who && (tale.i === 0 || L[tale.i - 1][0] !== who) ? ' in' : ''}" ${img(E.CAPTAINS[id] ? 'c' : 'u', id)}></span>` : '');
   return `<div class="scene" data-act="sceneNext"><div class="faces">${face(l, 'l')}${face(r, 'r')}</div><button class="btn skipb" data-act="sceneSkip">とばす</button>
-    <div class="say${who ? '' : ' tell'}">${who ? `<b class="who ${left(who) ? 'l' : 'r'}">${esc(E.capOf(who).name)}</b>` : ''}<p id="sayT" aria-live="polite">${esc(tx)}</p><button class="nexts" data-act="sceneNext" aria-label="次へ">${tale.i + 1 < L.length ? '次へ' : 'すすむ'}</button></div></div>`;
+    <div class="tsay${who ? '' : ' tell'}">${who ? `<b class="who ${left(who) ? 'l' : 'r'}">${esc(E.capOf(who).name)}</b>` : ''}<p id="sayT" aria-live="polite">${esc(tx)}</p><button class="nexts" data-act="sceneNext" aria-label="次へ">${tale.i + 1 < L.length ? '次へ' : 'すすむ'}</button></div></div>`;
 }
 /* セリフを1文字ずつ出す。押すと全部出る */
 let typing = null;
@@ -835,7 +835,7 @@ let newV = 0, askedAt = 0;
 function verText() { const d = new Date(V * 1000); return `${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')} の版`; }
 function toNew() {
   if (!newV || (view !== 'title' && view !== 'level') || drag || modal) return;
-  try { if (sessionStorage.getItem('edogate-new') === String(newV)) return; sessionStorage.setItem('edogate-new', newV); } catch (e) { return; }
+  try { const [v, at, n] = String(sessionStorage.getItem('edogate-new') || '').split(':').map(Number), same = v === newV; if (same && (n >= 5 || Date.now() - at < 150000)) return; sessionStorage.setItem('edogate-new', `${newV}:${Date.now()}:${same ? (n || 1) + 1 : 1}`); } catch (e) { return; }
   location.reload();
 }
 function askNew() {
@@ -966,21 +966,21 @@ function guideStep() {
   const s = selItem(), held = !!(s && s.zone === 'hand');   // 控えの札を選んだら、案内で隠さない
   const lost = report && report.human && report.human.winner === 1 ? report.human.dmg : 0;
   if (g.turn === 1) {
-    if (me.board.length) return { k: 'go', at: 'gong', t: '準備ができました', p: '「戦いへ」を押すと、戦いが始まります。' + (netOn ? '全員が押すと、始まります。' : '攻撃する相手を自分で選びたいときは、「マニュアル」に切り替えます。') };
+    if (me.board.length) return { k: 'go', at: 'gong', t: '「戦いへ」を押しましょう', p: netOn ? '全員が押すと、戦いが始まります。' : '「マニュアル」にすると、攻撃する相手を自分で選べます。' };
     if (me.hand.some(u => !u.sp)) return held ? null : { k: 'place', at: 'hand', t: '舞台に出しましょう', p: '雇った団員は下の控えにいます。青い舞台へ引っぱってください。' };
-    if (me.gold >= Math.min(E.COST_BUY, ...me.shop.map(u => E.buyCost(me, u)))) return { k: 'buy', at: 'purse', t: `${payTip()}1人雇えます`, p: '上に並んだ札を1枚、青い舞台へ引っぱってください。' };
+    if (me.gold >= Math.min(E.COST_BUY, ...me.shop.map(u => E.buyCost(me, u)))) return { k: 'buy', at: 'purse', t: payTip().includes('札の下') ? '札の下の数のコインで雇えます' : `${payTip()}1人雇えます`, p: '上に並んだ札を1枚、青い舞台へ引っぱってください。' };
     return null;
   }
-  if (!guideOk.spell && !held && me.board.length && me.hand.some(u => u.sp)) return { k: 'spell', at: 'hand', t: 'アイテムは1回だけ使えます', p: '札に「団員に重ねる」とあれば団員の上へ、「舞台で使う」とあれば舞台へ引っぱります。' };
+  if (!guideOk.spell && !held && me.board.length && me.hand.some(u => u.sp)) return { k: 'spell', at: 'hand', t: 'アイテムは1回だけ使えます', p: '「団員に重ねる」は団員へ、「舞台で使う」は舞台へ引っぱります。' };
   const L = [
     { k: 'hp', at: 'hp', t: 'これがあなたの体力（HP）', p: `${lost ? `さっき負けたので${lost}減りました。` : '戦いに負けると減ります。'}0になると脱落です。` },
     { k: 'coin', at: 'purse', t: 'コインは毎晩もらえます', p: '使い残しは、次の夜に持ちこせません。' },
     { k: 'up', at: 'rank', t: 'ランクを上げる', p: '強い団員が並ぶようになります。値段は毎晩1枚ずつ安くなります。' }
   ];
-  if (!guideOk.join && me.hand.some(u => !u.sp && joinsOf(u).length)) return held ? null : { k: 'join', at: 'hand', t: '機巧どうしは合体できます', p: '控えの機巧を、舞台の機巧の上に重ねると1体になります。攻撃力も体力も力も足されます。' };
-  if (!guideOk.burn && me.hand.some(u => !u.sp && burnsOf(u).length && (u.id === 'sumi' || D[u.id].onBurned || me.board.length >= E.boardMax(me)))) return held ? null : { k: 'burn', at: 'hand', t: '焔族に団員をくべられます', p: '「炭」を舞台の焔族の上に重ねると燃えて、強さを全部渡します。ほかの団員は、重ねて少し待つと、1ターンに1回だけくべられます。' };
+  if (!guideOk.join && me.hand.some(u => !u.sp && joinsOf(u).length)) return held ? null : { k: 'join', at: 'hand', t: '機巧どうしは合体できます', p: '控えから舞台の機巧に重ねると、強さも力も足されて1体になります。' };
+  if (!guideOk.burn && me.hand.some(u => !u.sp && burnsOf(u).length && (u.id === 'sumi' || D[u.id].onBurned || me.board.length >= E.boardMax(me)))) return held ? null : { k: 'burn', at: 'hand', t: '焔族にくべると強さを渡せます', p: '炭は重ねるだけ。団員は重ねて少し待ちます（1ターンに1回）。' };
   const tb = topBond(); if (g.turn >= 3 && tb && tb.n >= 2 && tb.n < E.BOND[0]) L.push({ k: 'bond', at: 'bond', t: '同じ種族をそろえる', p: `${E.BOND[0]}人で、その種族の力が${E.bondOf(E.BOND[0])}倍になります。${E.BOND[1]}人なら${E.bondOf(E.BOND[1])}倍です。` });
-  if (g.turn >= 3 && !banned('kiwami')) L.push({ k: 'three', at: 'hand', t: '同じ団員を3人集める', p: '2倍強い「極」になり、上のランクの団員も1人もらえます。そろう札は、お店で金色に光ります。' });
+  if (g.turn >= 3 && !banned('kiwami')) L.push({ k: 'three', at: 'hand', t: '同じ団員を3人集める', p: '2倍強い「極」になり、上のランクの団員も1人もらえます。' });
   return L.find(x => !guideOk[x.k]) || null;
 }
 function guideHTML() {
@@ -989,11 +989,13 @@ function guideHTML() {
 }
 function guideEnd() { guideOn = false; store.set('edogate-guide', 'done'); }
 
-const HOW = window.buildHowto(E, { tokHTML: tokHTML, proto: proto, por: por });
+let pressBy = ''; addEventListener('pointerdown', e => { pressBy = e.pointerType; app.classList.toggle('tap', pressBy !== 'mouse'); }, { capture: true, passive: true });
+const byTouch = () => (pressBy ? pressBy !== 'mouse' : isPort() || matchMedia('(hover: none)').matches);
+const HOW = window.buildHowto(E, { tokHTML: tokHTML, proto: proto, por: por, touch: byTouch });
 function howtoHTML() {
   const i = modal.how, p = HOW[i], last = i === HOW.length - 1;
   return `<div class="veil${modal.still ? ' still' : ''}" data-act="close"><div class="dialog wide how" role="dialog" aria-label="あそびかた"><div class="dhead"><span>あそびかた</span><button class="btn" data-act="close">閉じる</button></div>
-    <h2>${p.t}</h2>${p.s}<div class="say${guideOn ? ' g-on' : ''}"><span>${p.p}</span></div>
+    <h2>${p.t}</h2>${p.s}<div class="say${guideOn ? ' g-on' : ''}"><span>${typeof p.p === 'function' ? p.p() : p.p}</span></div>
     <div class="hnav">${i ? `<button class="btn" data-act="howto" data-i="${i - 1}">もどる</button>` : '<span></span>'}<span class="hdots">${HOW.map((x, k) => `<button data-act="howto" data-i="${k}" aria-label="${k + 1}ページ目 ${x.t}"${k === i ? ' aria-current="page"' : ''}></button>`).join('')}</span>${last ? '<button class="btn primary" id="hnext" data-act="howStart">はじめる</button>' : `<button class="btn primary" id="hnext" data-act="howto" data-i="${i + 1}">次へ</button>`}</div></div></div>`;
 }
 
@@ -1160,7 +1162,7 @@ function render() {
     if (now.length) setTimeout(() => { let n = 0; now.forEach(u => { const el = view === 'shop' && app.querySelector(`#shopRow .tok[data-uid="${u.uid}"]`); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width * .8); n++; } }); if (n) Sfx.play('buff'); }, 520);
   }
   moreMark();
-  if (view === 'shop' && sel && !isPort()) { const el = app.querySelector(`.tok[data-uid="${sel}"]`); if (el && mode !== 'burn' && mode !== 'join' && (matchMedia('(hover: none)').matches || el.matches(':hover') || (selItem() && !selItem().item.sp && D[selItem().item.id].text && D[selItem().item.id].text(1, selItem().item).includes(IMP)))) showTip(el); }
+  if (view === 'shop' && sel && !isPort()) { const el = app.querySelector(`.tok[data-uid="${sel}"]`); if (el && mode !== 'burn' && mode !== 'join' && (byTouch() || el.matches(':hover') || (selItem() && !selItem().item.sp && D[selItem().item.id].text && D[selItem().item.id].text(1, selItem().item).includes(IMP)))) showTip(el); }
 }
 let lastDrop = null, triSeen = {};
 function quake(big) { const c = big ? 'quake2' : 'quake'; app.classList.remove('quake', 'quake2'); void app.offsetWidth; app.classList.add(c); }
@@ -1199,7 +1201,8 @@ function popBuff(el, uid, x, dy, cls) {
   if (o && o.s && o.s.isConnected) o.s.remove();   // 前の数字が残っていたら消す。足した数は出さない
   const small = el && el.dataset && el.dataset.zone === 'hand', parts = cls === 'keep sum' ? ['合計'] : []; if (x.a) parts.push((small ? '攻+' : '攻撃+') + kazu(x.a)); if (x.h) parts.push((small ? '体+' : '体力+') + kazu(x.h)); x.kw.forEach(k => parts.push(k));
   if (cls === 'keep' && view === 'combat') parts.push('ずっと');
-  pop(el, parts.join('\n'), 'buff' + (cls ? ' ' + cls : '') + (el && el.dataset && el.dataset.zone === 'hand' ? ' hnd' : ''), dy); buffPops[uid] = { s: fxLayer.lastElementChild, x: x };
+  pop(el, parts.join('\n'), 'buff' + (cls ? ' ' + cls : '') + (el && el.dataset && el.dataset.zone === 'hand' ? ' hnd' : ''), dy); const s = fxLayer.lastElementChild; if (el && s) { const w = s.offsetWidth, m = el.getBoundingClientRect().width * .94; if (w > m && m > 20) s.style.fontSize = parseFloat(getComputedStyle(s).fontSize) * Math.max(.6, m / w) + 'px'; }
+  buffPops[uid] = { s: s, x: x };
 }
 function deathFx(el) {
   const r = el.getBoundingClientRect(), c = el.cloneNode(true); c.classList.remove('enter', 'hitshake', 'has-ward');
@@ -1643,7 +1646,7 @@ function act(name, ds) {
   if (name === 'toCaps') { view = 'select'; Sfx.play('go'); render(); return; }
   if (name === 'bans') { modal = { bans: 1 }; Sfx.play('click'); render(); return; }
   if (name === 'peek') { modal = { peek: +ds.i }; Sfx.play('click'); render(); return; }
-  if (name === 'close') { modal = null; render(); return; }
+  if (name === 'close') { modal = null; render(); if (newV) setTimeout(toNew, 0); return; }
   if (name === 'kin') { const r = document.getElementById('rpage'), t = ds.kin ? document.getElementById('kin-' + ds.kin) : r.querySelector('.kinl'); Sfx.play('pick'); { let y = 0; for (let e = t; e && e !== r; e = e.offsetParent) y += e.offsetTop; r.scrollTop = y - (ds.kin ? 0 : 8); } return; }
   if (name === 'menu') { hideTip(); sel = null; mode = null; modal = { menu: 1 }; Sfx.play('click'); render(); return; }
   if (name === 'home') { if (!g) return; hideTip(); sel = null; mode = null; modal = { home: 1 }; Sfx.play('click'); render(); const n = document.getElementById('homeNo'); if (n) n.focus({ preventScroll: true }); return; }
