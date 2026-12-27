@@ -486,8 +486,9 @@ function logNight() {   // 戦いが決まったとき。同じ夜を2度書か�
 }
 function logEnd() {   // 順位が決まったとき
   if (!rec || !me || !me.place || !rec.d) return; const q = rec; rec = null; q.p = me.place; q.s = Math.round(Date.now() / 1000) - q.t;
-  const L = logRead(); L.push(q); while (L.length > LOG_MAX) L.shift(); store.set(LOG_KEY, JSON.stringify(L));
+  logFresh(); const L = logRead(); L.push(q); while (L.length > LOG_MAX) L.shift(); store.set(LOG_KEY, JSON.stringify(L));
 }
+function logFresh() { if (store.get(LOG_KEY) !== null) logs = null; }   // 同じゲームを2つの画面で開いていても、消した記録が戻ったり、新しい記録が消えたりしないように、しまってある物を読み直す
 const logAdd = (k, id) => { if (rec) rec[k][id] = (rec[k][id] || 0) + 1; };
 const hire = (i, on, onto) => { const u = me.shop[i], err = E.buy(g, me, i, on, onto); if (!err && u) logAdd('y', u.id); return err; };   // 雇う
 function lvClear() { if (g.lvSaw) return; g.lvSaw = 1; g.lvUp = 0; if (!g.tale && me.place === 1 && LVS.indexOf(g.level) === lvRec) { lvSet(lvRec + 1); g.lvUp = lvRec; } }
@@ -539,7 +540,7 @@ const REF = window.HOSHI_REF || null, ST_TABS = [['sum', '成績'], ['clan', '�
 const ST_F = [['all', 'すべて', x => x.m !== 2]].concat(LVS.map(k => [k, E.LEVELS[k].name, x => x.m === 0 && x.l === k]), [['net', '友達と', x => x.m === 1], ['tale', 'ストーリー', x => x.m === 2]]);
 const ST_OPP = Object.keys(LOG_CLAN).reduce((o, k) => { o[LOG_CLAN[k]] = k; return o; }, {}), ST_NI = ['1〜2', '3〜4', '5〜6', '7〜8', '9〜10', '11〜12', '13〜'];
 const ST_WHO = [['f', 'ふつう', 'イージーの相手と同じ'], ['j', '上手', 'ノーマルの相手と同じ'], ['t', '達人', 'インフェルノの相手と同じ']], ST_RAMP = ['#8a6532', '#c9963a', '#ffd97a'], ST_ME = '#c98b24', ST_PC = '#5c9ede';
-const st = { who: '', tab: 'sum', f: '', sort: 'use', rank: 0, all: false };
+const st = { who: '', pick: '', tab: 'sum', f: '', sort: 'use', rank: 0, all: false, wiped: false };
 let stTips = [];
 const stTip = h => { stTips.push(h); return ` data-tip="q:${stTips.length - 1}"`; };
 const stRate = (a, b) => (b ? 100 * a / b : 0), stNum = v => (v > 0 && v < 9.95 ? v.toFixed(1) : String(Math.round(v)));   // 小さい割合だけ、小数1けたまで
@@ -667,7 +668,7 @@ function stMix(T) {   // 使った団員の、種族の割合
   return stBox('舞台に出した団員の種族', '', `<div class="smix">${C.map(c => `<i style="flex:${T.mix[c]};background:${E.CLANS[c].col}"${stTip(`<h3>${E.CLANS[c].name}</h3><p>${stNum(stRate(T.mix[c], n))}%</p>`)}></i>`).join('')}</div><p class="skeys">${C.map(c => `<span><i style="background:${E.CLANS[c].col}"></i>${E.CLANS[c].name} ${stNum(stRate(T.mix[c], n))}%</span>`).join('')}</p>`, 'wide');
 }
 function stHist(L) {
-  return `<ul class="shist">${L.slice(-30).reverse().map(x => `<li class="pbox"><b class="spl${x.p === 1 ? ' p1' : x.p <= x.q / 2 ? ' p2' : ''}">${x.p}<small>位</small></b><div><p class="sh1">${stWhere(x)}${E.CLANS[x.k] ? stKin(x.k) : ''}</p><p class="sh2">${stWhen(x)}　${E.CAPTAINS[x.c] ? esc(E.CAPTAINS[x.c].name) + '　' : ''}${x.d}夜${x.n.length ? `　禁止${x.n.length}枚` : ''}</p></div><div class="sbd">${(Array.isArray(x.z) ? x.z : []).filter(u => D[u[0]]).map(u => `<span class="spic${u[1] ? ' gold' : ''}" ${img('u', u[0])}${stTip(unitTip(Object.assign(proto(u[0]), { golden: !!u[1], atk: u[2], hp: u[3] })))}></span>`).join('')}</div></li>`).join('')}</ul>${L.length > 30 ? '<p class="snone">新しいほうから30試合です。</p>' : ''}`;
+  return `<ul class="shist">${L.slice(-30).reverse().map(x => `<li class="pbox"><b class="spl${x.p === 1 ? ' p1' : x.p <= x.q / 2 ? ' p2' : ''}">${x.p}<small>位</small></b><div><p class="sh1">${stWhere(x)}${E.CLANS[x.k] ? stKin(x.k) : ''}</p><p class="sh2">${[stWhen(x), E.CAPTAINS[x.c] ? esc(E.CAPTAINS[x.c].name) : '', x.d + '夜', x.n.length ? `禁止${x.n.length}枚` : ''].filter(Boolean).map(v => `<span class="snw">${v}</span>`).join('　')}</p></div><div class="sbd">${(Array.isArray(x.z) ? x.z : []).filter(u => D[u[0]]).map(u => `<span class="spic${u[1] ? ' gold' : ''}" ${img('u', u[0])}${stTip(unitTip(Object.assign(proto(u[0]), { golden: !!u[1], atk: u[2], hp: u[3] })))}></span>`).join('')}</div></li>`).join('')}</ul>${L.length > 30 ? '<p class="snone">新しいほうから30試合です。</p>' : ''}`;
 }
 
 /* ---- 組み立て ---- */
@@ -679,7 +680,7 @@ function stBody() {
     return note + (st.tab === 'clan' ? stClan(REF, n, few) : `<div class="stone">${stBox({ cap: '団長ごとの成績', unit: '団員ごとの成績', item: 'アイテムごとの成績' }[st.tab], stSays[{ cap: 'c', unit: 'u', item: 's' }[st.tab]], st.tab === 'cap' ? stRank(REF.cap, n, 'c', few) : st.tab === 'unit' ? stRank(REF.un, n, 'u', few) : stRank(REF.it, n, 's', few))}</div>`);
   }
   const all = logRead().filter(stGood), F = ST_F.find(f => f[0] === st.f) || ST_F[0], L = all.filter(F[2]);
-  if (!L.length) return `<div class="stone"><section class="pbox sempty"><h3>自分の記録は、まだありません</h3><p>1試合終えると、ここに出ます。途中でやめた対戦は数えません。</p>${REF ? '<p>それまでは、「コンピューター」の成績を目安にできます。</p>' : ''}</section></div>`;
+  if (!L.length) return `<div class="stone"><section class="pbox sempty"><h3>${st.wiped ? '記録を消しました' : '自分の記録は、まだありません'}</h3><p>${st.wiped ? '次の1試合から、新しく数え始めます。' : '1試合終えると、ここに出ます。'}途中でやめた対戦は数えません。</p>${REF ? '<p>それまでは、「コンピューター」の成績を目安にできます。</p>' : ''}</section></div>`;
   const T = stAgg(L), few = Math.min(3, Math.max(1, Math.ceil(T.n / 4)));
   if (st.tab === 'sum') return stMySum(L, T);
   if (st.tab === 'clan') return stClan(T, T.n, few);
@@ -689,17 +690,25 @@ function stBody() {
 function statsHTML() {
   const all = logRead().filter(stGood), chips = ST_F.map(f => [f[0], f[1], all.filter(f[2]).length]).filter(f => f[2]), me1 = st.who === 'me';
   return `<div class="stats"><div class="sthead"><button class="btn small" data-act="stBack">もどる</button><h2>分析</h2>${REF ? `<div class="stwho" role="radiogroup" aria-label="だれの成績か">${[['me', '自分'], ['pc', 'コンピューター']].map(w => `<button class="${st.who === w[0] ? 'on' : ''}" role="radio" aria-checked="${st.who === w[0]}" data-act="stWho" data-v="${w[0]}">${w[1]}</button>`).join('')}</div>` : ''}</div>
-    <div class="sttabs" role="tablist">${ST_TABS.filter(t => me1 || t[0] !== 'hist').map(t => `<button role="tab" class="${st.tab === t[0] ? 'on' : ''}" aria-selected="${st.tab === t[0]}" data-act="stTab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>
-    <div class="stbody" id="stb" tabindex="-1">${me1 && chips.length > 1 ? `<div class="stchips" role="radiogroup" aria-label="どの対戦を数えるか">${chips.map(f => `<button role="radio" class="${st.f === f[0] ? 'on' : ''}" aria-checked="${st.f === f[0]}" data-act="stF" data-v="${f[0]}">${f[1]}<small>${f[2]}</small></button>`).join('')}</div>` : ''}${me1 ? '' : all.length ? '' : '<p class="snote">自分の記録は、まだありません。1試合終えると、「自分」に出ます。</p>'}${stBody()}${me1 && all.length ? `<p class="snote">${stKeep() ? '記録は、遊んだスマホやパソコンごとに残ります。' : 'この画面では記録が残りません。ページを閉じると消えます。'}途中でやめた対戦は数えません。</p>` : ''}</div></div>`;
+    <div class="sttabs" role="tablist">${ST_TABS.filter(t => me1 || t[0] !== 'hist').map(t => `<button role="tab" class="${st.tab === t[0] ? 'on' : ''}" aria-selected="${st.tab === t[0]}" data-act="stTab" data-v="${t[0]}">${t[1]}</button>`).join('')}</div>${me1 ? `<button class="btn small strst" id="stRst" data-act="stAsk"${all.length ? '' : ' disabled'}>リセット</button>` : ''}
+    <div class="stbody" id="stb" tabindex="-1">${me1 && chips.length > 1 ? `<div class="stchips" role="radiogroup" aria-label="どの対戦を数えるか">${chips.map(f => `<button role="radio" class="${st.f === f[0] ? 'on' : ''}" aria-checked="${st.f === f[0]}" data-act="stF" data-v="${f[0]}">${f[1]}<small>${f[2]}</small></button>`).join('')}</div>` : ''}${me1 ? '' : all.length ? '' : '<p class="snote">自分の記録は、まだありません。1試合終えると、「自分」に出ます。</p>'}${stBody()}${me1 && all.length ? `<p class="snote">${stKeep() ? '記録は、遊んだスマホやパソコンごとに残ります。' : 'この画面では記録が残りません。ページを閉じると消えます。'}途中でやめた対戦は数えません。</p>` : ''}</div></div>${modalHTML()}`;
+}
+/* 自分の記録を消す。開いた難易度とストーリーの進みは、別の所にしまってあるので残る */
+const stAskHTML = () => `<div class="veil" data-act="close"><div class="dialog homedlg" role="alertdialog" aria-label="記録を消す確認"><h2>本当に消しますか？</h2><p>自分の${logRead().filter(stGood).length}試合の<span class="snw">成績と履歴が、</span><span class="snw">全部消えます。</span><br>元にはもどせません。<br>開いた難易度と<span class="snw">ストーリーの進みは、</span><span class="snw">残ります。</span></p>
+      <div class="homebtns"><button class="btn" data-act="close" id="homeNo">消さない</button><button class="btn" data-act="stWipe">全部消す</button></div></div></div>`;
+function stAsk() { hideTip(); modal = { wipe: 1 }; Sfx.play('click'); render(); const n = document.getElementById('homeNo'); if (n) n.focus({ preventScroll: true }); }
+function stWipe() {
+  if (!modal || !modal.wipe) return; modal = null; logs = []; store.set(LOG_KEY, '[]'); st.f = 'all'; st.all = false; st.wiped = true; Sfx.play('stamp'); render();
+  const n = document.getElementById('stb'); if (n) { n.scrollTop = 0; n.focus({ preventScroll: true }); }
 }
 function stOpen() {   // 記録があれば自分、なければコンピューターから
-  const all = logRead().filter(stGood); if (!st.who || (st.who === 'me' && !all.length && REF)) st.who = all.length || !REF ? 'me' : 'pc';
+  logFresh(); st.wiped = false; const all = logRead().filter(stGood); st.who = st.pick || 'me'; if (st.who === 'me' && !all.length && REF) st.who = 'pc';   // pick: 自分でえらんだほう
   if (!all.some((ST_F.find(f => f[0] === st.f) || [0, 0, () => false])[2])) st.f = (ST_F.find(f => all.some(f[2])) || ST_F[0])[0];
   view = 'stats'; Sfx.play('go'); render();
 }
 function stAct(name, v) {
   const el = document.getElementById('stb'), y = el ? el.scrollTop : 0, same = name === 'stSort' || name === 'stRank' || name === 'stMore';
-  if (name === 'stWho') { st.who = v; if (v === 'pc' && st.tab === 'hist') st.tab = 'sum'; st.all = false; } else if (name === 'stTab') { st.tab = v; st.all = false; } else if (name === 'stF') { st.f = v; st.all = false; }
+  if (name === 'stWho') { st.who = st.pick = v; if (v === 'pc' && st.tab === 'hist') st.tab = 'sum'; st.all = false; } else if (name === 'stTab') { st.tab = v; st.all = false; } else if (name === 'stF') { st.f = v; st.all = false; }
   else if (name === 'stSort') st.sort = v; else if (name === 'stRank') { st.rank = +v; st.all = false; } else if (name === 'stMore') st.all = true;
   render(); const n = document.getElementById('stb'); if (n) n.scrollTop = same || name === 'stF' ? y : 0;
   const f = name !== 'stMore' && app.querySelector(`[data-act="${name}"][data-v="${v}"]`); if (f && f.focus) f.focus({ preventScroll: true });
@@ -1064,6 +1073,7 @@ function modalHTML() {
   if (modal.bye && g) return `<div class="veil"><div class="dialog homedlg" role="alertdialog" aria-label="部屋を作った人が抜けました"><h2>部屋を作った人が抜けました</h2>
       <p>友達との対戦は、ここまでです。<br>${me.alive ? '残りの席をコンピューターにして、続きを遊べます。' : '残りはコンピューターが決着をつけます。'}</p>
       <div class="homebtns"><button class="btn primary" data-act="netSolo">${me.alive ? 'コンピューター相手に続ける' : '結果を見る'}</button><button class="btn" data-act="netQuit">タイトルへ</button></div></div></div>`;
+  if (modal.wipe) return stAskHTML();
   if (modal.out) return `<div class="veil" data-act="close"><div class="dialog homedlg" role="alertdialog" aria-label="部屋を出る確認"><h2>部屋を閉じますか？</h2><p>あなたが作った部屋なので、入っている友達も外に出ます。</p>
       <div class="homebtns"><button class="btn" data-act="close" id="homeNo">部屋にいる</button><button class="btn" data-act="netQuit">閉じてタイトルへ</button></div></div></div>`;
   if (modal.home && g && netOn && N.C && !N.C.solo) return `<div class="veil" data-act="close"><div class="dialog homedlg" role="alertdialog" aria-label="対戦から抜ける確認"><h2>対戦から抜けますか？</h2>
@@ -1122,7 +1132,7 @@ function render() {
   else if (view === 'scene') app.innerHTML = sceneHTML();
   else if (view === 'prep') app.innerHTML = prepHTML();
   else if (view === 'level') app.innerHTML = levelHTML();
-  else if (view === 'stats') app.innerHTML = statsHTML();
+  else if (view === 'stats') { const b = document.getElementById('stb'), y = b ? b.scrollTop : 0; app.innerHTML = statsHTML(); const n = document.getElementById('stb'); if (y && n) n.scrollTop = y; }
   else if (view === 'bans') app.innerHTML = bansHTML();
   else if (view === 'select') app.innerHTML = selectHTML();
   else if (view === 'shop') app.innerHTML = shopHTML();
@@ -1563,6 +1573,8 @@ function act(name, ds) {
   }
   if (name === 'stats') { stOpen(); return; }
   if (name === 'stBack') { view = 'level'; render(); return; }
+  if (name === 'stAsk') { stAsk(); return; }
+  if (name === 'stWipe') { stWipe(); return; }
   if (name === 'stWho' || name === 'stTab' || name === 'stF' || name === 'stSort' || name === 'stRank' || name === 'stMore') { stAct(name, ds.v); return; }
   if (name === 'toSelect') { view = 'level'; Sfx.play(lvNew ? 'unlock' : 'go'); render(); return; }
   if (name === 'toTitle') { view = 'title'; Sfx.play('click'); render(); return; }
