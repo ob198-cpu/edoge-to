@@ -1,7 +1,7 @@
 /* エドロワ — 演出の層（1枚の canvas に粒子・衝撃波・斬撃・弾を描く）。座標は画面のpx */
 (function () {
 'use strict';
-const cv = document.getElementById('fxc'), cx = cv.getContext('2d');
+let cv = document.getElementById('fxc'), cx = cv.getContext('2d');
 let W = 0, H = 0, P = [], last = 0, amb = 0, ambient = true;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const R = (a, b) => a + Math.random() * (b - a);
@@ -52,9 +52,25 @@ function frame(now) {
   }
   /* 途中で足された粒も残す */
   P = P.filter((p, i) => i < n || p.t === 0).filter(p => p.t < p.life);
-  cx.globalAlpha = 1; requestAnimationFrame(frame);
+  cx.globalAlpha = 1;
 }
-requestAnimationFrame(t => { last = t; frame(t); });
+/* 光の層が端末の都合で止まると、最後の光が画面に残る（2026-12-28、スマホの写真）。場面が変わるときと、止まったときは、層ごと新しい物に取りかえる。飛んでいる光（P）はそのまま続く */
+function renew() {
+  const n = document.createElement('canvas'), c = n.getContext('2d'); n.id = 'fxc';
+  if (!c) { cv.style.visibility = 'hidden'; return; }
+  cv.replaceWith(n); cv.width = cv.height = 0; cv = n; cx = c; Object.keys(glowCache).forEach(k => { delete glowCache[k]; }); fit(); mind();
+}
+const mind = () => { const c = cv; c.addEventListener('contextlost', () => { if (c === cv) setTimeout(renew, 50); }); };
+let run = 0, beat = 0;   // run: いま動いている輪の番号。beat: 最後に描いた時刻
+function tick(t, id) {
+  if (id !== run) return; beat = performance.now();
+  try { if (cx.isContextLost && cx.isContextLost()) renew(); frame(t); } catch (e) { P = []; renew(); }
+  requestAnimationFrame(q => tick(q, id));
+}
+function start() { const id = ++run; beat = performance.now(); requestAnimationFrame(t => { last = t; tick(t, id); }); }
+mind(); start();
+setInterval(() => { if (!document.hidden && performance.now() - beat > 1200) { renew(); start(); } }, 800);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { renew(); start(); } });
 function burst(x, y, o) { for (let i = 0; i < o.n; i++) { const a = R(o.a0 == null ? 0 : o.a0, o.a1 == null ? 6.283 : o.a1), v = R(.25, 1) * o.v; add({ k: 'dot', x: x + R(-1, 1) * (o.sp || 0), y: y + R(-1, 1) * (o.sp || 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v, r: R(.4, 1) * o.r, life: R(.5, 1) * o.life, c: o.c[(Math.random() * o.c.length) | 0], g: o.g || 0, drag: o.drag == null ? 2 : o.drag, streak: o.streak }); } }
 const FIRE = ['255,150,50', '255,205,100', '255,90,40'];
 window.FX = {
@@ -73,6 +89,7 @@ window.FX = {
   coins(x, y, s) { burst(x, y, { n: 14, v: s * 3, r: s * .04, life: .6, c: ['255,215,110'], g: s * 8, a0: -2.6, a1: -.5 }); },
   shot(a, b, s, dur, c) { const dx = b.x - a.x, dy = b.y - a.y; add({ k: 'shot', x0: a.x, y0: a.y, x1: b.x, y1: b.y, mx: a.x + dx / 2 - dy * .18, my: a.y + dy / 2 - Math.abs(dx) * .12, r: s * .26, life: dur, c: c || '255,150,60' }); },
   firework(x, y, s) { const c = [['255,120,90', '255,210,120'], ['120,200,255', '220,240,255'], ['255,215,110', '255,245,200']][(Math.random() * 3) | 0]; add({ k: 'flash', x, y, r: s, life: .4, c: c[0] }); burst(x, y, { n: 60, v: s * 3.2, r: s * .03, life: 1.5, c, g: s * .8, drag: 1.6, streak: true }); },
-  clear() { P = P.filter(p => p.sway); }
+  fresh: renew,
+  clear() { P = P.filter(p => p.sway); renew(); }
 };
 })();
