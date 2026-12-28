@@ -151,9 +151,8 @@ function feed(g, p, zone, i, uid) {   // 控えか舞台の団員を、舞台の
   const L = zone === 'board' ? p.board : p.hand, f = L[i], t = p.board.find(u => u.uid === uid);
   if (!f || !t) return '団員がいません';
   if (!canBurn(f, t)) return 'くべられるのは、舞台の焔族に重ねたときだけです';
-  if (f.reward) return '「極」は、先に舞台に出すとごほうびがもらえます。くべるのは、そのあとにしてください。';
   if (!mayFeed(p, f)) return `団員をくべられるのは、1ターンに${FEEDS}回までです。炭は、何回でもくべられます。`;
-  L.splice(i, 1); if (f.id !== 'sumi') p.fed = (p.fed || 0) + 1; burn(g, p, t, f); return null;
+  L.splice(i, 1); if (f.id !== 'sumi') p.fed = (p.fed || 0) + 1; burn(g, p, t, f); prize(g, p, f); return null;
 }
 /* 炭: 燃やすための小さな団員。くべるほど大きくなって出てくる */
 const COAL = 3, COALUP = 1;   // COAL 人くべるごとに、炭が COALUP ずつ大きくなる
@@ -1333,13 +1332,16 @@ function enter(g, p, u, s) {
   if (isC(u, 'hoshi')) times(bond(p, 'hoshi') * m(u), () => giveSpell(g, p, 'onigiri'));   // 星霊の力
   if (d.onPlay && !ban(p, 'onplay')) times(repeat(p.board, 'yakusha'), () => { const pu = PU, pk = PK; PU = s; PK = u.golden ? 2 : 1; d.onPlay(g, p, s); PU = pu; PK = pk; });
   p.board.slice().forEach(b => { if (b !== s) fire(b, 'onAllyPlayed', g, p, b, u); });
-  if (u.reward) {
-    u.reward = false;
-    const tier = Math.min(rankMax(p), p.rank + 1);
-    const opts = [];
-    for (let k = 0; k < 3; k++) { const id = drawId(g, 0, tier, opts); if (id) opts.push(id); }
-    if (opts.length) p.discover = opts;
-  }
+  prize(g, p, u);
+}
+/* 「極」のごほうび: 舞台に出す・合体する・くべる、のどれでも、1度だけもらえる */
+function prize(g, p, u) {
+  if (!u.reward) return;
+  u.reward = false;
+  const tier = Math.min(rankMax(p), p.rank + 1);
+  const opts = [];
+  for (let k = 0; k < 3; k++) { const id = drawId(g, 0, tier, opts); if (id) opts.push(id); }
+  if (opts.length) p.discover = opts;
 }
 /* 合体: 機巧を、舞台の機巧に重ねて1体にする。攻撃力・体力・技能・力を全部足す */
 const canJoin = (u, t) => isUnit(u) && isUnit(t) && u !== t && isC(u, 'kiko') && isC(t, 'kiko');
@@ -1601,6 +1603,7 @@ function botCoal(g, p) {   // 炭の使い道。1つ動いたら true
   const gold = p.hand.find(u => u.id === 'sumi' && u.golden);
   if (gold) {
     if (room) { play(g, p, p.hand.indexOf(gold), p.board.length); return true; }
+    if (ho) { feed(g, p, 'hand', p.hand.indexOf(gold), ho.uid); return true; }   // 満員でも、そのままくべられる
     let w = 0; p.board.forEach((u, i) => { if (unitValue(u, p) < unitValue(p.board[w], p)) w = i; });   // 満員なら、ごほうびのほうが強いときだけ場所を空ける
     const L = BUYABLE.filter(id => D[id].tier === Math.min(rankMax(p), p.rank + 1)), v = L.reduce((n, id) => n + unitValue(makeUnit(g, id), p), 0) / Math.max(1, L.length);
     if (!p.board[w].reward && unitValue(p.board[w], p) < v * 1.2) { const h2 = hearth(p, p.board[w]); if (h2 && !canJoin(p.board[w], h2) && mayFeed(p, p.board[w])) feed(g, p, 'board', w, h2.uid); else sell(g, p, w); return true; }

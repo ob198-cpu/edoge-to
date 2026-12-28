@@ -225,7 +225,7 @@ function unitTip(u) {
   h += partsTip(u);
   h = h.replace('</div>', '</div>' + triTip(u));
   if (isPort() || !t.includes(IMP) || !impShown(u)) h += gloss((t + (tr || '')).split(d.name).join(''), kws, u);   // 横長の画面では、強化の仕方を出すあいだ、言葉の説明を引っこめる
-  if (u.golden) h += `<p>「極」は同じ団員3人がそろった姿。力も能力も2倍。${u.reward ? '舞台に出すと、上のランクの団員を1人得る。' : ''}</p>`;
+  if (u.golden) h += `<p>「極」は同じ団員3人がそろった姿。力も能力も2倍。${u.reward ? `${prizeWay(u)}、上のランクの団員を1人得る。` : ''}</p>`;
   return h;
 }
 const TIPS = {
@@ -879,8 +879,9 @@ function selectHTML() {
 }
 
 const joinsOf = it => (it && !it.sp ? me.board.filter(t => t.uid !== it.uid && E.canJoin(it, t)).map(t => t.uid) : []);   // 重ねると合体できる、舞台の機巧
-const burnsOf = it => (it && !it.sp && !it.reward && E.mayFeed(me, it) ? me.board.filter(t => t.uid !== it.uid && E.canBurn(it, t)).map(t => t.uid) : []);   // 重ねるとくべられる、舞台の焔族
-const fedOut = it => !!it && !it.sp && !it.reward && !E.mayFeed(me, it) && me.board.some(t => t.uid !== it.uid && E.canBurn(it, t));   // このターンは、もう3回くべたので、くべられない
+const burnsOf = it => (it && !it.sp && E.mayFeed(me, it) ? me.board.filter(t => t.uid !== it.uid && E.canBurn(it, t)).map(t => t.uid) : []);   // 重ねるとくべられる、舞台の焔族
+const prizeWay = u => (u && (u.id === 'sumi' || (me && view === 'shop' && burnsOf(u).length)) ? '舞台に出すか、焔族にくべると' : '舞台に出すと');   // 「極」のごほうびを、どうすればもらえるか
+const fedOut = it => !!it && !it.sp && !E.mayFeed(me, it) && me.board.some(t => t.uid !== it.uid && E.canBurn(it, t));   // このターンは、もう3回くべたので、くべられない
 const burnWord = it => (it.id === 'sumi' ? 'くべる' : `くべる あと${E.feedsLeft(me)}回`);   // 炭は何回でもくべられるので、回数を出さない
 const lab = (a, b) => (isPort() ? b : a);   // 横長の画面の言い方 / スマホの言い方
 const waitBtn = () => (me.wait || hold ? `<button class="btn" data-act="waitOpen">${sel || mode ? '選び直す' : `受け取り待ち ${me.wait ? me.wait.length : 1}枚`}</button>` : '');
@@ -1511,7 +1512,7 @@ function bondUp(was) {   // 結束の段階が上がったら、その種族を�
   setTimeout(() => { if (view !== 'shop') return; Sfx.play('star'); me.board.forEach(u => { const el = E.isC(u, c) && tokOf(u.uid); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width * .8); el.classList.add('fx'); setTimeout(() => el.classList.remove('fx'), 900); } }); const chip = app.querySelector('[data-chip="bond"]'); if (chip) chip.classList.add('up'); }, 420);
 }
 let starSaid = false;   // 星霊の力の案内は、1試合に1回だけ
-function triNote() { toast = `「${D[me.lastTriple].name}」が3人そろって「極」になりました。${me.pay ? `毎晩のコインが、合わせて${me.pay}枚増えます。` : '舞台に出すとごほうびがもらえます。'}`; Sfx.play('triple'); setTimeout(() => { const el = app.querySelector('#handRow .tok.golden:last-child'); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width); quake(false); } }, 60); }
+function triNote() { toast = `「${D[me.lastTriple].name}」が3人そろって「極」になりました。${me.pay ? `毎晩のコインが、合わせて${me.pay}枚増えます。` : `${prizeWay(me.hand.find(u => u.id === me.lastTriple && u.reward))}、ごほうびがもらえます。`}`; Sfx.play('triple'); setTimeout(() => { const el = app.querySelector('#handRow .tok.golden:last-child'); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width); quake(false); } }, 60); }
 window.addEventListener('pointerup', () => { if (discHold) setTimeout(discOpen, 40); }, true);   // どこを押しても、すぐ開く。指を離した場所のボタンは押さない
 /* 今の操作で、だれがどう変わったかを1文にする */
 function gainSay(old, h0) {
@@ -1553,7 +1554,7 @@ function useWay(u) {
 /* 控えの団員を売る。ごほうびをもらう前の「極」だけは、もう一度押すまで売らない */
 function sellHand(i) {
   const u = me.hand[i]; if (!u || u.sp) return false;
-  if (u.reward && sure !== u.uid) { sure = u.uid; toast = '舞台に出すと、上のランクの団員を1人もらえます。売ってよければ、もう一度売ってください。'; Sfx.play('error'); return false; }
+  if (u.reward && sure !== u.uid) { sure = u.uid; toast = `${prizeWay(u)}、上のランクの団員を1人もらえます。売ってよければ、もう一度売ってください。`; Sfx.play('error'); return false; }
   sure = null; return doIt(() => E.sellHand(g, me, i), 'sell');
 }
 const sellBtn = u => `売る <b>${E.sellValue(me, u)}</b>`;
