@@ -889,7 +889,7 @@ const waitBtn = () => (me.wait || hold ? `<button class="btn" data-act="waitOpen
 /* ボタンが多くて入らないときは、「左へ」「右へ」を出さない（団員は、引っぱっても動かせる）。スマホは3段まで、パソコンは5つまで */
 const btnCount = h => h.split('<button').length - 1;
 const rowsOf = h => { const n = (h.match(/class="btn[^"]* hf"/g) || []).length; return btnCount(h) - n + Math.ceil(n / 2); };   // スマホの枠での段の数
-function actionBar() { const h = actionBar0() + waitBtn(); return (isPort() ? rowsOf(h) > 3 : btnCount(h) > 5) ? h.replace(/<button class="btn hf" data-act="move[LR]"[^>]*>[^<]*<\/button>/g, '') : h; }
+function actionBar() { let h = actionBar0() + waitBtn(); if (!isPort() && (me.wait || hold)) h = h.replace(/ あと\d+回/, ''); return (isPort() ? rowsOf(h) > 3 : btnCount(h) > 5) ? h.replace(/<button class="btn hf" data-act="move[LR]"[^>]*>[^<]*<\/button>/g, '') : h; }
 function actionBar0() {
   const s = selItem();
   if (mode === 'skill') return `<span class="msg">団長の力を使う団員を、舞台から選んでください。</span><button class="btn small" data-act="cancel">やめる</button>`;
@@ -937,9 +937,10 @@ function noteParts() {
   else if (s) { h += `<div class="nt-guide"><b>${s.t}</b><p>${s.p}</p></div>`; btn = (g.turn > 1 ? `<button class="btn primary" data-act="guideOk" data-k="${s.k}">わかりました</button>` : '') + '<button class="btn" data-act="guideOff">案内を消す</button>'; }
   else if (!toast) h += '<p class="nt-hint">札や団長を押すと、ここに説明が出ます。<br>舞台と控えで団員を入れ替えできます。</p>';
   app.dataset.guide = !t && s ? s.at : '';
-  return { h: h, btn: btn, wide: rowsOf(btn) > 3 };   // wide: 4つのときは、2つずつ2段に並べる
+  const tri = rowsOf(btn) > 3 && btnCount(btn) > 4; if (tri) btn = btn.replace(/ あと\d+回/, '').replace('>控えへ戻す<', '>控えへ<');
+  return { h: h, btn: btn, wide: rowsOf(btn) > 3, tri: tri };   // wide: 4つのときは、2つずつ2段に並べる。tri: 5つのときは、1つ・2つ・2つの3段
 }
-function noteHTML() { const q = noteParts(); return `<section class="note" id="note" aria-live="polite"><div class="nt-tx" id="ntx">${q.h}</div><div class="nt-bt${q.wide ? ' wide' : ''}" id="${view === 'combat' ? 'ctl' : 'nbt'}">${view === 'combat' ? ctlHTML() : q.btn}</div>${view === 'combat' ? sndBtn() : ''}</section>`; }
+function noteHTML() { const q = noteParts(); return `<section class="note" id="note" aria-live="polite"><div class="nt-tx" id="ntx">${q.h}</div><div class="nt-bt${q.wide ? ' wide' : ''}${q.tri ? ' tri' : ''}" id="${view === 'combat' ? 'ctl' : 'nbt'}">${view === 'combat' ? ctlHTML() : q.btn}</div>${view === 'combat' ? sndBtn() : ''}</section>`; }
 app.addEventListener('click', e => { const t = e.target.closest && e.target.closest('#ntx'); if (!t) return; if (t.parentNode.classList.contains('more')) t.scrollBy({ top: t.clientHeight - lineH(), behavior: 'smooth' }); else if (t.scrollTop > 4) t.scrollTo({ top: 0, behavior: 'smooth' }); });   // 続きがあるとき、押すと先へ進む
 const lineH = () => 48 * parseFloat(document.documentElement.style.getPropertyValue('--p'));
 /* 横の帯（パソコン）: ボタンや文が多くて入らないときは、両わきの余白から順につめる */
@@ -954,7 +955,7 @@ function fitMid() { liftDlg();
 function moreMark() { const t = document.getElementById('ntx'); if (!t) return; const L = lineH(); t.style.height = Math.floor((t.parentNode.clientHeight - 36 * L / 48 + 2) / L) * L + 'px'; t.parentNode.classList.toggle('more', t.scrollHeight > t.clientHeight + 6 && t.scrollTop + t.clientHeight < t.scrollHeight - 6); }
 function refreshNote() {
   const t = document.getElementById('ntx'); if (!t) return;
-  const q = noteParts(), b = document.getElementById('nbt'); if (t.innerHTML !== q.h) { t.innerHTML = q.h; t.scrollTop = 0; } if (b) { b.innerHTML = q.btn; b.classList.toggle('wide', q.wide); } moreMark();
+  const q = noteParts(), b = document.getElementById('nbt'); if (t.innerHTML !== q.h) { t.innerHTML = q.h; t.scrollTop = 0; } if (b) { b.innerHTML = q.btn; b.classList.toggle('wide', q.wide); b.classList.toggle('tri', !!q.tri); } moreMark();
 }
 function dropTip(e) { if (e && e.target.closest && e.target.closest('.note, .gong')) return; hideTip(); if (noteKey) { noteKey = null; refreshNote(); } }
 app.addEventListener('scroll', e => { if (e.target.id === 'ntx') moreMark(); }, true);
