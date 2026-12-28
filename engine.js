@@ -21,68 +21,71 @@ const CLANS = {
 };
 
 const TRAITS = {
-  kiko:   '機巧にアイテムを使うと、舞台の機巧全員に同じ効果が働く。使った機巧が上がった分だけ、お店の機巧もずっと上がる。機巧どうしは、重ねて合体できる。',
+  kiko:   '機巧にアイテムを使うと、舞台の機巧全員に同じ効果が働く。使った機巧に追加された分だけ、お店の機巧にもずっと追加する。機巧どうしは、重ねて合体できる。',
   mori:   'ターン終了時、攻撃力と体力が「1+年輪」ずつ増える。',
   ushio:  '「護符」が割れるたび、ずっと+3/+3。',
-  homura: 'これに団員を重ねると、くべる（1ターンに3回まで。「炭」は何回でも）。くべるたび、さらに+2/+2。炭が7大きくなるごとに、+80/+80ずつ増える。',
+  homura: 'この団員にほかの団員を重ねると、くべる（1夜に3回まで。「炭」は何回でも）。くべるたび、さらに+2/+2。炭が7大きくなるごとに、+80/+80ずつ増える。',
   kage:   '倒れるたび、ずっと+3/+3。',
-  hoshi:  '舞台に出すと、「握り飯」を1枚得る。1夜に1回、コイン1枚で「アイテム強化」+（ランク×50）%。',
+  hoshi:  '舞台に出すと、「握り飯」を1枚得る。1夜に1回、コイン1枚で「アイテム強化」+（ランク×75）%。',
   all:    'どの種族としても数え、6種族の力をすべて持つ。「護符」「腐食」などの技能は持てない。'
 };
 const RACES = Object.keys(CLANS).filter(c => c !== 'none' && c !== 'all');
 
 const KEYWORDS = {
-  guard:  { name: 'かばう', desc: '敵の攻撃を、先に受ける。攻撃されたときは、ダメージが半分。自分から攻撃したときは、そのまま受ける。もう1度付くと「超かばう」になり、敵の全体攻撃も1人で受ける。' },
-  ward:   { name: '護符',   desc: '最初に受けるダメージを0にする。' },
-  venom:  { name: '腐食',   desc: '攻撃し合った相手に、今の体力の半分を追加でダメージ。機巧には9割。「護符」で防げる。もう1度付くと「超腐食」になり、半分が4分の3になる。' },
-  twin:   { name: '連撃',   desc: '2回続けて攻撃する。1回目はダメージを受けない。' },
-  cleave: { name: '薙ぎ払い', desc: 'ねらった相手の両隣にも、同じダメージ。' },
-  revive: { name: '怨恨',   desc: '倒れると、1度だけ体力1で復活する。持っていた「護符」も戻る。' }
+  guard:  { name: 'かばう', desc: '敵の攻撃を、先に受ける。攻撃されたときは、ダメージが半分（「腐食」の分は半分にならない）。自分から攻撃したときは、そのまま受ける。もう1度付与されると「超かばう」になり、敵の全体攻撃も1人で受ける。' },
+  ward:   { name: '護符',   desc: '最初に受けるダメージを0にする。もう1度付与されると「超護符」になり、2回防ぐ。' },
+  venom:  { name: '腐食',   desc: '攻撃し合った相手に、今の体力の半分を追加でダメージ。「かばう」でも減らない。「護符」で防げる。もう1度付与されると「超腐食」になり、半分が4分の3になる。' },
+  twin:   { name: '連撃',   desc: '2回続けて攻撃する。1回目はダメージを受けない。もう1度付与されると「超連撃」になり、3回続けて攻撃する。' },
+  cleave: { name: '薙ぎ払い', desc: 'ねらった相手の両隣にも、同じダメージ。もう1度付与されると「超薙ぎ払い」になり、攻撃が「全体攻撃」になる。' },
+  revive: { name: '怨恨',   desc: '倒れると、1度だけ体力1で復活する。持っていた「護符」も戻る。もう1度付与されると「超怨恨」になり、2回まで復活する。' }
 };
 const TERMS = {   // 技能ではない言葉の説明
-  join: { name: '合体',   desc: 'お店か控えの機巧を、舞台の機巧に重ねると1体になる。重ねたほう（素材）の攻撃力も体力も力も、全部足される。' },
+  join: { name: '合体',   desc: 'お店か控えの機巧を、舞台の機巧に重ねると1体になる。重ねたほう（素材）の攻撃力も体力も力も、全部追加される。' },
   blast: { name: '全体攻撃', desc: '敵全員に同時にダメージ。「怨恨」と、「護符が割れるたび」「倒れるたび」の力を働かせない。「超かばう」がいると、その1人だけが受ける。' },
-  burn: { name: 'くべる', desc: '団員を1人燃やして、その攻撃力と体力と技能（「かばう」のほか）を、全部もらう。1ターンに3回まで。「炭」は何回でもくべられる。' },
-  sumi: { name: '炭', desc: '何回でもくべられる団員。2人くべるごとに、攻撃力と体力が1ずつ大きくなって出てくる。' },
+  burn: { name: 'くべる', desc: '団員を1人燃やして、その攻撃力と体力と技能（「かばう」のほか）を、全部得る。1夜に3回まで。「炭」は何回でもくべられる。' },
+  sumi: { name: '炭', desc: '何回でもくべられる団員。3人くべるごとに、攻撃力と体力が1ずつ大きくなって出てくる。' },
   bond: { name: '結束', desc: '舞台に同じ種族が4人で、種族の力が2倍。6人で4倍。機巧は1.2倍と1.5倍。' },
   comp: { name: 'これを強化する',   desc: '力が働くたびに、同じ力の効き目が大きくなる。' },
-  rest: { name: '土中育成', desc: '控えに置くと、毎晩、年輪を「お店のランク×2」増やし、自分の攻撃力と体力も年輪の数だけ上がる。' },
+  rest: { name: '土中育成', desc: '控えに置くと、毎晩、年輪を「お店のランク×2」増やし、自分の攻撃力と体力も年輪の数だけ増える。' },
   ring: { name: '年輪',   desc: '場に1つだけたまる数。たまるほど、森霊の力で増える攻撃力と体力が、全部大きくなる。団員を売っても減らない。' }
 };
 TERMS.guard2 = { name: '超かばう', desc: '敵の全体攻撃を打ち消し、自分だけがダメージを受ける。敵の攻撃は先に受け、攻撃されたときのダメージは半分。' };
-TERMS.venom2 = { name: '超腐食', desc: '攻撃し合った相手に、今の体力の4分の3を追加でダメージ。機巧には9割。「護符」で防げる。' };
-TERMS.rise2 = { name: '超怨恨', desc: '「怨恨」で復活できる回数が、もう1回増えて、2回になる。' };
-TERMS.wave = { name: '潮の力', desc: '「護符」が割れるたびに、潮族がずっと増える量。はじめは3。「網元の見習い」「渦潮の踊り子」「大店の番頭」「深淵の大だこ」が増やす。「しおまねき」は、攻撃力だけを増やす。' };
-TERMS.shade = { name: '影の力', desc: '倒れるたびに、影がずっと増える量。はじめは3。「こうもり見習い」「墓守りフクロウ」「影踏み童子」「影縫い」「夜鷹」「泣き女」「影武者」が増やす。' };
+TERMS.venom2 = { name: '超腐食', desc: '攻撃し合った相手に、今の体力の4分の3を追加でダメージ。「かばう」でも減らない。「護符」で防げる。' };
+TERMS.rise2 = { name: '超怨恨', desc: '倒れると体力1で復活する。2回まで復活できる。' };
+TERMS.ward2 = { name: '超護符', desc: 'ダメージを2回まで0にする。「護符」が割れるのも2回と数える。' };
+TERMS.twin2 = { name: '超連撃', desc: '3回続けて攻撃する。1回目と2回目はダメージを受けない。' };
+TERMS.cleave2 = { name: '超薙ぎ払い', desc: '攻撃が「全体攻撃」になり、敵全員に同じダメージ。打ち返してくるのは、ねらった相手だけ。' };
+TERMS.wave = { name: '潮の力', desc: '「護符」が割れるたびに、潮族がずっと増える量。はじめは3。「網元の見習い」「渦潮の踊り子」「真珠商の女将」「海神の使い」「大店の番頭」「深淵の大だこ」が増やす。「しおまねき」は、攻撃力だけを増やす。' };
+TERMS.shade = { name: '影の力', desc: '倒れるたびに、影がずっと増える量。はじめは3。「こうもり見習い」「墓守りフクロウ」「影踏み童子」「提灯おばけ」「影縫い」「夜鷹」「泣き女」「影武者」が増やす。' };
 TERMS.mk = { name: '「店の機巧」', desc: '舞台の機巧にアイテムを使うたびに増える、お店の機巧の強化。' };
 TERMS.up = { name: 'アイテム強化', desc: 'アイテムで上がる攻撃力と体力が、この%だけ増える。' };
 const KW = ['guard', 'ward', 'venom', 'twin', 'cleave', 'revive'];
-/* 「かばう」「腐食」を持つ団員に、もう1度付くと「超かばう」「超腐食」になる（ご指定 2026-12-28）。from: 技能を受けつぐときの、もとの団員 */
-const SUP = { guard: 'guard2', venom: 'venom2' }, SUPS = Object.keys(SUP).map(k => SUP[k]);
+/* 持っている技能がもう1度付くと「超」になる（ご指定 2026-12-28）。from: 技能を受けつぐときの、もとの団員 */
+const SUP = { guard: 'guard2', ward: 'ward2', venom: 'venom2', twin: 'twin2', cleave: 'cleave2', revive: 'rise2' }, SUPS = Object.keys(SUP).map(k => SUP[k]);
 const kwUp = (t, k, from) => !!SUP[k] && !t[SUP[k]] && (!!t[k] || !!(from && from[SUP[k]]));   // k がもう1度付くと、超になるか
 function endow(t, k, from) { if (!holds(t)) return; if (kwUp(t, k, from)) t[SUP[k]] = true; t[k] = true; }
-const kwOf = (u, k) => (k === 'revive' ? u.rise2 && TERMS.rise2 : u[SUP[k]] && TERMS[SUP[k]]) || KEYWORDS[k], kwName = (u, k) => kwOf(u, k).name;   // 札に出す名前と、その説明
+const kwOf = (u, k) => (u[SUP[k]] && TERMS[SUP[k]]) || KEYWORDS[k], kwName = (u, k) => kwOf(u, k).name;   // 札に出す名前と、その説明
 const kwNew = (u, o) => KW.filter(k => u[k] && (!o[k] || kwName(u, k) !== kwName(o, k))).map(k => kwName(u, k));   // o のときより増えた技能の名前
 const skillsOf = L => L.reduce((n, u) => n + KW.filter(k => u[k]).length, 0);   // 札の右側に出ている技能の数
 
 /* ---------- 団長 ---------- */
 const CAPTAINS = {
   gon:     { name: '大食らいのゴン', text: '体力70で始める。', art: { sp: 'bear', c: '#b98455', hat: 'chef', item: 'drum' } },
-  mina:    { name: '値切りのミナ', text: '毎ターン、最初の入れ替えが3回無料。', art: { sp: 'fox', c: '#f08a4b', item: 'fan', hat: 'flower' } },
+  mina:    { name: '値切りのミナ', text: '毎晩、最初の入れ替えが3回無料。', art: { sp: 'fox', c: '#f08a4b', item: 'fan', hat: 'flower' } },
   roku:    { name: '目利きのロク', text: 'お店に並ぶ団員に今のランクを1人追加。今のランクの団員は、雇う時のコインが1枚安い。', art: { sp: 'owl', c: '#9a8f86', item: 'mirror', hat: 'top' } },
-  hagane:  { name: '鍛冶師ハガネ', text: '「アイテム強化」のボタンを無料で使え、星霊がいない夜も1回使える。増える割合に「お店のランク×50」%を足す。', art: { sp: 'human', c: '#e8b48c', h: '#3a2a22', item: 'hammer', hat: 'band', outfit: 1, a: '#7a4a2b' } },
+  hagane:  { name: '鍛冶師ハガネ', text: '「アイテム強化」のボタンを無料で使え、星霊がいない夜も1回使える。増える割合に「お店のランク×50」%を追加する。', art: { sp: 'human', c: '#e8b48c', h: '#3a2a22', item: 'hammer', hat: 'band', outfit: 1, a: '#7a4a2b' } },
   zeni:    { name: '金庫番ゼニー', text: '第2夜から、毎晩コイン+1枚。', art: { sp: 'raccoon', c: '#8c8c9c', item: 'coin', hat: 'top' } },
   asa:     { name: '早起きのアサ', text: 'ランクを上げる値段が、いつもコイン2枚安い。', art: { sp: 'bird', c: '#f6ecd6', a: '#e5484d', item: 'bell' } },
-  tsumugi: { name: '糸紡ぎのツムギ', text: 'ターン終了時、いちばん左の団員の攻撃力を「お店のランク×3」上げる。', art: { sp: 'human', c: '#f3d2b3', h: '#5b3b6b', item: 'scroll', hat: 'flower', outfit: 1, a: '#c05a9a' } },
-  raiden:  { name: '用心棒ライデン', text: '戦闘開始時、「護符」のない団員のうち、いちばん左の1人に「護符」を与える。', art: { sp: 'dog', c: '#d9b27a', item: 'shield', hat: 'helm', a: '#f6a93f' } },
-  kagari:  { name: '篝火のカガリ', text: '戦闘開始時、敵全体に「お店のランク+1」ダメージ。', art: { sp: 'imp', c: '#e0624a', item: 'torch', hat: 'band', a: '#ffd24a' } },
-  suzu:    { name: '鈴鳴らしのスズ', text: 'ターン終了時にランダムなアイテムを1枚得る（2夜目から）。', art: { sp: 'rabbit', c: '#f5e9f0', item: 'bell', hat: 'witch', a: '#7a5fb8' } },
+  tsumugi: { name: '糸紡ぎのツムギ', text: 'ターン終了時、いちばん左の味方の攻撃力を「お店のランク×3」追加する。', art: { sp: 'human', c: '#f3d2b3', h: '#5b3b6b', item: 'scroll', hat: 'flower', outfit: 1, a: '#c05a9a' } },
+  raiden:  { name: '用心棒ライデン', text: '戦闘開始時、「護符」のない味方のうち、いちばん左の1人に「護符」を付与する。', art: { sp: 'dog', c: '#d9b27a', item: 'shield', hat: 'helm', a: '#f6a93f' } },
+  kagari:  { name: '篝火のカガリ', text: '戦闘開始時、敵全員に「お店のランク+1」のダメージ。', art: { sp: 'imp', c: '#e0624a', item: 'torch', hat: 'band', a: '#ffd24a' } },
+  suzu:    { name: '鈴鳴らしのスズ', text: 'ターン終了時にランダムなアイテムを1枚得る（第2夜から）。', art: { sp: 'rabbit', c: '#f5e9f0', item: 'bell', hat: 'witch', a: '#7a5fb8' } },
   tome:    { name: '質屋のトメ', text: '団員を売ると、コイン+1枚。毎晩の1人目は+3枚。「炭」には働かない。', art: { sp: 'elder', c: '#e8c9a0', h: '#cfcfcf', item: 'coin', outfit: 1, a: '#3f6b5a' } },
-  yami:    { name: '闇市のヤミ', text: '体力を1払い、炭を2枚もらう。炭が極にならなくなる。', skill: { cost: 0, target: null }, art: { sp: 'cat', c: '#4a4458', c2: '#8f86a8', item: 'bottle', hat: 'hood', a: '#6f55ad' } },
+  yami:    { name: '闇市のヤミ', text: '体力を1払い、「炭」を2つ得る。「炭」が「極」にならなくなる。', skill: { cost: 0, target: null }, art: { sp: 'cat', c: '#4a4458', c2: '#8f86a8', item: 'bottle', hat: 'hood', a: '#6f55ad' } },
   hina:    { name: '雛壇のヒナ', text: '団員が「極」になるたび、毎晩配られるコインが、ずっと1枚増える。入れ替えるたび、舞台でいちばん多い種族が必ず並ぶ。', art: { sp: 'human', c: '#f6dcc6', h: '#2a2030', hat: 'crown', item: 'fan', outfit: 1, a: '#e5484d' } },
   kiri:    { name: '霧隠れのキリ', text: '戦いに負けたときのダメージが、3分の2になる。', art: { sp: 'ghost', c: '#dfe7ef', hat: 'kasa', item: 'lantern' } },
-  mari:    { name: '手毬のマリ', text: 'コインを1枚払って、お店の団員全員の攻撃力と体力を「お店のランク+1」上げる。', skill: { cost: 1, target: null }, art: { sp: 'squirrel', c: '#d98c5f', item: 'orb', hat: 'flower', a: '#58c79a' } },
-  dai:     { name: '大工のダイ', text: '戦闘開始時、自分の団員全員の体力を「お店のランク×3」上げる。', art: { sp: 'bear', c: '#8a6b52', item: 'pick', hat: 'helm', a: '#f6a93f' } }
+  mari:    { name: '手毬のマリ', text: 'コインを1枚払って、お店の団員全員の攻撃力と体力を「お店のランク+1」ずつ追加する。', skill: { cost: 1, target: null }, art: { sp: 'squirrel', c: '#d98c5f', item: 'orb', hat: 'flower', a: '#58c79a' } },
+  dai:     { name: '大工のダイ', text: '戦闘開始時、味方全員の体力を「お店のランク×3」追加する。', art: { sp: 'bear', c: '#8a6b52', item: 'pick', hat: 'helm', a: '#f6a93f' } }
 };
 
 /* ---------- 団員 ---------- */
@@ -103,7 +106,8 @@ function fire1(u, h, ...a) {
   [u].concat(u.parts).forEach(x => { if (D[x.id][h]) { PU = u; PK = x.golden ? 2 : 1; D[x.id][h](...a); } });
   PU = pu; PK = pk;
 }
-const noKw = u => D[u.id].clan === 'all', holds = u => !noKw(u);   // 全種族の団員は、技能を持てない
+const noKw = u => D[u.id].clan === 'all' && !D[u.id].skilled, holds = u => !noKw(u);   // 全種族の団員は、技能を持てない（skilled の付いた「寄せ集め隊長」「白銀の剣聖」だけは持てる）
+const traitOf = d => (d.skilled ? 'どの種族としても数え、6種族の力をすべて持つ。全種族では「寄せ集め隊長」と「白銀の剣聖」だけが、技能を持てる。' : TRAITS[d.clan]);
 const isC = (u, c) => D[u.id].clan === c || (D[u.id].clan === 'all' && c !== 'none');
 const mates = (p, s, c) => p.board.filter(u => u !== s && isC(u, c));
 /* 機巧: お店の機巧をずっと強くする */
@@ -113,7 +117,7 @@ function addMk(p, a, h) { p.mkA = (p.mkA || 0) + a; p.mkH = (p.mkH || 0) + h; p.
 const upItem = (p, n) => Math.ceil(n * (100 + ((p && p.itemUp) || 0)) / 100);
 const itemText = (sid, p) => (p && p.itemUp ? SPELLS[sid].text.replace(/\+(\d+)/g, (_, n) => '+' + upItem(p, +n)) : SPELLS[sid].text);
 function addItemUp(p, n) { p.itemUp = (p.itemUp || 0) + n; }
-const STAR_PCT = 50, smithOf = p => (pw(p) === 'hagane' ? HAGANE * p.rank : 0);
+const STAR_PCT = 75, smithOf = p => (pw(p) === 'hagane' ? HAGANE * p.rank : 0);
 function starPlan(g, p) {   // 次にアイテムを強くする星霊（1夜に1人1回。ランクの高い順）と、あと何人残っているか
   const L = p.board.filter(u => isC(u, 'hoshi') && u.starNight !== g.turn).sort((a, b) => D[b.id].tier * m(b) - D[a.id].tier * m(a));
   if (smithOf(p) && p.smithN !== g.turn && !p.board.some(u => isC(u, 'hoshi'))) return { uid: null, pct: smithOf(p), smith: smithOf(p), left: 1, cost: 0 };   // ハガネは、星霊がいない夜も1回
@@ -152,7 +156,7 @@ function feed(g, p, zone, i, uid) {   // 控えか舞台の団員を、舞台の
   L.splice(i, 1); if (f.id !== 'sumi') p.fed = (p.fed || 0) + 1; burn(g, p, t, f); return null;
 }
 /* 炭: 燃やすための小さな団員。くべるほど大きくなって出てくる */
-const COAL = 2, COALUP = 1;   // COAL 人くべるごとに、炭が COALUP ずつ大きくなる
+const COAL = 3, COALUP = 1;   // COAL 人くべるごとに、炭が COALUP ずつ大きくなる
 function coal(g, p) { const u = makeUnit(g, 'sumi'), n = coalOf(p) - 1; buff(u, n, n); return u; }
 const noTri = (p, id) => ban(p, 'kiwami') || (id === 'sumi' && pw(p) === 'yami');   // 3人そろっても「極」にならない団員
 function giveCoal(g, p) {   // 控えがいっぱいでも、3人目なら1枚にまとまるので受け取れる
@@ -163,24 +167,25 @@ function giveCoal(g, p) {   // 控えがいっぱいでも、3人目なら1枚�
 const bellNight = g => g.turn >= 2;   // スズの力が働く夜
 /* 複利: 今の攻撃力と体力の r% ずつ増える（少なくとも lo）。戦いの中では、傷つく前の値（src）で数える */
 const DAIRYU = 5;
-const RATE = { shiro: 30, eikyu: 100, sennen: 15, daiseirei: 25, daio: 30, dairyu: DAIRYU, tokoyo: 12, tamakui: 20, kenja: 30, maneki: 6, dancho: 20 };
+const RATE = { shiro: 30, eikyu: 100, sennen: 15, daiseirei: 50, daio: 30, dairyu: DAIRYU, tokoyo: 30, tamakui: 30, kenja: 40, maneki: 10, dancho: 50 };
 /* これを強化する: 力が働いた夜ごとに、次の夜の倍率がこれだけ上がる（u.up が強化した夜の数。1夜に1つまで） */
-const STEP = { shiro: 10, eikyu: 30, sennen: 4, daiseirei: 10, daio: 6, dairyu: 10, tokoyo: 6, tamakui: 3, kenja: 10, maneki: 3, dancho: 10 };
+const STEP = { shiro: 10, eikyu: 30, sennen: 4, daiseirei: 10, daio: 20, dairyu: 10, tokoyo: 10, tamakui: 10, kenja: 50, maneki: 20, dancho: 20 };
 const rate = (id, u) => RATE[id] + STEP[id] * ((u && u.up) || 0);
-const SAP = 1, sapOf = p => Math.floor(ringOf(p) * SAP);   // 千年の世界樹: 年輪1ごとに、倍率が上がる%
-const rateOf = (id, u, p) => rate(id, u) + (id === 'sennen' && p ? sapOf(p) : 0);
+const SAP = 1, sapOf = p => Math.floor(ringOf(p) * SAP), SAPS = ['sennen', 'daiseirei'];   // 千年の世界樹・森の大精霊: 年輪1ごとに、倍率が上がる%
+const POLAR = 50, EDGE = 10;   // 北斗の剣士がアイテムを強くする%、白銀の剣聖が攻撃のたびに増やす%
+const rateOf = (id, u, p) => rate(id, u) + (SAPS.includes(id) && p ? sapOf(p) : 0);
 /* 天守のからくり城: 素材 f が合体したとき、味方全員に足す量 */
 const castleOf = (s, f) => { const r = Math.min(COMP_MAX, rate('shiro', s) * m(s)); return { a: Math.ceil(f.atk * r / 100), h: Math.ceil(f.hp * r / 100) }; };
-const gishiOf = (r, u, k) => k * r * (1 + ((u && u.up) || 0));   // 大からくり技師が、次に雇ったときに追加する量
+const KISHO = 7, fifthOf = (a, k) => Math.ceil(a * k / 5);   // 炎の鬼将がくべる数、熾天の火鳥のダメージ（攻撃力の5分の1、端数は切り上げ）
 /* 歯車兵の大きさ: 出した団員（戦いの前の数）と同じ。2体出す星鋼の巨兵は、その半分。極は2倍 */
 const heiOf = (u, k, id) => [u.atk, u.hp].map(v => (id === 'seikou' ? Math.ceil(v * k / 2) : v * k));
 const TWICE = 2;   // 双子星の姉妹が、1夜に働く回数
-const usedOf = p => p.spellsAll || 0;   // これまで使ったアイテムの枚数
 const upped = u => { (u.src || u).upN = 1; };   // 今夜、働いた
 const X = r => String((100 + r) / 100), thenUp = (r, top) => (r >= (top || COMP_MAX) ? 'にする。' : 'にし、これを強化する。');
 const pct = (v, r, lo) => (r ? Math.max(lo || 0, Math.ceil(v * r / 100 - 1e-6)) : 0);
-/* 1人が1夜に増えるのは、合わせてここまで（%）。ほかの力は COMP_MAX まで。3つともご指定（竜 2026-12-27、永久機関と世界樹 2026-12-28） */
-const DRAGON_MAX = 60, TOPS = { dairyu: DRAGON_MAX, eikyu: 400, sennen: 200 }, topId = id => TOPS[id] || COMP_MAX, topOf = u => topId(u.id);
+/* 1人が1夜に増えるのは、合わせてここまで（%）。ほかの力は COMP_MAX まで。どれもご指定（竜 2026-12-27、永久機関・世界樹・大精霊 2026-12-28） */
+const DRAGON_MAX = 60, TOPS = { dairyu: DRAGON_MAX, eikyu: 400, sennen: 200, daiseirei: 150 }, topId = id => TOPS[id] || COMP_MAX, topOf = u => topId(u.id);
+const FULL_SAY = '今夜は上限';
 const COMP_MAX = 100;   // 1人が1夜に複利で増えるのは、合わせてこの%まで。その先は増えない
 const roomOf = (u, r, top) => { const k = Math.min(r, ((100 + (top || COMP_MAX)) / (100 + (u.comp || 0)) - 1) * 100); return k < .01 ? 0 : k; };   // top は、その力の上限。u.comp は、今夜増えた倍率（かけ合わせた数）
 function room(u, r, top) { const k = roomOf(u, r, top), c = u.comp || 0; u.comp = Math.round((c + k + c * k / 100) * 1e6) / 1e6; return k; }
@@ -188,7 +193,7 @@ function swell(u, r, lo, lh, top) { r = room(u, r, top); buff(u, pct(u.atk, r, l
 const WAVE = 3, SHADE = 3;   // 潮族・影の力で増える量のもと
 /* 森霊: 年輪。旅団に1つだけの数で、1たまるごとに、年輪の力で追加する量が1増える。団員が売られても、入れ替わっても減らない。
    夜のあいだに増えた分は ringNew にためておき、全員の力が働いたあとで足す（同じ夜は、全員が同じ数で働く。札の数と本当の数をそろえるため） */
-const GROW = 2, GROW2 = 5;   // 舞台で1回働くたびに増える年輪（花咲かの翁は GROW2）
+const GROW = 2, GROW2 = 4, GROW3 = 3;   // 舞台で1回働くたびに増える年輪（花咲かの翁は GROW2、古樹の語り部と茨の番人は GROW3）
 const REST = 2, restOf = p => REST * p.rank;   // 控えの団員（土中育成・種まき娘）1人が毎晩増やす年輪は「お店のランク×2」
 const ringOf = p => p.ring || 0;
 function ringUp(p, n) { p.ringNew = (p.ringNew || 0) + n; }
@@ -212,7 +217,7 @@ const shx = (x, g) => x && x.shadeA !== x.shade ? `攻撃力を${g * x.shadeA}�
 const wvx = (x, g, o, e) => { const { b = 0, t = 1 } = o || {}; return x && x.waveA !== x.wave ? `攻撃力を${g * (b + t * x.waveA)}、体力を${g * (b + t * x.wave)}、${e ? 'ずっと' : ''}追加する。` : `攻撃力と体力を${e ? '、ずっと' : ''}${amx(x, g, 'wave', o)}ずつ追加する。`; };   // 潮の力の数だけ育つ
 const itx = (x, n, one) => { const v = x ? Math.ceil(n * (100 + x.item) / 100) : n; return `+${v}${one ? '' : `/+${v}`}${x ? '' : '（「アイテム強化」も乗る）'}`; };   // アイテム強化が乗る量
 const blastT = (x, g, o) => `「全体攻撃」で${amx(x, g, 'coal', o)}${x ? '' : 'の'}ダメージ`;
-const RMULT = { tsuta: 4, kumanushi: 5, wakagi: 4, ootsuno: 3 }, RBASE = { kumanushi: 5, wakagi: 2 };   // 年輪の何倍か（書いていない団員は1倍）
+const RMULT = { tsuta: 4, kumanushi: 4, wakagi: 3, ootsuno: 3 }, RBASE = { kumanushi: 5, wakagi: 2 };   // 年輪の何倍か（書いていない団員は1倍）
 const RINGERS = ['mebuki', 'kafun', 'kinoko', 'koke', 'kataribe', 'ibara', 'kumanushi', 'tsuta', 'ootsuno', 'wakagi'], HALFERS = ['donguri'];   // 追加する量が、年輪の数だけ・年輪の半分だけ増える団員
 const isUnit = x => !!x && !x.sp;
 /* 種族の結束: 舞台の同じ種族が4人で種族の力が2倍、6人で4倍。合体した機巧は、1体と数える */
@@ -241,18 +246,18 @@ function endAll(g, p, skip, steps) {
 /* 画面で見せるために、だれの力で、だれが、どれだけ育ったかを残す */
 function step(p, steps, u, f) {
   if (!steps) { f(); return; }
-  const old = p.board.map(x => [x, x.atk, x.hp, x.ward, Object.assign({}, x)]), up = p.shopUp || 0, w0 = p.wUp || 0, k0 = p.kUp || 0, r0 = p.ringNew || 0; p.fire = [];
+  const old = p.board.map(x => [x, x.atk, x.hp, x.ward, Object.assign({}, x)]), n0 = p.hand.length + (p.wait || []).length, up = p.shopUp || 0, w0 = p.wUp || 0, k0 = p.kUp || 0, r0 = p.ringNew || 0; p.fire = [];
   f();
   const ch = old.filter(o => o[0].atk !== o[1] || o[0].hp !== o[2] || kwNew(o[0], o[4]).length).map(o => ({ kw: kwNew(o[0], o[4]), on: KW.concat(SUPS).filter(k => o[0][k]), uid: o[0].uid, a: o[0].atk - o[1], h: o[0].hp - o[2], ward: o[0].ward && !o[3], atk: o[0].atk, hp: o[0].hp }));
-  const say = (p.wUp || 0) > w0 ? `潮族の力 +${p.wUp - w0}` : (p.kUp || 0) > k0 ? `影の力 +${p.kUp - k0}` : (p.ringNew || 0) > r0 ? `年輪 +${p.ringNew - r0}` : null;
-  if (ch.length || p.fire.length || say || (p.shopUp || 0) > up) steps.push({ say: say, ring: ringOf(p) + (p.ringNew || 0), up: (p.shopUp || 0) - up, upAll: p.shopUp || 0, upA: p.shopA || 0, by: u ? u.uid : null, ch: ch, fire: p.fire });
+  const say = (p.wUp || 0) > w0 ? `潮族の力 +${p.wUp - w0}` : (p.kUp || 0) > k0 ? `影の力 +${p.kUp - k0}` : (p.ringNew || 0) > r0 ? `年輪 +${p.ringNew - r0}` : null, got = p.hand.concat(p.wait || []).slice(n0).map(c => (c.sp ? SPELLS[c.sp].name : D[c.id].name));
+  if (ch.length || p.fire.length || say || got.length || (p.shopUp || 0) > up) steps.push({ say: say, got: got, ring: ringOf(p) + (p.ringNew || 0), up: (p.shopUp || 0) - up, upAll: p.shopUp || 0, upA: p.shopA || 0, by: u ? u.uid : null, ch: ch, fire: p.fire });
   p.fire = [];
 }
 
 // トークン
 U('neji', 'ねじくず', 'kiko', 1, 2, 2, {}, null, { token: true }, { sp: 'golem', c: '#aab7c4', o: { ears: 'none' }, mark: 'gear' });
 U('hei', '歯車兵', 'kiko', 1, 3, 4, { guard: 1 }, null, { token: true }, { sp: 'robot', c: '#8ea4bb', item: 'spear', a: '#ffd24a' });
-U('sumi', '炭', 'none', 1, 1, 1, {}, (g, u, r, x) => '焔族に重ねて、何回でもくべられる団員。売るとコインを1枚もらえる。' + (g > 1 ? '' : 'もとは攻撃1・体力1で、2人くべるごとに、どちらも1ずつ増えて出てくる。' + (x && x.noTri ? '' : '3人そろうと「極」になる。')), { token: true }, { sp: 'flame', c: '#4a4048' });
+U('sumi', '炭', 'none', 1, 1, 1, {}, (g, u, r, x) => '焔族に重ねて、何回でもくべられる団員。売ると、コインを1枚得る。' + (g > 1 ? '' : 'もとは攻撃力1・体力1で、3人くべるごとに、どちらも1ずつ増えて出てくる。' + (x && x.noTri ? '' : '3人そろうと「極」になる。')), { token: true }, { sp: 'flame', c: '#4a4048' });
 U('hitodama', '人魂', 'kage', 1, 1, 1, { venom: 1 }, null, { token: true }, { sp: 'flame', c: '#b9a6ee' });
 
 /* ランク1 */
@@ -264,19 +269,19 @@ U('mebuki', '芽吹きの子', 'mori', 1, 1, 3, {}, (g, u, r) => `「土中育�
   rest: 1, onTurnEnd(g, p, s) { buff(s, 0, m(s) * (1 + ringOf(p))); ringUp(p, GROW * m(s)); } }, { sp: 'sprout', c: '#a8e08a' });
 U('donguri', 'どんぐり投げ', 'mori', 1, 3, 3, {}, (g, u, r) => `「土中育成」を持つ。名乗り: 両隣の味方の攻撃力と体力を${amh(1, g, r)}ずつ追加する。`, {
   rest: 1, onPlay(g, p, s) { const n = m(s) * (1 + halfOf(ringOf(p))); adjOf(p, s).forEach(u => buff(u, n, n)); } }, { sp: 'squirrel', c: '#c98a55', hat: 'band', a: '#5d9c5c' });
-U('gyosho', '小舟の行商', 'ushio', 1, 3, 4, { ward: 1 }, g => `「護符」を持つ。この団員を売るとコインを${1 + g}枚もらえる。`, { sellBonus: 1 }, { sp: 'seal', c: '#9fc6dc', hat: 'kasa', item: 'coin' });
+U('gyosho', '小舟の行商', 'ushio', 1, 3, 4, { ward: 1 }, g => `「護符」を持つ。この団員を売ると、コインを${1 + g}枚得る。`, { sellBonus: 1 }, { sp: 'seal', c: '#9fc6dc', hat: 'kasa', item: 'coin' });
 U('shiomaneki', 'しおまねき', 'ushio', 1, 1, 2, { ward: 1 }, g => `名乗り: 「護符」が割れて増える量を、ずっと+${g}/+0。`, {
   onPlay(g, p, s) { p.wA = (p.wA || 0) + m(s); } }, { sp: 'crab', c: '#f0728a' });
 U('hinoko', '火の粉の精', 'homura', 1, 3, 3, {}, (g, u, r, x) => `名乗り: 「炭」を${g}つ、控えに加える。形見: ${blastT(x, g)}。`, {
   onPlay(g, p, s) { times(m(s), () => giveCoal(g, p)); },
   onDeath(C, s) { C.blast(s, m(s) * C.nums(s).coal); } }, { sp: 'flame', c: '#ffb44a' });
-U('sumiuri', '炭売りの小鬼', 'homura', 2, 2, 3, {}, g => `名乗り: 「炭」を${g}つ、控えに加える。ターン開始時: 「炭」を${g}つ、控えに加える。`, {
+U('sumiuri', '炭売りの小鬼', 'homura', 2, 4, 6, {}, g => `名乗り: 「炭」を${g}つ、控えに加える。ターン開始時: 「炭」を${g}つ、控えに加える。`, {
   onPlay(g, p, s) { times(m(s), () => giveCoal(g, p)); },
   onTurnStart(g, p, s) { times(m(s), () => giveCoal(g, p)); } }, { sp: 'imp', c: '#e8735a', item: 'coin' });
 U('kageboshi', '影ぼうし', 'kage', 1, 2, 1, { revive: 1 }, null, {}, { sp: 'ghost', c: '#7d6bb0' });
 U('komori', 'こうもり見習い', 'kage', 1, 2, 1, {}, g => `味方の「形見」が、それぞれ${g + 1}回働く。名乗り: 影が倒れて増える量を、ずっと+${g}/+0。`, {
   onPlay(g, p, s) { p.kA = (p.kA || 0) + m(s); } }, { sp: 'bat', c: '#8f7ac8' });
-U('hoshikuzu', '星くずの子', 'hoshi', 1, 1, 3, { twin: 1 }, (g, u, r, x) => `アイテムを使うたび、攻撃${itx(x, g, 1)}。`, {
+U('hoshikuzu', '星くずの子', 'hoshi', 1, 1, 3, { twin: 1 }, (g, u, r, x) => `アイテムを使うたび、攻撃力${itx(x, g, 1)}。`, {
   onSpell(g, p, s) { buff(s, upItem(p, m(s)), 0); } }, { sp: 'starkid', c: '#ffe27a' });
 U('tsukimi', '月見うさぎ', 'hoshi', 1, 2, 3, {}, g => `名乗り: アイテム「握り飯」を${g}枚得る。`, {
   onPlay(g, p, s) { times(m(s), () => giveSpell(g, p, 'onigiri')); } }, { sp: 'rabbit', c: '#fff4d6', mark: 'moon' });
@@ -290,18 +295,18 @@ U('haguruma', '歯車職人', 'kiko', 2, 3, 5, {}, g => `名乗り: アイテム
   onPlay(g, p, s) { times(3 * m(s), () => giveSpell(g, p, 'onigiri')); } }, { sp: 'human', c: '#f0cba8', h: '#6b4a2b', item: 'wrench', hat: 'gearhat', outfit: 1, a: '#7f97ad' });
 U('haihin', '廃品ゴーレム', 'kiko', 2, 5, 6, { guard: 1 }, (g, u, r, x) => `形見: ${x ? 2 + x.mkA : 2}/${x ? 2 + x.mkH : 2}の「ねじくず」を${2 * g}体出す。${x ? '' : '「店の機巧」の強化も、半分付く。'}`, {
   onDeath(C, s) { times(2 * m(s), () => C.summon(s.side, s.idx, 'neji', false)); } }, { sp: 'golem', c: '#a58f7a' });
-U('nejimaki', 'ねじ巻き鳥', 'kiko', 2, 5, 5, {}, (g, u, r, x) => `これに機巧が合体するたび、その機巧の攻撃力と体力を、さらに${g > 1 ? `${g}倍` : ''}足す。`, {
+U('nejimaki', 'ねじ巻き鳥', 'kiko', 2, 5, 5, {}, (g, u, r, x) => `この団員に機巧が合体するたび、その機巧の攻撃力と体力を、さらに${g > 1 ? `${g}倍` : ''}追加する。`, {
   onMerge(g, p, s, t, f) { if (s === t) buff(s, f.atk * m(s), f.hp * m(s)); } }, { sp: 'bird', c: '#c9d6e2', a: '#f6a93f', mark: 'gear' });
-U('koke', '苔むす守り手', 'mori', 2, 3, 7, { guard: 1 }, (g, u, r) => `ダメージを受けて生き残るたび、自分の攻撃力を${amt(4, g, r)}追加する。`, {
+U('koke', '苔むす守り手', 'mori', 2, 5, 9, { guard: 1 }, (g, u, r) => `ダメージを受けて生き残るたび、自分の攻撃力を${amt(4, g, r)}追加する。`, {
   onDamaged(C, s) { C.buff(s, m(s) * (4 + (C.info(s).ring || 0)), 0); } }, { sp: 'turtle', c: '#9ccf7a', a: '#5d8f4f' });
 U('kafun', '花粉はこび', 'mori', 2, 2, 3, {}, (g, u, r) => `ターン終了時: 他の味方からランダムに2人、攻撃力と体力を${amt(2, g, r)}ずつ追加する。`, {
   onTurnEnd(g, p, s) { const L = others(p, s); for (let i = 0; i < 2 && L.length; i++) buff(L.splice(Math.floor(rand(g) * L.length), 1)[0], m(s) * (2 + ringOf(p)), m(s) * (2 + ringOf(p))); } }, { sp: 'bee', c: '#ffd24a' });
-U('kinoko', 'きのこ番', 'mori', 2, 3, 4, {}, (g, u, r) => `「土中育成」を持つ。ターン終了時: 自分の攻撃力を${amt(1, g, r)}追加し、年輪を${GROW * g}増やす。`, {
+U('kinoko', 'きのこ番', 'mori', 2, 4, 6, {}, (g, u, r) => `「土中育成」を持つ。ターン終了時: 自分の攻撃力を${amt(1, g, r)}追加し、年輪を${GROW * g}増やす。`, {
   rest: 1, onTurnEnd(g, p, s) { buff(s, m(s) * (1 + ringOf(p)), 0); ringUp(p, GROW * m(s)); } }, { sp: 'sprout', c: '#f1e3c8', o: { ears: 'none' }, hat: 'shellhat', item: 'spear' });
 U('dokutoge', '岩礁の腐食トゲ', 'ushio', 2, 5, 6, { venom: 1, ward: 1 }, () => '「腐食」を持つ：攻撃し合った相手に、今の体力の半分を追加でダメージ。「護符」を持つ。', {}, { sp: 'puffer', c: '#e9d27a' });
-U('nakagai', '波止場の仲買人', 'ushio', 2, 3, 4, {}, g => g === 1 ? '名乗り: 左隣の味方に「護符」を与える。' : '名乗り: 両隣の味方に「護符」を与える。', {
-  onPlay(g, p, s) { const i = p.board.indexOf(s); (m(s) > 1 ? [p.board[i - 1], p.board[i + 1]] : [p.board[i - 1]]).filter(u => u && holds(u)).forEach(u => { u.ward = true; }); } }, { sp: 'seal', c: '#8fb0c4', hat: 'top', item: 'book', a: '#3a8ec0' });
-U('amimoto', '網元の見習い', 'ushio', 2, 4, 4, {}, g => `売ると、舞台でいちばん多い種族の団員（お店のランクまで）を${g}人、控えに加える。形見: 「護符」が割れて増える量を、ずっと+${g}/+${g}。`, {
+U('nakagai', '波止場の仲買人', 'ushio', 2, 5, 7, {}, g => g === 1 ? '名乗り: 左隣の味方に「護符」を付与する。' : '名乗り: 両隣の味方に「護符」を付与する。', {
+  onPlay(g, p, s) { const i = p.board.indexOf(s); (m(s) > 1 ? [p.board[i - 1], p.board[i + 1]] : [p.board[i - 1]]).filter(u => u && holds(u)).forEach(u => endow(u, 'ward')); } }, { sp: 'seal', c: '#8fb0c4', hat: 'top', item: 'book', a: '#3a8ec0' });
+U('amimoto', '網元の見習い', 'ushio', 2, 4, 4, {}, g => `この団員を売ると、舞台でいちばん多い種族の団員（お店のランクまで）を${g}人、控えに加える。形見: 「護符」が割れて増える量を、ずっと+${g}/+${g}。`, {
   onSold(g, p, s) { times(m(s), () => gainMain(g, p)); checkTriple(g, p); },
   onDeath(C, s) { C.wave(s, m(s)); } }, { sp: 'fish', c: '#6cc0ea', item: 'net' });
 U('taimatsu', 'たいまつ持ち', 'homura', 2, 3, 4, {}, (g, u, r, x) => `名乗り: 「炭」を${g}つ、控えに加える。戦闘開始時: ${blastT(x, g, { t: 2 })}。`, {
@@ -310,181 +315,191 @@ U('taimatsu', 'たいまつ持ち', 'homura', 2, 3, 4, {}, (g, u, r, x) => `名�
 U('haikaburi', '灰かぶりの闘士', 'homura', 1, 3, 4, {}, (g, u, r, x) => `ターン開始時: 「炭」を${g}つ、控えに加える。味方がくべるたび、自分の攻撃力と体力を${amx(x, g, 'coal', { half: 1 })}ずつ追加する。`, {
   onTurnStart(g, p, s) { times(m(s), () => giveCoal(g, p)); },
   onBurn(g, p, s) { const n = m(s) * halfOf(coalOf(p)); buff(s, n, n); } }, { sp: 'human', c: '#e2b48f', h: '#7a7a85', hat: 'band', outfit: 1, a: '#e0622f', e: 'angry' });
-U('hibana', '火花散らし', 'homura', 2, 3, 4, {}, g => `名乗り: 「炭」を${g}つ、控えに加える。くべられると、コインを${2 * g}枚もらえる。`, {
+U('hibana', '火花散らし', 'homura', 2, 3, 4, {}, g => `名乗り: 「炭」を${g}つ、控えに加える。くべられると、コインを${2 * g}枚得る。`, {
   onPlay(g, p, s) { times(m(s), () => giveCoal(g, p)); },
   onBurned(g, p, s) { p.gold += 2 * m(s); } }, { sp: 'flame', c: '#ff7a45', hat: 'band', a: '#ffe27a' });
-U('hakamori', '墓守りフクロウ', 'kage', 2, 2, 2, {}, g => `形見: 影が倒れて増える量を、ずっと攻撃力+${g}。`, {
+U('hakamori', '墓守りフクロウ', 'kage', 2, 4, 5, {}, g => `形見: 影が倒れて増える量を、ずっと攻撃力+${g}。`, {
   onDeath(C, s) { C.shade(s, m(s), 0); } }, { sp: 'owl', c: '#7f72a8', item: 'lantern' });
 U('tozoku', '月夜の盗賊', 'kage', 2, 3, 3, { venom: 1 }, g => `敵を倒すたび、次の夜のコイン+1枚（1夜に${2 * g}枚まで）。`, {
   onKill(C, s) { C.loot(s); } }, { sp: 'raccoon', c: '#9a90b5', hat: 'hood', a: '#4a3f6b' });
 U('kagefumi', '影踏み童子', 'kage', 2, 3, 3, {}, g => `形見: 影が倒れて増える量を、ずっと+${g}/+${g}。1/1「腐食」の「人魂」を${2 * g}体出す。`, {
   onDeath(C, s) { C.shade(s, m(s)); times(2 * m(s), () => C.summon(s.side, s.idx, 'hitodama', false)); } }, { sp: 'human', c: '#d9cfe8', h: '#3a2f55', outfit: 1, a: '#6f55ad', e: 'happy' });
-U('deshi', '星読みの弟子', 'hoshi', 2, 3, 3, {}, (g, u, r, x) => `アイテムを3枚使うたび、「アイテム強化」+${x ? 25 * g * x.rank : `（お店のランク×${25 * g}）`}%。`, {
-  onSpell(g, p, s) { if (p.spellsAll % 3 === 0) addItemUp(p, 25 * p.rank * m(s)); } }, { sp: 'human', c: '#f3d9b8', h: '#4a5fa8', hat: 'witch', item: 'book', outfit: 1, a: '#4a5fa8' });
+U('deshi', '星読みの弟子', 'hoshi', 2, 3, 3, {}, (g, u, r, x) => `名乗り: アイテム「握り飯」を${g}枚得る。アイテムを2枚使うたび、「アイテム強化」+${x ? 25 * g * x.rank : `（お店のランク×${25 * g}）`}%。`, {
+  onPlay(g, p, s) { times(m(s), () => giveSpell(g, p, 'onigiri')); },
+  onSpell(g, p, s) { if (p.spellsAll % 2 === 0) addItemUp(p, 25 * p.rank * m(s)); } }, { sp: 'human', c: '#f3d9b8', h: '#4a5fa8', hat: 'witch', item: 'book', outfit: 1, a: '#4a5fa8' });
 U('nagare', '流れ星の使い', 'hoshi', 2, 3, 3, { twin: 1 }, g => `ターン開始時: アイテム「研ぎ石」を${g}枚得る。`, {
   onTurnStart(g, p, s) { times(m(s), () => giveSpell(g, p, 'toishi')); } }, { sp: 'starkid', c: '#ffd76a', hat: 'band', a: '#e5484d' });
-U('hoshiuri', '星売りの少年', 'hoshi', 2, 4, 5, {}, g => `売ると、ランク3以下のアイテムを${g}枚得る。`, {
+U('hoshiuri', '星売りの少年', 'hoshi', 2, 4, 5, {}, g => `名乗り: アイテム「握り飯」を${g}枚得る。この団員を売ると、ランク3以下のアイテムを${g}枚得る。`, {
+  onPlay(g, p, s) { times(m(s), () => giveSpell(g, p, 'onigiri')); },
   onSold(g, p, s) { times(m(s), () => giveSpell(g, p, randomSpell(g, 3, p))); } }, { sp: 'human', c: '#f3e2d0', h: '#f4f4ff', hat: 'hood', item: 'orb', a: '#3a4a8c' });
-U('gakushi', '旅の楽師', 'all', 2, 1, 2, {}, g => `ターン終了時: 他の味方1人に、攻撃力と体力を「一番弱い味方の攻撃力と体力」${g > 1 ? `の${g}倍` : ''}ずつ追加する。`, {
+U('gakushi', '旅の楽師', 'all', 2, 1, 2, {}, g => `ターン終了時: 他の味方1人に、攻撃力と体力を「いちばん弱い味方の攻撃力と体力」${g > 1 ? `の${g}倍` : ''}ずつ追加する。`, {
   onTurnEnd(g, p, s) { const w = weakOf(p, s); if (!w) return; buff(pick(g, others(p, s)), w.atk * m(s), w.hp * m(s)); } }, { sp: 'human', c: '#f0cfae', h: '#8a5a33', item: 'violin', hat: 'top', outfit: 1, a: '#b0965f' });
 U('monban', '門番の大男', 'none', 2, 3, 5, { guard: 1 }, g => `名乗り: アイテム「値札はがし」を${g}枚得る。`, {
   onPlay(g, p, s) { times(m(s), () => giveSpell(g, p, 'nefuda')); } }, { sp: 'bear', c: '#a07a5a', hat: 'helm', item: 'shield', a: '#b0965f' });
-U('kujiya', 'くじ引き屋', 'none', 3, 2, 2, {}, g => `名乗り: 奇数ランク（1・3・5）の団員をランダムに${g}人、控えに加える。お店のランクより上も出る。`, {
-  onPlay(g, p, s) { const even = BUYABLE.filter(id => D[id].tier % 2 === 0); times(m(s), () => gainUnit(g, p, drawId(g, 6, 0, even))); checkTriple(g, p); } }, { sp: 'fox', c: '#f2a65a', item: 'fan', hat: 'kasa' });
+U('kujiya', 'くじ引き屋', 'none', 3, 2, 2, {}, g => `名乗り: ランク（2・4・6）の団員をランダムに${g}人、控えに加える。お店のランクより上も出る。コイン4枚で雇える。`, {
+  cost: 4, onPlay(g, p, s) { const odd = BUYABLE.filter(id => D[id].tier % 2 === 1); times(m(s), () => gainUnit(g, p, drawId(g, 6, 0, odd))); checkTriple(g, p); } }, { sp: 'fox', c: '#f2a65a', item: 'fan', hat: 'kasa' });
 U('jouki', '蒸気の重騎', 'kiko', 3, 7, 12, { guard: 1 }, g => `名乗り: アイテム「値札はがし」を${g}枚得る。`, {
   onPlay(g, p, s) { times(m(s), () => giveSpell(g, p, 'nefuda')); } }, { sp: 'robot', c: '#7f97ad', hat: 'helm', item: 'spear', a: '#e5484d' });
-U('drone', '修繕ドローン', 'kiko', 3, 4, 7, {}, g => `ターン開始時: アイテム「握り飯」を${g}枚得る。`, {
-  onTurnStart(g, p, s) { times(m(s), () => giveSpell(g, p, 'onigiri')); } }, { sp: 'robot', c: '#d6e0ea', back: 'wings', e: 'one', a: '#e5484d' });
+U('drone', '修繕ドローン', 'kiko', 3, 4, 7, {}, g => `ターン開始時: アイテム「握り飯」を${2 * g}枚得る。`, {
+  onTurnStart(g, p, s) { times(2 * m(s), () => giveSpell(g, p, 'onigiri')); } }, { sp: 'robot', c: '#d6e0ea', back: 'wings', e: 'one', a: '#e5484d' });
 U('tokei', '時計塔の番人', 'kiko', 3, 5, 8, {}, g => `毎晩2人目を雇うと、舞台でいちばん多い種族の団員（お店のランクまで）を${g}人、控えに加える。`, {
   onBuy(g, p, s, o) { if (p.bought === 2) times(m(s), () => gainMain(g, p)); } }, { sp: 'golem', c: '#c8b089', hat: 'top', item: 'bell', back: 'gear' });
-U('kataribe', '古樹の語り部', 'mori', 3, 3, 5, {}, (g, u, r) => `ターン終了時: 他の味方全員の攻撃力と体力を${amt(1, g, r)}ずつ追加し、年輪を${GROW * g}増やす。`, {
-  onTurnEnd(g, p, s) { const n = m(s) * (1 + ringOf(p)); others(p, s).forEach(u => buff(u, n, n)); ringUp(p, GROW * m(s)); } }, { sp: 'tree', c: '#c9a26b' });
-U('ibara', '茨の番人', 'mori', 3, 5, 8, {}, (g, u, r) => `名乗り: 右隣の味方の攻撃力を${amt(5, g, r)}、体力を${amt(8, g, r)}追加し、「かばう」を与える。`, {
-  onPlay(g, p, s) { const t = p.board[p.board.indexOf(s) + 1]; if (t) { buff(t, m(s) * (5 + ringOf(p)), m(s) * (8 + ringOf(p))); endow(t, 'guard'); } } }, { sp: 'frog', c: '#7fc46f', item: 'spear', back: 'leaves' });
-U('tanemaki', '種まき娘', 'mori', 3, 5, 8, {}, (g, u, r) => `名乗り: 舞台にいる味方の「ターン終了時」の力を、今すぐ${g}回ずつ働かせる。控えに置くと、毎晩、年輪を「お店のランク×${REST * g}」増やす。`, {
+U('kataribe', '古樹の語り部', 'mori', 3, 3, 5, {}, (g, u, r) => `ターン終了時: 他の味方全員の攻撃力と体力を${amt(1, g, r)}ずつ追加し、年輪を${GROW3 * g}増やす。`, {
+  onTurnEnd(g, p, s) { const n = m(s) * (1 + ringOf(p)); others(p, s).forEach(u => buff(u, n, n)); ringUp(p, GROW3 * m(s)); } }, { sp: 'tree', c: '#c9a26b' });
+U('ibara', '茨の番人', 'mori', 3, 5, 8, {}, (g, u, r) => `名乗り: 右隣の味方の攻撃力を${amt(5, g, r)}、体力を${amt(8, g, r)}追加し、「かばう」を付与する。ターン終了時: 年輪を${GROW3 * g}増やす。`, {
+  onPlay(g, p, s) { const t = p.board[p.board.indexOf(s) + 1]; if (t) { buff(t, m(s) * (5 + ringOf(p)), m(s) * (8 + ringOf(p))); endow(t, 'guard'); } },
+  onTurnEnd(g, p, s) { ringUp(p, GROW3 * m(s)); } }, { sp: 'frog', c: '#7fc46f', item: 'spear', back: 'leaves' });
+U('tanemaki', '種まき娘', 'mori', 3, 5, 8, {}, (g, u, r) => `控えに置くと、毎晩、年輪を「お店のランク×${REST * g}」増やす。名乗り: 舞台にいる味方の「ターン終了時」の力を、今すぐ${g}回ずつ働かせる。`, {
   onPlay(g, p, s) { times(m(s), () => endAll(g, p, s)); } }, { sp: 'human', c: '#f3d6b8', h: '#6a9a3a', hat: 'flower', item: 'scroll', outfit: 1, a: '#5d9c5c' });
 U('tsurishi', '深みの釣り師', 'ushio', 3, 6, 7, {}, g => `味方の「護符」が割れるたび、次の夜のコイン+1枚（1夜に${4 * g}枚まで）。`, {
   onAllyWardLost(C, s) { C.loot(s, 4); } }, { sp: 'cat', c: '#b9c9d6', hat: 'kasa', item: 'rod' });
-U('miko', '潮呼びの巫女', 'ushio', 3, 5, 6, {}, g => `ターン開始時: 「護符」のない味方${2 * g}人に「護符」（左から順に）。`, {
+U('miko', '潮呼びの巫女', 'ushio', 3, 5, 6, {}, g => `ターン開始時: 「護符」のない味方${2 * g}人に「護符」を付与する（左から順に）。`, {
   onTurnStart(g, p, s) { let n = 2 * m(s); p.board.forEach(u => { if (n && !u.ward && holds(u)) { u.ward = true; n--; } }); } }, { sp: 'mer', c: '#f3d6c6', h: '#3a8ec0', item: 'staff', a: '#bfeaff' });
-U('odoriko', '渦潮の踊り子', 'ushio', 3, 3, 5, { ward: 1 }, g => `ターン終了時: 「護符」が割れて増える量を、ずっと+${4 * g}/+${4 * g}。`, {
-  onTurnEnd(g, p, s) { p.wUp = (p.wUp || 0) + 4 * m(s); } }, { sp: 'octo', c: '#e58fb8', item: 'fan' });
-U('hifuki', '火吹き芸人', 'homura', 3, 4, 5, {}, g => `ターン終了時: 「炭」を${2 * g}つくべる。`, {
+U('odoriko', '渦潮の踊り子', 'ushio', 3, 3, 5, { ward: 1 }, g => `ターン終了時: 「護符」が割れて増える量を、ずっと+${6 * g}/+${6 * g}。`, {
+  onTurnEnd(g, p, s) { p.wUp = (p.wUp || 0) + 6 * m(s); } }, { sp: 'octo', c: '#e58fb8', item: 'fan' });
+U('hifuki', '火吹き芸人', 'homura', 3, 9, 12, {}, g => `ターン終了時: 「炭」を${2 * g}つくべる。`, {
   onTurnEnd(g, p, s) { times(2 * m(s), () => burn(g, p, s, coal(g, p))); } }, { sp: 'human', c: '#eac09a', h: '#c0392b', item: 'torch', hat: 'band', outfit: 1, a: '#e0622f' });
-U('yogan', '溶岩の子', 'homura', 3, 5, 9, {}, (g, u, r, x) => `名乗り: 「炭」を${g}つ、控えに加える。この団員がダメージを受けて生き残るたび、${blastT(x, g, { b: 1 })}。`, {
+U('yogan', '溶岩の子', 'homura', 3, 6, 12, {}, (g, u, r, x) => `名乗り: 「炭」を${g}つ、控えに加える。この団員がダメージを受けて生き残るたび、${blastT(x, g, { b: 1 })}。`, {
   onPlay(g, p, s) { times(m(s), () => giveCoal(g, p)); },
   onDamaged(C, s) { C.blast(s, m(s) * (1 + C.nums(s).coal)); } }, { sp: 'golem', c: '#c0503a', back: 'aura', a: '#ffd24a' });
-U('bakuchiku', '爆竹売り', 'homura', 3, 5, 6, {}, (g, u, r, x) => `ターン終了時: 「炭」を${g}つくべる。くべられると、味方全員の攻撃力と体力を${amx(x, g, 'coal', { b: 2 })}ずつ追加する。`, {
+U('bakuchiku', '爆竹売り', 'homura', 3, 7, 8, {}, (g, u, r, x) => `ターン終了時: 「炭」を${g}つくべる。くべられると、味方全員の攻撃力と体力を${amx(x, g, 'coal', { b: 2 })}ずつ追加する。`, {
   onTurnEnd(g, p, s) { times(m(s), () => burn(g, p, s, coal(g, p))); },
   onBurned(g, p, s) { const n = m(s) * (2 + coalOf(p)); p.board.forEach(u => buff(u, n, n)); } }, { sp: 'fox', c: '#ef8f5a', item: 'bomb', hat: 'band' });
-U('kagenui', '影縫い', 'kage', 3, 4, 4, {}, g => `ターン終了時: 影が倒れて増える量を、ずっと+${5 * g}/+${5 * g}。`, {
-  onTurnEnd(g, p, s) { p.kUp = (p.kUp || 0) + 5 * m(s); } }, { sp: 'cat', c: '#5a5070', c2: '#9a90b5', hat: 'hood', item: 'sword', a: '#3a2f55' });
-U('chochin', '提灯おばけ', 'kage', 3, 3, 3, { revive: 1, guard: 1 }, null, {}, { sp: 'lamp', c: '#f0a35a' });
+U('kagenui', '影縫い', 'kage', 3, 4, 4, {}, g => `ターン終了時: 影が倒れて増える量を、ずっと+${10 * g}/+${10 * g}。`, {
+  onTurnEnd(g, p, s) { p.kUp = (p.kUp || 0) + 10 * m(s); } }, { sp: 'cat', c: '#5a5070', c2: '#9a90b5', hat: 'hood', item: 'sword', a: '#3a2f55' });
+U('chochin', '提灯おばけ', 'kage', 3, 3, 3, { revive: 1, guard: 1 }, g => `名乗り: 影が倒れて増える量を、ずっと+${5 * g}/+${5 * g}。`, {
+  onPlay(g, p, s) { p.kUp = (p.kUp || 0) + 5 * m(s); } }, { sp: 'lamp', c: '#f0a35a' });
 U('yotaka', '夜鷹', 'kage', 3, 5, 5, { venom: 1, guard: 1 }, g => `形見: 影が倒れて増える量を、ずっと+${4 * g}/+${4 * g}。`, {
   onDeath(C, s) { C.shade(s, 4 * m(s)); } }, { sp: 'bird', c: '#5f557a', hat: 'hood', a: '#3a2f55', e: 'angry' });
-U('gakusha', '天文の学者', 'hoshi', 3, 3, 4, {}, g => `ターン開始時: ランク3以下のアイテムを${g}枚得る。`, {
+U('gakusha', '天文の学者', 'hoshi', 3, 3, 4, {}, g => `名乗り: アイテム「握り飯」を${g}枚得る。ターン開始時: ランク3以下のアイテムを${g}枚得る。`, {
+  onPlay(g, p, s) { times(m(s), () => giveSpell(g, p, 'onigiri')); },
   onTurnStart(g, p, s) { times(m(s), () => giveSpell(g, p, randomSpell(g, 3, p))); } }, { sp: 'elder', c: '#ecd2b0', h: '#d8d8e8', hat: 'witch', item: 'mirror', outfit: 1, a: '#4a5fa8' });
 U('odorite', '星祭りの踊り手', 'hoshi', 3, 4, 5, {}, (g, u, r, x) => `アイテムを使うたび、両隣の味方に${itx(x, 2 * g)}。`, {
   onSpell(g, p, s) { const n = upItem(p, 2 * m(s)); adjOf(p, s).forEach(u => buff(u, n, n)); } }, { sp: 'rabbit', c: '#ffe9a8', item: 'fan', back: 'stars' });
-U('inseki', '隕石拾い', 'hoshi', 3, 5, 6, {}, (g, u, r, x) => `「連撃」を持つ味方が攻撃するたび、その味方はずっと${itx(x, 2 * g)}。`, {
+U('inseki', '隕石拾い', 'hoshi', 3, 5, 6, {}, (g, u, r, x) => `名乗り: アイテム「疾風の草鞋」を${g}枚得る。「連撃」を持つ味方が攻撃するたび、その味方はずっと${itx(x, 2 * g)}。`, {
+  onPlay(g, p, s) { times(m(s), () => giveSpell(g, p, 'waraji')); },
   onAllyAttack(C, s, a) { const n = upItem(C.info(s), 2 * m(s)); if (a.twin) C.grow(a, n, n); } }, { sp: 'starkid', c: '#f4c95e', item: 'pick', hat: 'helm' });
 U('mekiki', '市場の目利き', 'none', 2, 3, 3, {}, (g, u, r, x) => `名乗り: ${x ? `今のお店のランク（${x.rank}）` : 'お店のランク'}の団員をランダムに${g}人、ただで控えに加える。`, {
   onPlay(g, p, s) { times(m(s), () => gainUnit(g, p, drawId(g, 0, p.rank))); checkTriple(g, p); } }, { sp: 'human', c: '#efd0b0', h: '#2f2a3a', hat: 'top', item: 'mirror', outfit: 1, a: '#6b4a8a' });
 U('shihan', '旅の師範', 'none', 3, 4, 5, {}, g => `名乗り: 両隣の味方の攻撃力を${g + 1}倍にする（増えるのは100まで）。`, {
   onPlay(g, p, s) { adjOf(p, s).forEach(u => buff(u, Math.min(u.atk * m(s), 100), 0)); } }, { sp: 'elder', c: '#e6c6a0', h: '#eeeeee', item: 'staff', hat: 'kasa', outfit: 1, a: '#7a5632' });
-U('rikishi', '大食い力士', 'all', 3, 2, 4, {}, g => `この団員にアイテムを使うたび、さらに攻撃力と体力を「増えた分」${g > 1 ? `の${g}倍` : ''}ずつ追加する。`, {
+U('rikishi', '大食い力士', 'all', 3, 4, 6, {}, g => `この団員にアイテムを使うたび、さらに攻撃力と体力を「増えた分」${g > 1 ? `の${g}倍` : ''}ずつ追加する。`, {
   onFed(g, p, s, a, h) { buff(s, a * m(s), h * m(s)); } }, { sp: 'bear', c: '#f0cba8', c2: '#f7e3cf', hat: 'band', a: '#3a4a8a', e: 'angry' });
 
 /* ランク4 */
-U('taisho', 'からくり大将', 'kiko', 4, 6, 9, {}, g => `戦闘開始時: 両隣の味方に、自分の攻撃力と体力と同じだけ足す。${g > 1 ? '「極」や合体で重なっても、足すのは1回分。' : ''}`, {
+U('taisho', 'からくり大将', 'kiko', 4, 9, 12, {}, g => `戦闘開始時: 両隣の味方に、自分の攻撃力と体力と同じだけ追加する。${g > 1 ? '「極」や合体で重なっても、追加するのは1回分。' : ''}`, {
   onCombatStart(C, s) { if (s.lent) return; s.lent = 1; const a = C.side(s.side), i = a.indexOf(s), x = s.atk, y = s.hp; [a[i - 1], a[i + 1]].filter(Boolean).forEach(u => C.buff(u, x, y)); } }, { sp: 'robot', c: '#b08f5a', hat: 'crown', item: 'fan', a: '#e5484d' });
-U('bakuretsu', '爆裂ぜんまい箱', 'kiko', 4, 4, 5, { guard: 1 }, (g, u, r, x) => `形見: 敵全員に「自分の攻撃の半分」${g > 1 ? 'の2倍' : ''}${x && u && u.uid ? `（今は${g * halfOf(u.atk)}）` : ''}のダメージ。`, {
+U('bakuretsu', '爆裂ぜんまい箱', 'kiko', 4, 8, 8, { guard: 1 }, (g, u, r, x) => `形見: 敵全員に「自分の攻撃力の半分」${g > 1 ? 'の2倍' : ''}${x && u && u.uid ? `（今は${g * halfOf(u.atk)}）` : ''}のダメージ。`, {
   onDeath(C, s) { const n = m(s) * halfOf(s.atk); C.cover(C.foes(s)).forEach(t => C.deal(t, n, s)); } }, { sp: 'golem', c: '#5a5568', item: 'bomb', e: 'angry' });
-U('kumitate', '組み立て工', 'kiko', 4, 5, 8, { guard: 1 }, (g, u, r, x) => (x && u && u.uid ? `形見: ${heiOf(u, g, 'kumitate').join('/')}「かばう」の歯車兵を1体出す。` : `形見: ${g > 1 ? '自分の2倍の' : '自分と同じ'}攻撃力と体力で「かばう」を持つ歯車兵を1体出す。`), {
-  onDeath(C, s) { const v = heiOf(s.src || s, m(s), 'kumitate'); times(1, () => C.summon(s.side, s.idx, 'hei', s.golden, { atk: v[0], hp: v[1] })); } }, { sp: 'human', c: '#e8c4a0', h: '#4a4a55', hat: 'gearhat', item: 'hammer', outfit: 1, a: '#7f97ad' });
-U('ootsuno', '実りの大角鹿', 'mori', 4, 6, 7, {}, (g, u, r) => `形見: 味方全員の攻撃力と体力を、ずっと${amt(2, 3 * g, r)}ずつ追加する。`, {
+U('kumitate', '組み立て工', 'kiko', 4, 8, 11, { guard: 1 }, (g, u, r, x) => (x && u && u.uid ? `形見: ${heiOf(u, g, 'kumitate').join('/')}「かばう」の歯車兵を2体出す。` : `形見: ${g > 1 ? '自分の2倍の' : '自分と同じ'}攻撃力と体力で「かばう」を持つ歯車兵を2体出す。`), {
+  onDeath(C, s) { const v = heiOf(s.src || s, m(s), 'kumitate'); times(2, () => C.summon(s.side, s.idx, 'hei', s.golden, { atk: v[0], hp: v[1] })); } }, { sp: 'human', c: '#e8c4a0', h: '#4a4a55', hat: 'gearhat', item: 'hammer', outfit: 1, a: '#7f97ad' });
+U('ootsuno', '実りの大角鹿', 'mori', 4, 6, 7, {}, (g, u, r) => `形見: 味方全員の攻撃力と体力を、ずっと${amt(2, 3 * g, r)}ずつ追加する。「土中育成」を持つ。ターン終了時: 年輪を${GROW * g}増やす。`, {
+  rest: 1, onTurnEnd(g, p, s) { ringUp(p, GROW * m(s)); },
   onDeath(C, s) { const n = 3 * m(s) * (2 + (C.info(s).ring || 0)); C.friends(s).forEach(t => C.grow(t, n, n)); } }, { sp: 'deer', c: '#c99a66', back: 'leaves' });
-U('kumanushi', '森の主', 'mori', 4, 7, 9, { guard: 1, ward: 1 }, (g, u, r) => `「土中育成」を持つ。ターン終了時: 自分の攻撃力と体力を${amt(5, 5 * g, r)}ずつ追加し、年輪を${GROW * g}増やす。`, {
-  rest: 1, onTurnEnd(g, p, s) { const n = 5 * m(s) * (5 + ringOf(p)); buff(s, n, n); ringUp(p, GROW * m(s)); } }, { sp: 'bear', c: '#6f8f5a', c2: '#b9d6a0', back: 'leaves', e: 'sleepy' });
-U('tsuta', 'つたの織り姫', 'mori', 4, 5, 7, {}, (g, u, r) => `ターン終了時: 両隣の味方の攻撃力と体力を${amt(3, 4 * g, r)}ずつ追加する。`, {
-  onTurnEnd(g, p, s) { const n = 4 * m(s) * (3 + ringOf(p)); adjOf(p, s).forEach(u => buff(u, n, n)); } }, { sp: 'human', c: '#8a6a4c', h: '#4f8a3c', hat: 'flower', a: '#6fae4a' });
+U('kumanushi', '森の主', 'mori', 4, 7, 9, { guard: 1, ward: 1 }, (g, u, r) => `「土中育成」を持つ。ターン終了時: 自分の攻撃力と体力を${amt(5, 4 * g, r)}ずつ追加し、年輪を${GROW * g}増やす。`, {
+  rest: 1, onTurnEnd(g, p, s) { const n = 4 * m(s) * (5 + ringOf(p)); buff(s, n, n); ringUp(p, GROW * m(s)); } }, { sp: 'bear', c: '#6f8f5a', c2: '#b9d6a0', back: 'leaves', e: 'sleepy' });
+U('tsuta', 'つたの織り姫', 'mori', 4, 5, 7, {}, (g, u, r) => `ターン終了時: 両隣の味方の攻撃力と体力を${amt(3, 4 * g, r)}ずつ追加する。年輪を${GROW * g}増やす。`, {
+  onTurnEnd(g, p, s) { const n = 4 * m(s) * (3 + ringOf(p)); adjOf(p, s).forEach(u => buff(u, n, n)); ringUp(p, GROW * m(s)); } }, { sp: 'human', c: '#8a6a4c', h: '#4f8a3c', hat: 'flower', a: '#6fae4a' });
 U('oago', '深海の大顎', 'ushio', 4, 8, 12, { venom: 1, guard: 1 }, (g, u, r, x) => `ターン終了時: 「護符」を持つ味方全員の${wvx(x, g)}`, {
   onTurnEnd(g, p, s) { p.board.forEach(u => { if (u.ward) buff(u, m(s) * waveA(p), m(s) * waveOf(p)); }); } }, { sp: 'shark', c: '#6f8fb0' });
-U('okami', '真珠商の女将', 'ushio', 4, 7, 9, {}, g => `ターン開始時: 「護符」が割れて増える量を、ずっと+${10 * g}/+${10 * g}。`, {
+U('okami', '真珠商の女将', 'ushio', 4, 10, 13, {}, g => `ターン開始時: 「護符」が割れて増える量を、ずっと+${10 * g}/+${10 * g}。`, {
   onTurnStart(g, p, s) { p.wUp = (p.wUp || 0) + 10 * m(s); } }, { sp: 'mer', c: '#f3d6c6', h: '#c05a9a', hat: 'shellhat', item: 'coin' });
-U('ooname', '大波乗り', 'ushio', 4, 5, 7, {}, g => `形見: 「護符」のない味方${2 * g}人に「護符」を付ける（左から順に）。`, {
+U('ooname', '大波乗り', 'ushio', 4, 5, 7, {}, g => `形見: 「護符」のない味方${2 * g}人に「護符」を付与する（左から順に）。`, {
   onDeath(C, s) { C.friends(s).filter(u => !u.ward && holds(u)).slice(0, 2 * m(s)).forEach(u => C.give(u, 'ward')); } }, { sp: 'whale', c: '#5f9fd0', back: 'bubbles' });
-U('gouka', '業火の将', 'homura', 4, 5, 7, {}, (g, u, r, x) => `味方がくべるたび、味方全員の攻撃力と体力を${amx(x, g, 'coal')}ずつ追加する。`, {
-  onBurn(g, p, s) { const n = m(s) * coalOf(p); p.board.forEach(u => buff(u, n, n)); } }, { sp: 'imp', c: '#c0392b', hat: 'helm', item: 'sword', a: '#ffd24a' });
+U('gouka', '業火の将', 'homura', 4, 5, 7, {}, (g, u, r, x) => `味方がくべるたび、味方全員の攻撃力と体力を${amx(x, g, 'coal', { t: 2 })}ずつ追加する。`, {
+  onBurn(g, p, s) { const n = 2 * m(s) * coalOf(p); p.board.forEach(u => buff(u, n, n)); } }, { sp: 'imp', c: '#c0392b', hat: 'helm', item: 'sword', a: '#ffd24a' });
 U('funka', '噴火獣', 'homura', 4, 4, 6, {}, (g, u, r, x) => `戦闘開始時: ${blastT(x, g, { t: 3 })}。`, {
   onCombatStart(C, s) { C.blast(s, 3 * m(s) * C.nums(s).coal); } }, { sp: 'dragon', c: '#d0553a', back: 'aura' });
 U('hanabi', '花火師', 'homura', 4, 5, 6, {}, g => `ターン終了時: 両隣の味方が、「炭」を${g}つずつくべる。`, {
   onTurnEnd(g, p, s) { adjOf(p, s).forEach(u => times(m(s), () => burn(g, p, u, coal(g, p)))); } }, { sp: 'human', c: '#eac6a0', h: '#2f2a3a', hat: 'band', item: 'bomb', outfit: 1, a: '#3a4a8a' });
-U('watashi', '冥府の渡し守', 'kage', 4, 4, 5, {}, (g, u, r, x) => `味方が倒れるたび、自分の${shx(x, 3 * g)}`, {
-  onAllyDeath(C, s) { const q = C.nums(s), n = 3 * m(s); C.grow(s, n * q.shadeA, n * q.shade); } }, { sp: 'elder', c: '#cfc6de', h: '#8a80a8', hat: 'hood', item: 'spear', outfit: 1, a: '#4a3f6b' });
-U('nakime', '泣き女', 'kage', 4, 3, 6, { revive: 1 }, g => `形見: 影が倒れて増える量を、ずっと+${8 * g}/+${8 * g}。`, {
-  onDeath(C, s) { C.shade(s, 8 * m(s)); } }, { sp: 'ghost', c: '#c9d6f0', hat: 'flower' });
+U('watashi', '冥府の渡し守', 'kage', 4, 4, 5, {}, (g, u, r, x) => `味方が倒れるたび、自分の${shx(x, 4 * g)}`, {
+  onAllyDeath(C, s) { const q = C.nums(s), n = 4 * m(s); C.grow(s, n * q.shadeA, n * q.shade); } }, { sp: 'elder', c: '#cfc6de', h: '#8a80a8', hat: 'hood', item: 'spear', outfit: 1, a: '#4a3f6b' });
+U('nakime', '泣き女', 'kage', 4, 3, 6, { revive: 1 }, g => `形見: 影が倒れて増える量を、ずっと+${12 * g}/+${12 * g}。`, {
+  onDeath(C, s) { C.shade(s, 12 * m(s)); } }, { sp: 'ghost', c: '#c9d6f0', hat: 'flower' });
 U('kagemusha', '影武者', 'kage', 4, 7, 8, {}, g => `名乗り: 影が倒れて増える量を、ずっと+${4 * g}/+${4 * g}。`, {
   onPlay(g, p, s) { p.kUp = (p.kUp || 0) + 4 * m(s); } }, { sp: 'human', c: '#4a4458', h: '#2a2438', hat: 'hood', item: 'sword', outfit: 1, a: '#2f2a3a', e: 'glow', blush: 0 });
-U('seiza', '星座の導き手', 'hoshi', 4, 4, 5, {}, (g, u, r, x) => `ターン終了時: 今夜使ったアイテム1種類につき、他の味方全員に${itx(x, g)}。`, {
-  onTurnEnd(g, p, s) { const n = Object.keys(p.kinds || {}).length * upItem(p, m(s)); if (n) others(p, s).forEach(u => buff(u, n, n)); } }, { sp: 'owl', c: '#e9dca8', hat: 'witch', item: 'staff', a: '#4a5fa8' });
-U('ryusei', '流星の射手', 'hoshi', 4, 6, 6, {}, (g, u, r, x) => `戦闘開始時: ${g === 1 ? '右隣' : '両隣'}の味方に「連撃」を与え、ずっと${itx(x, 6 * g)}。`, {
-  onCombatStart(C, s) { const a = C.side(s.side), i = a.indexOf(s), n = upItem(C.info(s), 6 * m(s)); (m(s) > 1 ? [a[i - 1], a[i + 1]] : [a[i + 1]]).filter(Boolean).forEach(u => { C.give(u, 'twin'); C.grow(u, n, n); }); } }, { sp: 'rabbit', c: '#ffeeb8', item: 'bow', hat: 'band', a: '#4a5fa8' });
-U('futago', '双子星の姉妹', 'hoshi', 4, 5, 7, { twin: 1 }, g => `毎晩${TWICE}回まで、アイテムが${g + 1}回働く（2回目が効かないアイテムは数えない）。`, {}, { sp: 'human', c: '#f6e6da', h: '#e8ecff', item: 'orb', a: '#4a5cb0' });
-U('yose', '寄せ集め隊長', 'all', 4, 3, 3, {}, (g, u, r, x) => `戦闘開始時: 他の味方の種族1種類につき、自分の攻撃力と体力を${amx(x, g, 'rank', { t: 3 })}ずつ追加する。`, {
-  onCombatStart(C, s) { const set = {}; C.side(s.side).forEach(u => { if (u !== s) RACES.forEach(c => { if (isC(u, c)) set[c] = 1; }); }); const n = Object.keys(set).length; const k = 3 * m(s) * n * C.nums(s).rank; C.buff(s, k, k); } }, { sp: 'fox', c: '#e8a05a', hat: 'crown', item: 'fan' });
-U('oyakata', '鍛冶屋の親方', 'none', 4, 4, 5, {}, g => `名乗り: 他の味方全員の攻撃力と体力を「一番弱い味方の攻撃力と体力」${g > 1 ? `の${g}倍` : ''}ずつ追加する。`, {
+U('seiza', '星座の導き手', 'hoshi', 4, 8, 10, {}, g => `ターン終了時: 今夜使ったアイテム2種類を${g > 1 ? `、${g}枚ずつ` : ''}控えに加える。`, {
+  onTurnEnd(g, p, s) { const L = lastKinds(p); times(m(s), () => L.forEach(i => giveSpell(g, p, i))); } }, { sp: 'owl', c: '#e9dca8', hat: 'witch', item: 'staff', a: '#4a5fa8' });
+U('ryusei', '流星の射手', 'hoshi', 4, 8, 9, {}, (g, u, r, x) => `名乗り: アイテム「握り飯」を${g}枚得る。戦闘開始時: ${g === 1 ? '左隣' : '両隣'}の味方に「連撃」を付与し、ずっと${itx(x, 6 * g)}。`, {
+  onPlay(g, p, s) { times(m(s), () => giveSpell(g, p, 'onigiri')); },
+  onCombatStart(C, s) { const a = C.side(s.side), i = a.indexOf(s), n = upItem(C.info(s), 6 * m(s)); (m(s) > 1 ? [a[i - 1], a[i + 1]] : [a[i - 1]]).filter(Boolean).forEach(u => { C.give(u, 'twin'); C.grow(u, n, n); }); } }, { sp: 'rabbit', c: '#ffeeb8', item: 'bow', hat: 'band', a: '#4a5fa8' });
+U('futago', '双子星の姉妹', 'hoshi', 4, 5, 7, { twin: 1 }, g => `名乗り: アイテム「握り飯」を${g}枚得る。毎晩${TWICE}回まで、アイテムが${g + 1}回働く（2回目が効かないアイテムは数えない）。`, {
+  onPlay(g, p, s) { times(m(s), () => giveSpell(g, p, 'onigiri')); } }, { sp: 'human', c: '#f6e6da', h: '#e8ecff', item: 'orb', a: '#4a5cb0' });
+U('yose', '寄せ集め隊長', 'all', 4, 3, 3, { guard: 1 }, g => `名乗り: ランダムな技能を${g}つ得る。`, {
+  skilled: 1, onPlay(g, p, s) { const got = []; times(m(s), () => { const k = pick(g, KW.filter(q => !got.includes(q) && (!s[q] || (SUP[q] && !s[SUP[q]])))); if (k) { got.push(k); endow(s, k); } }); } }, { sp: 'fox', c: '#e8a05a', hat: 'crown', item: 'fan' });
+U('oyakata', '鍛冶屋の親方', 'none', 4, 4, 5, {}, g => `名乗り: 他の味方全員の攻撃力と体力を「いちばん弱い味方の攻撃力と体力」${g > 1 ? `の${g}倍` : ''}ずつ追加する。`, {
   onPlay(g, p, s) { const w = weakOf(p, s); if (!w) return; const a = w.atk * m(s), h = w.hp * m(s); others(p, s).forEach(u => buff(u, a, h)); } }, { sp: 'bear', c: '#8a6a55', hat: 'band', item: 'hammer', a: '#e5484d' });
 U('soken', '双剣の用心棒', 'none', 4, 5, 5, { twin: 1 }, g => `戦闘開始時: 味方の技能ひとつにつき、自分の攻撃力と体力を${SOKEN * g}ずつ追加する。`, {
   onCombatStart(C, s) { const k = SOKEN * m(s) * skillsOf(C.side(s.side)); C.buff(s, k, k); } }, { sp: 'dog', c: '#e0d6c8', hat: 'kasa', item: 'sword', mark: 'scar' });
 
 /* ランク5 */
-U('seikou', '星鋼の巨兵', 'kiko', 5, 8, 10, { guard: 1 }, (g, u, r, x) => (x && u && u.uid ? `形見: ${heiOf(u, g, 'seikou').join('/')}「かばう」の歯車兵を2体出す。` : `形見: ${g > 1 ? '自分と同じ' : '自分の半分の'}攻撃力と体力で「かばう」を持つ歯車兵を2体出す。`), {
-  onDeath(C, s) { const v = heiOf(s.src || s, m(s), 'seikou'); times(2, () => C.summon(s.side, s.idx, 'hei', s.golden, { atk: v[0], hp: v[1] })); } }, { sp: 'golem', c: '#7f8fb0', hat: 'helm', item: 'hammer', mark: 'star', a: '#ffd24a' });
-U('gishi', '大からくり技師', 'kiko', 5, 4, 6, {}, (g, u, r, x) => `団員を雇うたび、お店の団員全員の攻撃力と体力を、ずっと${x ? gishiOf(x.rank, u, g) : amx(x, g, 'rank')}ずつ追加し、これを強化する。`, {
-  onBuy(g, p, s, o) { addShop(p, gishiOf(p.rank, s, m(s))); s.up = (s.up || 0) + 1; } }, { sp: 'elder', c: '#e6c8a8', h: '#b9c6d3', hat: 'gearhat', item: 'wrench', outfit: 1, a: '#7f97ad' });
-U('wakagi', '世界樹の若木', 'mori', 5, 4, 10, {}, (g, u, r) => `「土中育成」を持つ。ターン終了時: 他の味方全員の攻撃力と体力を${amt(2, 4 * g, r)}ずつ追加し、年輪を${GROW * g}増やす。`, {
-  rest: 1, onTurnEnd(g, p, s) { const n = 4 * m(s) * (2 + ringOf(p)); others(p, s).forEach(u => buff(u, n, n)); ringUp(p, GROW * m(s)); } }, { sp: 'tree', c: '#d9b27a', hat: 'halo' });
+U('seikou', '星鋼の巨兵', 'kiko', 5, 14, 18, { guard: 1 }, (g, u, r, x) => (x && u && u.uid ? `形見: ${heiOf(u, g, 'seikou').join('/')}「かばう」の歯車兵を3体出す。` : `形見: ${g > 1 ? '自分と同じ' : '自分の半分の'}攻撃力と体力で「かばう」を持つ歯車兵を3体出す。`), {
+  onDeath(C, s) { const v = heiOf(s.src || s, m(s), 'seikou'); times(3, () => C.summon(s.side, s.idx, 'hei', s.golden, { atk: v[0], hp: v[1] })); } }, { sp: 'golem', c: '#7f8fb0', hat: 'helm', item: 'hammer', mark: 'star', a: '#ffd24a' });
+U('gishi', '大からくり技師', 'kiko', 5, 9, 12, {}, g => `毎晩、最初に雇った団員の攻撃力と体力を${g + 1}倍にする。`, {
+  onBuy(g, p, s, o) { if (p.bought === 1) buff(o, o.atk * m(s), o.hp * m(s)); } }, { sp: 'elder', c: '#e6c8a8', h: '#b9c6d3', hat: 'gearhat', item: 'wrench', outfit: 1, a: '#7f97ad' });
+U('wakagi', '世界樹の若木', 'mori', 5, 4, 10, {}, (g, u, r) => `「土中育成」を持つ。ターン終了時: 他の味方全員の攻撃力と体力を${amt(2, 3 * g, r)}ずつ追加し、年輪を${GROW * g}増やす。`, {
+  rest: 1, onTurnEnd(g, p, s) { const n = 3 * m(s) * (2 + ringOf(p)); others(p, s).forEach(u => buff(u, n, n)); ringUp(p, GROW * m(s)); } }, { sp: 'tree', c: '#d9b27a', hat: 'halo' });
 U('okina', '花咲かの翁', 'mori', 5, 6, 8, {}, g => `舞台にいる味方の「ターン終了時」の力が、それぞれ${g + 1}回働く。ターン終了時: 年輪を${GROW2 * g}増やす。`, {
   onTurnEnd(g, p, s) { ringUp(p, GROW2 * m(s)); } }, { sp: 'elder', c: '#ecd0b0', h: '#ffffff', hat: 'flower', item: 'staff', outfit: 1, a: '#e58fa6' });
-U('kaijin', '海神の使い', 'ushio', 5, 7, 9, { ward: 1, venom: 1 }, (g, u, r, x) => `味方の「護符」が割れるたび、その味方の${wvx(x, g, { b: 1 }, 1)}`, {
-  onAllyWardLost(C, s, t) { const q = C.nums(s), n = m(s); C.grow(t, n * (1 + q.waveA), n * (1 + q.wave)); } }, { sp: 'mer', c: '#cfe8f0', h: '#2f6fa8', hat: 'crown', item: 'spear', a: '#ffd24a' });
+U('kaijin', '海神の使い', 'ushio', 5, 7, 9, { ward: 1, venom: 1 }, g => `ターン開始時: ランダムな味方${2 * g}人に「護符」を付与する。ターン終了時: 「護符」が割れて増える量を、ずっと+${10 * g}/+${10 * g}。`, {
+  onTurnStart(g, p, s) { times(2 * m(s), () => { const L = p.board.filter(holds), u = pick(g, L.filter(x => !x.ward)) || pick(g, L.filter(x => !x.ward2)); if (u) endow(u, 'ward'); }); },   // まだ持っていない味方から選び、全員が持っていれば「超護符」にする
+  onTurnEnd(g, p, s) { p.wUp = (p.wUp || 0) + 10 * m(s); } }, { sp: 'mer', c: '#cfe8f0', h: '#2f6fa8', hat: 'crown', item: 'spear', a: '#ffd24a' });
 U('banto', '大店の番頭', 'ushio', 5, 7, 9, { ward: 1 }, g => `名乗り: 「護符」が割れて増える量を、ずっと+${80 * g}/+${80 * g}。`, {
   onPlay(g, p, s) { p.wUp = (p.wUp || 0) + 80 * m(s); } }, { sp: 'seal', c: '#b0c4d4', hat: 'top', item: 'coin', a: '#ffd24a' });
-U('hidori', '熾天の火鳥', 'homura', 5, 6, 4, { revive: 1, cleave: 1 }, (g, u, r, x) => `形見: ${blastT(x, g, { t: 3 })}。`, {
-  onDeath(C, s) { C.blast(s, 3 * m(s) * C.nums(s).coal); } }, { sp: 'bird', c: '#ff9a3c', a: '#ffe27a', back: 'aura', hat: 'crown' });
-U('kisho', '炎の鬼将', 'homura', 5, 7, 9, {}, (g, u, r, x) => `戦闘開始時: ${blastT(x, g, { t: 2 })}。味方の「全体攻撃」のダメージが${g + 1}倍になる。`, {
-  onCombatStart(C, s) { C.blast(s, 2 * m(s) * C.nums(s).coal); } }, { sp: 'imp', c: '#a8322a', hat: 'crown', item: 'spear', back: 'aura' });
+U('hidori', '熾天の火鳥', 'homura', 5, 6, 4, { revive: 1, cleave: 1 }, (g, u, r, x) => `形見: 「全体攻撃」で自分の攻撃力の5分の${g}${x && u && u.uid ? `（今は${fifthOf(u.atk, g)}）` : ''}のダメージ。`, {
+  onDeath(C, s) { C.blast(s, fifthOf(s.atk, m(s))); } }, { sp: 'bird', c: '#ff9a3c', a: '#ffe27a', back: 'aura', hat: 'crown' });
+U('kisho', '炎の鬼将', 'homura', 5, 7, 9, {}, g => `名乗り: 「炭」を${KISHO * g}つくべる。`, {
+  onPlay(g, p, s) { times(KISHO * m(s), () => burn(g, p, s, coal(g, p))); } }, { sp: 'imp', c: '#a8322a', hat: 'crown', item: 'spear', back: 'aura' });
 U('yoruou', '夜の王', 'kage', 5, 7, 9, {}, g => `形見: 先に倒れた味方を${2 * g}体、体力を半分にして呼び戻す。`, {
-  onDeath(C, s) { const gr = C.grave(s.side); for (let i = 0; i < 2 * m(s) && gr.length; i++) { const d = gr.shift(); C.summon(s.side, s.idx, d.id, d.golden, { atk: d.atk, hp: Math.max(1, Math.ceil((d.src || d).hp / 2)), ward: false, revive: false, guard: d.guard, venom: d.venom, guard2: d.guard2, venom2: d.venom2, twin: d.twin, cleave: d.cleave, src: d.src, parts: d.parts, up: d.up }); } } }, { sp: 'bat', c: '#5a4a8a', hat: 'crown', back: 'cape', a: '#a8322a' });
-U('karitori', '刈り取りの影', 'kage', 5, 6, 7, { venom: 1 }, (g, u, r, x) => `味方が敵を倒すたび、味方全員の${shx(x, 2 * g)}`, {
-  onAllyKill(C, s) { const q = C.nums(s), n = 2 * m(s); C.side(s.side).forEach(t => { if (t.hp > 0) C.grow(t, n * q.shadeA, n * q.shade); }); } }, { sp: 'ghost', c: '#3f3a55', hat: 'hood', item: 'pick', a: '#2a2438', blush: 0 });
-U('furashi', '星降らしの巫女', 'hoshi', 5, 4, 7, {}, (g, u, r, x) => `アイテムを使うたび、味方全員に${itx(x, g)}。`, {
-  onSpell(g, p, s) { const n = upItem(p, m(s)); p.board.forEach(u => buff(u, n, n)); } }, { sp: 'human', c: '#f6e0cc', h: '#f4d35e', hat: 'halo', item: 'orb', outfit: 1, a: '#f6ecd6', back: 'stars' });
-U('hokuto', '北斗の剣士', 'hoshi', 5, 7, 8, { twin: 1 }, g => `名乗り: 自分の攻撃力と体力に、これまで使ったアイテムの枚数${g > 1 ? 'の2倍' : ''}を足す。舞台では、アイテムを使うたびにも足す。`, {
-  onPlay(g, p, s) { const n = usedOf(p) * m(s); buff(s, n, n); }, onSpell(g, p, s) { const n = usedOf(p) * m(s); buff(s, n, n); } }, { sp: 'starkid', c: '#ffe9a0', item: 'sword', hat: 'band', a: '#3a4a8a' });
-U('kensei', '白銀の剣聖', 'all', 5, 5, 5, {}, (g, u, r, x) => `味方が攻撃するたび、自分の攻撃力と体力を、ずっと${amx(x, g, 'rank', { t: 2 })}ずつ追加する。`, {
-  onAllyAttack(C, s) { const n = 2 * m(s) * C.nums(s).rank; C.grow(s, n, n); } }, { sp: 'cat', c: '#f1f1f5', hat: 'helm', item: 'sword', a: '#3fa7d6' });
-U('yakusha', '千両役者', 'all', 5, 7, 8, {}, (g, u, r, x) => `舞台に出した味方の「名乗り」が、それぞれ${g + 1}回働く。味方を舞台に出すたび、味方全員の攻撃力と体力を${amx(x, g, 'rank')}ずつ追加する。`, {
-  onAllyPlayed(g, p, s, o) { const n = m(s) * p.rank; p.board.forEach(u => buff(u, n, n)); } }, { sp: 'fox', c: '#f6ecd6', c2: '#ffffff', item: 'fan', hat: 'crown', mark: 'scar' });
+  onDeath(C, s) { const gr = C.grave(s.side); for (let i = 0; i < 2 * m(s) && gr.length; i++) { const d = gr.shift(); C.summon(s.side, s.idx, d.id, d.golden, { atk: d.atk, hp: Math.max(1, Math.ceil((d.src || d).hp / 2)), ward: false, revive: false, guard: d.guard, venom: d.venom, guard2: d.guard2, venom2: d.venom2, twin: d.twin, twin2: d.twin2, cleave: d.cleave, cleave2: d.cleave2, src: d.src, parts: d.parts, up: d.up }); } } }, { sp: 'bat', c: '#5a4a8a', hat: 'crown', back: 'cape', a: '#a8322a' });
+U('karitori', '刈り取りの影', 'kage', 5, 6, 7, { venom: 1 }, (g, u, r, x) => `味方が敵を倒すたび、味方全員の${shx(x, 3 * g)}`, {
+  onAllyKill(C, s) { const q = C.nums(s), n = 3 * m(s); C.side(s.side).forEach(t => { if (t.hp > 0) C.grow(t, n * q.shadeA, n * q.shade); }); } }, { sp: 'ghost', c: '#3f3a55', hat: 'hood', item: 'pick', a: '#2a2438', blush: 0 });
+U('furashi', '星降らしの巫女', 'hoshi', 5, 8, 12, {}, g => `名乗り: ランダムなアイテムを${3 * g}枚得る。`, {
+  onPlay(g, p, s) { times(3 * m(s), () => giveSpell(g, p, randomSpell(g, p.rank, p))); } }, { sp: 'human', c: '#f6e0cc', h: '#f4d35e', hat: 'halo', item: 'orb', outfit: 1, a: '#f6ecd6', back: 'stars' });
+U('hokuto', '北斗の剣士', 'hoshi', 5, 11, 12, { twin: 1 }, g => `名乗り: アイテムを${g}枚得る。アイテムで上がる攻撃力と体力を、今の${X(POLAR * g)}倍にする。`, {
+  onPlay(g, p, s) { times(m(s), () => giveSpell(g, p, randomSpell(g, p.rank, p))); addItemUp(p, pct(100 + (p.itemUp || 0), POLAR * m(s))); } }, { sp: 'starkid', c: '#ffe9a0', item: 'sword', hat: 'band', a: '#3a4a8a' });
+U('kensei', '白銀の剣聖', 'all', 5, 12, 8, { twin: 1 }, g => `攻撃するたび、自分の攻撃力をずっと今の${X(EDGE * g)}倍にする。`, {
+  skilled: 1, onAllyAttack(C, s, a) { if (a !== s) return; const r = EDGE * m(s), n = pct((s.src || s).atk, r), q = pct(s.atk, r) - n; if (n > 0) C.grow(s, n, 0); if (q > 0) C.buff(s, q, 0); } }, { sp: 'cat', c: '#f1f1f5', hat: 'helm', item: 'sword', a: '#3fa7d6' });
+U('yakusha', '千両役者', 'all', 5, 10, 12, {}, g => `舞台に出した味方の「名乗り」が、それぞれ${g + 1}回働く。`, {
+   }, { sp: 'fox', c: '#f6ecd6', c2: '#ffffff', item: 'fan', hat: 'crown', mark: 'scar' });
 
 /* ランク6 */
-U('shiro', '天守のからくり城', 'kiko', 6, 11, 13, { guard: 1 }, (g, u) => { const R = Math.min(COMP_MAX, g * rate('shiro', u)); return `機巧が合体するたび、素材にした団員の攻撃力と体力の${R / 100}倍を、味方全員に足${R >= COMP_MAX ? 'す。' : 'し、これを強化する。'}`; }, {
+U('shiro', '天守のからくり城', 'kiko', 6, 11, 13, { guard: 1 }, (g, u) => { const R = Math.min(COMP_MAX, g * rate('shiro', u)); return `機巧が合体するたび、素材にした団員の攻撃力と体力の${R / 100}倍を、味方全員に追加${R >= COMP_MAX ? 'する。' : 'し、これを強化する。'}`; }, {
   onMerge(g, p, s, t, f) { const x = castleOf(s, f); p.board.forEach(u => buff(u, x.a, x.h)); upped(s); } }, { sp: 'golem', c: '#6f7f9a', hat: 'crown', item: 'shield', back: 'gear', a: '#e5484d' });
 U('eikyu', '永久機関', 'kiko', 6, 6, 7, {}, (g, u) => { const R = Math.min(topId('eikyu'), g * rate('eikyu', u)); return `ターン終了時: いちばん右の味方に「かばう」を付与し、攻撃力と体力を今の${X(R)}倍${thenUp(R, topId('eikyu'))}`; }, {
   onTurnEnd(g, p, s) { const t = p.board[p.board.length - 1]; if (t) { endow(t, 'guard'); swell(t, rate('eikyu', s) * m(s), 0, 0, topId('eikyu')); } upped(s); } }, { sp: 'robot', c: '#e9d79a', hat: 'halo', item: 'orb', back: 'gear', a: '#3fa7d6' });
 U('sennen', '千年の世界樹', 'mori', 6, 8, 13, {}, (g, u, r) => { const R = Math.min(topId('sennen'), g * (rate('sennen', u) + Math.floor((r || 0) * SAP))); return `「土中育成」を持つ。ターン終了時: 他の味方全員の攻撃力と体力を今の${X(R)}倍${r === undefined ? `（年輪が1たまるごとに+${g * SAP / 100}倍）` : ''}${thenUp(R, topId('sennen'))}控えにいても働く。`; }, {
   rest: 1, sky: 1, onTurnEnd(g, p, s) { others(p, s).forEach(u => swell(u, m(s) * rateOf('sennen', s, p), 4 * m(s), 4 * m(s), topId('sennen'))); upped(s); } }, { sp: 'tree', c: '#b98f5a', hat: 'crown', back: 'leaves' });
-U('daiseirei', '森の大精霊', 'mori', 6, 9, 10, {}, (g, u) => `形見: 味方全員の攻撃力と体力を、ずっと今の${X(Math.min(COMP_MAX, g * rate('daiseirei', u)))}倍${thenUp(Math.min(COMP_MAX, g * rate('daiseirei', u)))}`, {
-  onDeath(C, s) { const L = C.friends(s), n = rate('daiseirei', s) * m(s); L.forEach(t => C.swell(t, n, 0)); upped(s); } }, { sp: 'deer', c: '#e9f3d6', hat: 'halo', back: 'leaves' });
-U('daio', '海の大王', 'ushio', 6, 10, 11, {}, (g, u) => `戦闘開始時: 「護符」のない味方${4 * g}人に「護符」（左から順に）。「護符」を持つ味方全員の攻撃力と体力を、ずっと今の${X(Math.min(COMP_MAX, g * rate('daio', u)))}倍${thenUp(Math.min(COMP_MAX, g * rate('daio', u)))}`, {
+U('daiseirei', '森の大精霊', 'mori', 6, 9, 10, {}, (g, u, r) => { const R = Math.min(topId('daiseirei'), g * (rate('daiseirei', u) + Math.floor((r || 0) * SAP))); return `形見: 味方全員の攻撃力と体力を、ずっと今の${X(R)}倍${r === undefined ? `（年輪が1たまるごとに+${g * SAP / 100}倍）` : ''}${thenUp(R, topId('daiseirei'))}`; }, {
+  onDeath(C, s) { const L = C.friends(s), n = rateOf('daiseirei', s, C.info(s)) * m(s); L.forEach(t => C.swell(t, n, 0, topId('daiseirei'))); upped(s); } }, { sp: 'deer', c: '#e9f3d6', hat: 'halo', back: 'leaves' });
+U('daio', '海の大王', 'ushio', 6, 10, 11, {}, (g, u) => `戦闘開始時: ${g === 1 ? '「護符」のない味方4人に「護符」を付与する（左から順に）。' : '「護符」のない味方全員に「護符」を付与する。'}「護符」を持つ味方全員の攻撃力と体力を、ずっと今の${X(Math.min(COMP_MAX, g * rate('daio', u)))}倍${thenUp(Math.min(COMP_MAX, g * rate('daio', u)))}`, {
   onCombatStart(C, s) { fromLeft(C, s.side, 'ward', 4 * m(s)); C.side(s.side).forEach(u => { if (u.ward) C.swell(u, rate('daio', s) * m(s), 3 * m(s)); }); upped(s); } }, { sp: 'whale', c: '#3f7fc0', hat: 'crown', item: 'spear', back: 'bubbles' });
-U('shinen', '深淵の大だこ', 'ushio', 6, 6, 9, { venom: 1 }, g => `戦闘開始時: ${g === 1 ? '「腐食」のない味方5人に「腐食」を与える（左から順に）。' : '味方全員に「腐食」を与える。'}ターン終了時: 「護符」が割れて増える量を、ずっと+${4 * g}/+${4 * g}。`, {
-  onTurnEnd(g, p, s) { p.wUp = (p.wUp || 0) + 4 * m(s); },
+U('shinen', '深淵の大だこ', 'ushio', 6, 6, 9, { venom: 1 }, g => `戦闘開始時: ${g === 1 ? '「腐食」のない味方5人に「腐食」を付与する（左から順に）。' : '味方全員に「腐食」を付与する。'}ターン終了時: 「護符」が割れて増える量を、ずっと+${20 * g}/+${20 * g}。`, {
+  onTurnEnd(g, p, s) { p.wUp = (p.wUp || 0) + 20 * m(s); },
   onCombatStart(C, s) { if (m(s) === 1) fromLeft(C, s.side, 'venom', 5); else C.side(s.side).slice().forEach(u => C.give(u, 'venom')); } }, { sp: 'octo', c: '#5a4a8a', hat: 'crown', e: 'angry' });
 U('dairyu', '大噴火の竜', 'homura', 6, 8, 6, { cleave: 1 }, (g, u, r, x) => `味方がくべるたび、自分の攻撃力と体力を${amx(x, g, 'coal', { t: 2 })}ずつ追加し、今の${X(Math.min(DRAGON_MAX, g * rate('dairyu', u)))}倍${thenUp(g * rate('dairyu', u), DRAGON_MAX)}`, {
   onBurn(g, p, s) { const n = 2 * m(s) * coalOf(p); buff(s, n, n); swell(s, rate('dairyu', s) * m(s), 0, 0, DRAGON_MAX); upped(s); } }, { sp: 'dragon', c: '#b0302a', hat: 'crown', back: 'aura' });
 U('entei', '不滅の炎帝', 'homura', 6, 4, 5, { revive: 1 }, g => `焔族の味方が攻撃するたび、その攻撃力と同じダメージの「全体攻撃」（1戦に${g}回まで）。焔族が${BOND[0]}人以上なら「腐食」も付く。`, {
   onAllyAttack(C, s, a) { if (isC(a, 'homura') && (s.shots || 0) < m(s)) { s.shots = (s.shots || 0) + 1; C.blast(s, a.atk, (C.info(s).bh || 1) > 1); } } }, { sp: 'flame', c: '#ff5a3c', hat: 'crown', item: 'staff', a: '#ffe27a' });
-U('tokoyo', '常夜の女王', 'kage', 6, 8, 10, {}, (g, u) => `戦闘開始時: 「怨恨」のない味方${3 * g}人に「怨恨」（左から順に）。すでに「怨恨」を持つ味方には「超怨恨」。味方が「怨恨」で復活するたび、その攻撃力と体力を、ずっと今の${X(Math.min(COMP_MAX, g * rate('tokoyo', u)))}倍${thenUp(Math.min(COMP_MAX, g * rate('tokoyo', u)))}`, {
+U('tokoyo', '常夜の女王', 'kage', 6, 8, 10, {}, (g, u) => `戦闘開始時: 「怨恨」のない味方${3 * g}人に「怨恨」を付与する（左から順に）。味方が「怨恨」で復活するたび、その攻撃力と体力を、ずっと今の${X(Math.min(COMP_MAX, g * rate('tokoyo', u)))}倍${thenUp(Math.min(COMP_MAX, g * rate('tokoyo', u)))}既に「怨恨」を持っている場合には「超怨恨」（更に1回追加で復活する）を付与する。`, {
   onCombatStart(C, s) { const L = C.side(s.side).filter(u => u.revive && !u.rise2); fromLeft(C, s.side, 'revive', 3 * m(s), s); L.forEach(u => C.rise2(u)); },
   onAllyRise(C, s, t) { C.swell(t, rate('tokoyo', s) * m(s), 3 * m(s)); upped(s); } }, { sp: 'ghost', c: '#e6dcf5', hat: 'crown', item: 'staff', a: '#6f55ad' });
-U('tamakui', '魂喰らい', 'kage', 6, 7, 8, { venom: 1 }, (g, u) => `味方が倒れるたび、味方全員の攻撃力と体力を、ずっと今の${X(Math.min(COMP_MAX, g * rate('tamakui', u)))}倍${thenUp(Math.min(COMP_MAX, g * rate('tamakui', u)))}`, {
+U('tamakui', '魂喰らい', 'kage', 6, 7, 8, { venom: 1, revive: 1, rise2: 1 }, (g, u) => `味方が倒れるたび、味方全員の攻撃力と体力を、ずっと今の${X(Math.min(COMP_MAX, g * rate('tamakui', u)))}倍${thenUp(Math.min(COMP_MAX, g * rate('tamakui', u)))}`, {
   onAllyDeath(C, s) { C.side(s.side).forEach(t => { if (t.hp > 0) C.swell(t, rate('tamakui', s) * m(s), 2 * m(s)); }); upped(s); } }, { sp: 'bat', c: '#3a2f55', hat: 'hood', e: 'glow', m: 'teeth', a: '#2a2438', blush: 0 });
-U('kenja', '銀河の大賢者', 'hoshi', 6, 5, 8, {}, (g, u) => `ターン開始時: アイテムを${g}枚得る。アイテムで上がる攻撃力と体力を、今の${X(g * rate('kenja', u))}倍にし、これを強化する。`, {
-  onTurnStart(g, p, s) { times(m(s), () => giveSpell(g, p, randomSpell(g, p.rank, p))); addItemUp(p, pct(100 + (p.itemUp || 0), rate('kenja', s) * m(s))); upped(s); } }, { sp: 'elder', c: '#e9d6c0', h: '#c9c0f0', hat: 'witch', item: 'staff', outfit: 1, a: '#2f2a6b', back: 'stars' });
+U('kenja', '銀河の大賢者', 'hoshi', 6, 5, 8, {}, (g, u) => `ターン開始時: アイテムを${2 * g}枚得る。アイテムで上がる攻撃力と体力を、今の${X(g * rate('kenja', u))}倍にし、これを強化する。`, {
+  onTurnStart(g, p, s) { times(2 * m(s), () => giveSpell(g, p, randomSpell(g, p.rank, p))); addItemUp(p, pct(100 + (p.itemUp || 0), rate('kenja', s) * m(s))); upped(s); } }, { sp: 'elder', c: '#e9d6c0', h: '#c9c0f0', hat: 'witch', item: 'staff', outfit: 1, a: '#2f2a6b', back: 'stars' });
 U('suisei', '彗星の騎士', 'hoshi', 6, 9, 8, { twin: 1, ward: 1 }, g => `ターン開始時: アイテムを${4 * g}枚得る。ほかの味方にアイテムを使うと、この団員にも同じ効果が${g === 2 ? '2回' : ''}働く（「写し絵」のほか）。`, {
   onTurnStart(g, p, s) { times(4 * m(s), () => giveSpell(g, p, randomSpell(g, p.rank, p))); } }, { sp: 'starkid', c: '#bfe6ff', hat: 'helm', item: 'spear', a: '#ffd24a' });
-U('dancho', '伝説の旅団長', 'all', 6, 8, 10, {}, (g, u) => `戦闘開始時: 両隣の味方に「連撃」を与え、攻撃力と体力をずっと今の${X(Math.min(COMP_MAX, g * rate('dancho', u)))}倍${thenUp(Math.min(COMP_MAX, g * rate('dancho', u)))}`, {
-  onCombatStart(C, s) { const a = C.side(s.side), i = a.indexOf(s); [a[i - 1], a[i + 1]].filter(Boolean).forEach(u => { C.give(u, 'twin'); C.swell(u, rate('dancho', s) * m(s), 0); }); upped(s); } }, { sp: 'bear', c: '#d9a05a', hat: 'crown', item: 'sword', back: 'cape', a: '#a8322a' });
+U('dancho', '伝説の旅団長', 'all', 6, 8, 10, {}, (g, u) => `戦闘開始時: 左から1番目と2番目の味方に「連撃」を付与し、攻撃力と体力を今の${X(Math.min(COMP_MAX, g * rate('dancho', u)))}倍${thenUp(Math.min(COMP_MAX, g * rate('dancho', u)))}`, {
+  onCombatStart(C, s) { const r = Math.min(COMP_MAX, rate('dancho', s) * m(s)); C.side(s.side).filter(u => u.hp > 0).slice(0, 2).forEach(u => { C.give(u, 'twin'); C.buff(u, pct(u.atk, r), pct(u.hp, r)); }); upped(s); } }, { sp: 'bear', c: '#d9a05a', hat: 'crown', item: 'sword', back: 'cape', a: '#a8322a' });
 U('maneki', '金の招き猫', 'all', 6, 6, 9, {}, (g, u) => `ターン開始時: コイン+${2 * g}枚。団員を雇うたび、味方全員の攻撃力と体力を今の${X(Math.min(COMP_MAX, g * rate('maneki', u)))}倍${thenUp(Math.min(COMP_MAX, g * rate('maneki', u)))}`, {
   onTurnStart(g, p, s) { p.gold += 2 * m(s); },
   onBuy(g, p, s) { p.board.forEach(u => swell(u, rate('maneki', s) * m(s), m(s))); upped(s); } }, { sp: 'cat', c: '#ffd24a', c2: '#fff1b8', item: 'coin', hat: 'halo', e: 'happy' });
 
 /* どの団員の力が、どの数といっしょに大きくなるか（札の注釈と、詳しいルールに出す） */
-const COALERS = ['hinoko', 'haikaburi', 'taimatsu', 'yogan', 'bakuchiku', 'gouka', 'funka', 'hidori', 'kisho', 'dairyu'], WAVERS = ['oago', 'kaijin'], SHADERS = ['watashi', 'karitori'];
+const COALERS = ['hinoko', 'haikaburi', 'taimatsu', 'yogan', 'bakuchiku', 'gouka', 'funka', 'dairyu'], WAVERS = ['oago'], SHADERS = ['watashi', 'karitori'];
 const SOKEN = 50;   // 双剣の用心棒が、味方の技能1つにつき増やす数（ご指定 2026-12-28）
-const MKERS = ['zenmai', 'haihin'], ITEMERS = ['hoshikuzu', 'odorite', 'inseki', 'seiza', 'ryusei', 'furashi'], RANKERS = ['yojinbo', 'noraneko', 'deshi', 'yose', 'gishi', 'kensei', 'yakusha'];
+const MKERS = ['zenmai', 'haihin'], ITEMERS = ['hoshikuzu', 'odorite', 'inseki', 'ryusei'], RANKERS = ['yojinbo', 'noraneko', 'deshi'];
 const BUYABLE = Object.keys(D).filter(id => !D[id].token);
 
 /* ---------- アイテム ---------- */
@@ -497,24 +512,24 @@ const gateDone = (p, sid) => { const s = SPELLS[sid]; return !!s.gate && s.gate.
 const gateHeld = (p, sid) => !!SPELLS[sid].gate && (gateDone(p, sid) || p.spell === sid || p.hand.some(c => c.sp === sid));   // もう働いているか、持っている関所は、重ねて出さない
 const SPELLS = {
   onigiri:   { name: '握り飯', cost: 1, rank: 1, target: 'ally', text: '団員1人に+2/+2。', fx(g, p, t) { buff(t, upItem(p, 2), upItem(p, 2)); } },
-  toishi:    { name: '研ぎ石', cost: 1, rank: 1, target: 'ally', text: '団員1人に攻撃+3。', fx(g, p, t) { buff(t, upItem(p, 3), 0); } },
-  kinotate:  { name: '木の盾', cost: 1, rank: 1, target: 'ally', text: '団員1人に体力+1と「かばう」を与える。', fx(g, p, t) { buff(t, 0, upItem(p, 1)); endow(t, 'guard'); } },
-  hesokuri:  { name: 'へそくり', cost: 1, rank: 1, target: null, text: '次の夜、コインを2枚多くもらえる。', fx(g, p) { p.nextGold += 2; } },
-  omamori:   { name: 'お守り札', cost: 3, rank: 2, target: 'ally', text: '団員1人に「護符」を与える。', ok: holds, fx(g, p, t) { t.ward = true; } },
-  kubiwa:    { name: '番犬の首輪', cost: 1, rank: 2, target: 'ally', text: '団員1人に体力+3と「かばう」を与える。', fx(g, p, t) { buff(t, 0, upItem(p, 3)); endow(t, 'guard'); } },
+  toishi:    { name: '研ぎ石', cost: 1, rank: 1, target: 'ally', text: '団員1人に攻撃力+3。', fx(g, p, t) { buff(t, upItem(p, 3), 0); } },
+  kinotate:  { name: '木の盾', cost: 1, rank: 1, target: 'ally', text: '団員1人に体力+1と「かばう」を付与する。', fx(g, p, t) { buff(t, 0, upItem(p, 1)); endow(t, 'guard'); } },
+  hesokuri:  { name: 'へそくり', cost: 1, rank: 1, target: null, text: '次の夜、コインを2枚多く得る。', fx(g, p) { p.nextGold += 2; } },
+  omamori:   { name: 'お守り札', cost: 3, rank: 2, target: 'ally', text: '団員1人に「護符」を付与する。', ok: holds, fx(g, p, t) { endow(t, 'ward'); } },
+  kubiwa:    { name: '番犬の首輪', cost: 1, rank: 2, target: 'ally', text: '団員1人に体力+3と「かばう」を付与する。', fx(g, p, t) { buff(t, 0, upItem(p, 3)); endow(t, 'guard'); } },
   yobisuzu:  { name: '呼び込みの鈴', cost: 2, rank: 2, target: null, text: 'お店の団員を入れ替える。舞台でいちばん多い種族だけが並ぶ。', fx(g, p) {
     const c = mainClan(p), L = BUYABLE.filter(id => D[id].clan !== c && c); rollShop(g, p, false, true, L); } },
   nefuda:    { name: '値札はがし', cost: 2, rank: 2, target: null, text: '今夜、次に雇う団員1人が無料になる。', fx(g, p) { p.freeBuy++; } },
   ozara:     { name: '宴の大皿', cost: 2, rank: 2, target: null, text: '味方全員に+1/+1。', fx(g, p) { p.board.forEach(u => buff(u, upItem(p, 1), upItem(p, 1))); } },
   hoshisuna: { name: '星の砂', cost: 2, rank: 3, target: 'ally', text: '団員1人に+4/+4。', fx(g, p, t) { buff(t, upItem(p, 4), upItem(p, 4)); } },
   shippo:    { name: '変化の七宝', cost: 4, rank: 3, target: null, text: 'ランダムな7つのアイテムから1つを選ぶと、そのアイテムに変化する（お店のランクまで）。', fx(g, p) { offerItems(g, p); } },
-  hane:      { name: '火鳥の羽', cost: 3, rank: 4, target: 'ally', text: '団員1人に「怨恨」を与える。', ok: holds, fx(g, p, t) { t.revive = true; } },
+  hane:      { name: '火鳥の羽', cost: 3, rank: 4, target: 'ally', text: '団員1人に「怨恨」を付与する。', ok: holds, fx(g, p, t) { endow(t, 'revive'); } },
   utsushie:  { name: '写し絵', cost: 5, rank: 4, target: 'ally', text: '選んだ団員と同じ団員を1人、控えに加える（「極」は選べない）。',
     ok(t) { return !t.golden && (!D[t.id].token || t.id === 'sumi'); },
     fx(g, p, t) { if (g.pool[t.id] > 0) g.pool[t.id]--; take(g, p, fresh(g, p, t.id)); checkTriple(g, p); } },
   ryuhige:   { name: '龍のひげ', cost: 3, rank: 4, target: 'ally', text: '団員1人に+10/+10。', fx(g, p, t) { buff(t, upItem(p, 10), upItem(p, 10)); } },
-  waraji:    { name: '疾風の草鞋', cost: 3, rank: 5, target: 'ally', text: '団員1人に「連撃」を与える。', ok: holds, fx(g, p, t) { t.twin = true; } },
-  dokubin:   { name: '腐食の小瓶', cost: 4, rank: 5, target: 'ally', text: '団員1人に「腐食」を与える。', ok: holds, fx(g, p, t) { endow(t, 'venom'); } },
+  waraji:    { name: '疾風の草鞋', cost: 3, rank: 5, target: 'ally', text: '団員1人に「連撃」を付与する。', ok: holds, fx(g, p, t) { endow(t, 'twin'); } },
+  dokubin:   { name: '腐食の小瓶', cost: 4, rank: 5, target: 'ally', text: '団員1人に「腐食」を付与する。', ok: holds, fx(g, p, t) { endow(t, 'venom'); } },
   senryo:    { name: '千両箱', cost: 3, rank: 5, target: null, text: '味方全員に+2/+2。', fx(g, p) { p.board.forEach(u => buff(u, upItem(p, 2), upItem(p, 2))); } },
   shokyu:    gateItem('初級関所', GATE_COST[0], 2, [1]),
   chukyu:    gateItem('中級関所', GATE_COST[1], 4, [2, 3])
@@ -527,7 +542,7 @@ const BAN_RANK = 5, BAN_BUY = 2, BAN_PAY = { item: 2, clan: 2, buy: 2, reroll: 1
 const banMore = k => `代わりに、毎晩のコインが${BAN_PAY[k]}枚多い。`;
 const BANS = {
   captain: { name: '団長の力', text: '団長の力が働かない。代わりに、体力50で始める。' },
-  item:    { name: 'アイテム', text: 'アイテムが並ばず、もらうこともできない。' + banMore('item') },
+  item:    { name: 'アイテム', text: 'アイテムが並ばず、得ることもできない。' + banMore('item') },
   reroll:  { name: '入れ替え', text: `お店を入れ替えられない。代わりに、団員が1人多く並び、毎晩のコインが${BAN_PAY.reroll}枚多い。` },
   kiwami:  { name: '極', text: '同じ団員が3人そろっても「極」にならない。' },
   rank:    { name: '高いランク', text: `お店のランクは${BAN_RANK}までしか上がらない。` },
@@ -544,32 +559,32 @@ const banPay = p => Object.keys(BAN_PAY).reduce((n, k) => n + (ban(p, k) ? BAN_P
 const buyFull = p => ban(p, 'buy') && (p.bought || 0) >= BAN_BUY;   // もう今夜は雇えない
 /* ---------- 物語 ---------- */
 const BOSSES = {   // 物語だけに出る相手。団長には選べない
-  daiseirei: { name: '森の大精霊', clan: 'mori', text: 'ターン終了時、自分の団員全員の体力を「お店のランク」だけ上げる。' },
-  eikyu:     { name: '永久機関', clan: 'kiko', text: '戦闘開始時、自分のいちばん右の団員に「かばう」と「護符」を与える。' },
+  daiseirei: { name: '森の大精霊', clan: 'mori', text: 'ターン終了時、自分の団員全員の体力を「お店のランク」だけ追加する。' },
+  eikyu:     { name: '永久機関', clan: 'kiko', text: '戦闘開始時、自分のいちばん右の団員に「かばう」と「護符」を付与する。' },
   daio:      { name: '海の大王', clan: 'ushio', text: '戦闘開始時、相手のいちばん左の団員の攻撃力を半分にする。' },
-  entei:     { name: '不滅の炎帝', clan: 'homura', text: '戦闘開始時、相手全員に「お店のランク×2」ダメージ。' },
-  kenja:     { name: '銀河の大賢者', clan: 'hoshi', text: '戦闘開始時、自分のいちばん左の団員に「連撃」を与える。' },
+  entei:     { name: '不滅の炎帝', clan: 'homura', text: '戦闘開始時、相手全員に「お店のランク×2」のダメージ。' },
+  kenja:     { name: '銀河の大賢者', clan: 'hoshi', text: '戦闘開始時、自分のいちばん左の団員に「連撃」を付与する。' },
   tamakui:   { name: '魂喰らい', clan: 'kage', text: '戦闘開始時、相手のいちばん体力の低い団員1人を倒す（「形見」「怨恨」は働く）。' },
   tokoyo:    { name: '常夜の女王', clan: 'kage', text: '戦闘開始時、相手全員の体力を25%減らす。' }
 };
 const capOf = id => CAPTAINS[id] || BOSSES[id];
 const LANDS = {   // 土地のきまり。全員にかかる（仲間の加勢だけは、あなただけ）
   ring:   { name: '森の恵み', text: '全員、ターン終了時に「年輪」が1増える。' },
-  parts:  { name: '部品の配達', text: '全員、毎晩アイテムを1枚もらう。' },
+  parts:  { name: '部品の配達', text: '全員、毎晩アイテムを1枚得る。' },
   tide:   { name: '満ち潮', text: '全員、毎晩の入れ替えが2回無料。' },
-  spark:  { name: '火山の灰', text: '全員、毎晩「炭」を1つもらう。焔族にくべるか、売ってコインにできる。' },
-  meteor: { name: '流れ星の夜', text: '戦闘開始時、全員のいちばん右の団員に「連撃」が付く（もう持っていれば、その左）。' },
+  spark:  { name: '火山の灰', text: '全員、毎晩「炭」を1つ得る。焔族にくべるか、売ってコインにできる。' },
+  meteor: { name: '流れ星の夜', text: '戦闘開始時、全員のいちばん右の団員に「連撃」を付与する（もう持っていれば、その左）。' },
   shade:  { name: '影踏み', text: '戦いが始まると、全員のいちばん左の団員がすぐ倒れる（「形見」「怨恨」は働く）。' },
   allies: { name: '仲間の加勢', text: 'あなただけ、2夜ごとに、仲間が団員を1人連れてくる。舞台でいちばん多い種族から選ばれる。' }
 };
 const GIFTS = {   // お土産。章をこえて1つだけ持っていける
-  ha:     { name: '世界樹の葉', text: 'ターン終了時、自分の団員全員の攻撃力と体力が1上がる。' },
-  kagi:   { name: 'ぜんまいの鍵', text: '第1夜に、ランク2の団員を1人もらう。' },
+  ha:     { name: '世界樹の葉', text: 'ターン終了時、自分の団員全員の攻撃力と体力を1ずつ追加する。' },
+  kagi:   { name: 'ぜんまいの鍵', text: '第1夜に、ランク2の団員を1人得る。' },
   kobin:  { name: '潮の小びん', text: '毎晩、最初の入れ替えが2回無料。' },
-  tane:   { name: '炎のかけら', text: '第4夜と第8夜に、コインを4枚多くもらう。' },
-  hoshi:  { name: '星くずの袋', text: '2夜ごとに、アイテムを1枚もらう。' },
+  tane:   { name: '炎のかけら', text: '第4夜と第8夜に、コインを4枚多く得る。' },
+  hoshi:  { name: '星くずの袋', text: '2夜ごとに、アイテムを1枚得る。' },
   suzu:   { name: '影の鈴', text: '1度だけ、体力が0になっても10で持ちこたえる。' },
-  asahi:  { name: '朝の光', text: '毎晩、コインを1枚多くもらう。' }
+  asahi:  { name: '朝の光', text: '毎晩、コインを1枚多く得る。' }
 };
 const TALES = [   // hp: 全員の体力。boss: ボスの体力。foe: 第3夜から、相手のコインの増減（each夜ごと）
   { land: 'ring',   clans: ['mori', 'kiko', 'ushio'],    foes: ['gon', 'asa'],       boss: 'daiseirei', gift: 'ha',    hp: 30, bossHp: 30, foe: -4, each: 1 },
@@ -628,12 +643,11 @@ function pick(g, arr) { return arr.length ? arr[Math.floor(rand(g) * arr.length)
 function shuffle(g, arr) { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(rand(g) * (i + 1)); const t = arr[i]; arr[i] = arr[j]; arr[j] = t; } return arr; }
 
 /* ---------- 戦闘 ---------- */
-/* 1回のダメージ。腐食は今の体力の半分を足す（超腐食は4分の3。どちらも機巧には9割）。「かばう」は、敵に攻撃されたとき（foe）だけ、ダメージが半分。腐食で増えた分も半分になる */
-const melts = (t, src, hit) => !!(src && src.venom && hit && isC(t, 'kiko'));   // 腐食は、機巧によく効く。護符なら防げる
+/* 1回のダメージ。腐食は今の体力の半分を足す（超腐食は4分の3）。「かばう」は、敵に攻撃されたとき（foe）だけ、攻撃のダメージを半分にする。腐食の分は、半分にならない（ご指定 2026-12-28） */
 function dmgOf(t, amt, src, hit, acid, foe) {
-  const bite = src && (acid || (src.venom && hit)) && t.hp > 0 ? Math.ceil(t.hp * (melts(t, src, hit) ? .9 : src.venom2 && hit ? .75 : .5)) : 0;
+  const bite = src && (acid || (src.venom && hit)) && t.hp > 0 ? Math.ceil(t.hp * (src.venom2 && hit ? .75 : .5)) : 0;
   const half = !!(t.guard && foe);
-  return { amt: half ? Math.ceil((amt + bite) / 2) : amt + bite, bite: bite, half: half };
+  return { amt: (half ? Math.ceil(amt / 2) : amt) + bite, bite: bite, half: half };
 }
 /* a が t を攻撃したらどうなるか（力で変わる分は入れない） */
 const fromLeft = (C, side, k, n, self) => C.side(side).filter(u => u !== self && !u[k] && holds(u) && u.hp > 0).slice(0, n).forEach(u => C.give(u, k));   // 左から順に、まだ持っていない n人へ
@@ -643,7 +657,7 @@ function forecast(a, t, first) {
 }
 /* だれを攻撃するか: 倒せるか・倒されるか・相手の怖さで点を付ける */
 const AIM = { kill: 1.31, rise: 0.238, hurt: -0.083, ward: 0.091, waste: 0.106, lose: 1.884, tail: -0.497, live: -0.179 };
-const dread = u => u.atk * (1 + (u.twin ? .8 : 0) + (u.cleave ? .6 : 0)) * (u.venom2 ? 1.45 : u.venom ? 1.3 : 1) + u.hp * .6;
+const dread = u => u.atk * (1 + (u.twin2 ? 1.6 : u.twin ? .8 : 0) + (u.cleave2 ? 1.8 : u.cleave ? .6 : 0)) * (u.venom2 ? 1.45 : u.venom ? 1.3 : 1) + u.hp * .6;
 function takeAim(a, can, first, w) {
   let b = null, bs = -1e99; const me = dread(a);
   can.forEach(t => {
@@ -664,8 +678,8 @@ function combat(boardA, boardB, rnd, log, opts) {
   const sides = [{ units: [], grave: [], next: 0 }, { units: [], grave: [], next: 0 }];
   [boardA, boardB].forEach((b, si) => {
     b.forEach(u => {
-      const c = { uid: 'c' + (n++), id: u.id, atk: u.atk, hp: u.hp, golden: !!u.golden, side: si, src: u, dead: false, killer: null, had: !!u.ward };
-      KW.forEach(k => { c[k] = !!u[k]; }); SUPS.forEach(k => { if (u[k]) c[k] = true; }); if (u.parts) c.parts = u.parts; if (u.up) c.up = u.up;
+      const c = { uid: 'c' + (n++), id: u.id, atk: u.atk, hp: u.hp, golden: !!u.golden, side: si, src: u, dead: false, killer: null, had: !!u.ward, had2: !!u.ward2 };
+      KW.forEach(k => { c[k] = !!u[k]; }); SUPS.forEach(k => { if (u[k]) c[k] = true; }); if (u.rise2) c.rise2 = true; if (u.parts) c.parts = u.parts; if (u.up) c.up = u.up;
       sides[si].units.push(c);
     });
   });
@@ -687,8 +701,8 @@ function combat(boardA, boardB, rnd, log, opts) {
     grave: si => sides[si].grave,
     deal: (t, amt, s) => { const o = strike; strike = false; deal(t, amt, s); strike = o; },
     blast(s, n, acid) {   // 焔族: 敵全員に同時にダメージ
-      let L = C.foes(s); const k = repeat(sides[s.side].units.filter(live), 'kisho'), o = strike; if (!L.length || n <= 0) return;
-      L = cover(L); ev({ t: 'blast', uid: s.uid, acid: !!acid, cover: L[0].guard2 ? L[0].uid : undefined }); strike = false; scorch = true; L.forEach(t => { t.revive = t.rise2 = false; deal(t, n * k, s, acid); if (t.hp <= 0) t.burned = true; }); scorch = false; strike = o;
+      let L = C.foes(s); const o = strike, o2 = scorch; if (!L.length || n <= 0) return;
+      L = cover(L); ev({ t: 'blast', uid: s.uid, acid: !!acid, cover: L[0].guard2 ? L[0].uid : undefined }); strike = false; scorch = true; L.forEach(t => { t.revive = t.rise2 = false; deal(t, n, s, acid); if (t.hp <= 0) t.burned = true; }); scorch = o2; strike = o;
     },
     info: u => info[u.side],
     nums: u => { const i = info[u.side]; return { coal: coalOf(i), wave: WAVE + (i.wu || 0), waveA: WAVE + (i.wu || 0) + (i.wa || 0), shade: SHADE + (i.ku || 0), shadeA: SHADE + (i.ku || 0) + (i.ka || 0), rank: i.rank || 1 }; },
@@ -698,17 +712,17 @@ function combat(boardA, boardB, rnd, log, opts) {
     loot(u, top) { if ((u.loot || 0) < (top || 2) * m(u)) { u.loot = (u.loot || 0) + 1; loot[u.side]++; } },
     buff(u, a, h) { if (!a && !h) return; u.atk += a; u.hp += h; if (log) buffs.push({ uid: u.uid, a: a, h: h, by: actBy() }); },
     grow(u, a, h) { u.atk += a; u.hp += h; if (u.src) { u.src.atk += a; u.src.hp += h; } if (log) buffs.push({ uid: u.uid, a: a, h: h, keep: !!u.src, by: actBy() }); },   // 戦いが終わっても残る
-    swell(u, r, lo) { const b = u.src || u; r = room(b, r, COMP_MAX); C.grow(u, pct(b.atk, r, lo), pct(b.hp, r, lo)); },   // 複利で、ずっと増える
+    swell(u, r, lo, top) { const b = u.src || u; r = room(b, r, top || COMP_MAX); if (!r) { if (log && !u.full) { u.full = true; buffs.push({ uid: u.uid, say: FULL_SAY, full: 1 }); } return; } C.grow(u, pct(b.atk, r, lo), pct(b.hp, r, lo)); },   // 複利で、ずっと増える
     rise2(u) { u.rise2 = true; if (log) buffs.push({ uid: u.uid, kw: 'rise2', by: actBy() }); },   // 超怨恨: 怨恨の復活が、もう1回増える
-    give(u, k) { if (kwUp(u, k) && holds(u)) { u[SUP[k]] = true; if (log) buffs.push({ uid: u.uid, kw: SUP[k], by: actBy() }); return; } if (!u[k] && holds(u)) { u[k] = true; if (k === 'ward') u.had = true; if (log) buffs.push({ uid: u.uid, kw: k, by: actBy() }); } },
+    give(u, k) { if (kwUp(u, k) && holds(u)) { u[SUP[k]] = true; if (k === 'ward') u.had2 = true; if (log) buffs.push({ uid: u.uid, kw: SUP[k], by: actBy() }); return; } if (!u[k] && holds(u)) { u[k] = true; if (k === 'ward') u.had = true; if (log) buffs.push({ uid: u.uid, kw: k, by: actBy() }); } },
     summon(si, idx, id, golden, over) {
       const s = sides[si];
       if (s.units.length >= MAX_BOARD) return null;
       const d = D[id], mult = golden ? 2 : 1;
       const u = { uid: 'c' + (n++), id: id, atk: d.atk * mult, hp: d.hp * mult, golden: !!golden, side: si, src: null, dead: false, killer: null };
-      KW.forEach(k => { u[k] = !!d.kw[k]; });
+      KW.forEach(k => { u[k] = !!d.kw[k]; }); SUPS.forEach(k => { if (d.kw[k] && !over) u[k] = true; });
       if (d.clan === 'kiko' && !over) { u.atk += info[si].mkA || 0; u.hp += info[si].mkH || 0; }   // 戦いで出てくる機巧にも、店の機巧の強化が半分付く
-      Object.assign(u, over || {}); u.had = u.ward;
+      Object.assign(u, over || {}); u.had = u.ward; u.had2 = u.ward2;
       idx = Math.min(idx, s.units.length);
       s.units.splice(idx, 0, u);
       if (idx < s.next) s.next++;
@@ -720,8 +734,8 @@ function combat(boardA, boardB, rnd, log, opts) {
     if (amt <= 0 || t.dead) return;
     if (t.safe) { hits.push({ uid: t.uid, safe: true, src: src ? src.uid : null }); return; }   // 連撃の1回目
     if (t.ward) {
-      t.ward = false;
-      hits.push({ uid: t.uid, ward: true, src: src ? src.uid : null });
+      const two = !!t.ward2; if (two) t.ward2 = false; else t.ward = false;   // 超護符: 1回目は「護符」が残る
+      hits.push({ uid: t.uid, ward: two ? 2 : true, src: src ? src.uid : null });
       if (isC(t, 'ushio') && !scorch) { const q = C.nums(t), k = m(t) * (info[t.side].bu || 1); noAct(() => C.grow(t, k * q.waveA, k * q.wave)); }   // 潮族の力
       if (depth < 40 && !scorch) {
         depth++;
@@ -757,7 +771,7 @@ function combat(boardA, boardB, rnd, log, opts) {
         if (has(d, 'onDeath')) times(repeat(sides[d.side].units.filter(live), 'komori'), () => fire(d, 'onDeath', C, d));
         if (!d.burned) sides[d.side].units.slice().forEach(a => { if (live(a)) fire(a, 'onAllyDeath', C, a, d); });
         if (d.revive) {   // 怨恨: 護符を持っていた団員は、護符も貼り直す
-          const r = C.summon(d.side, d.idx, d.id, d.golden, { atk: d.atk, hp: 1, ward: d.had, revive: !!d.rise2, guard: d.guard, venom: d.venom, guard2: d.guard2, venom2: d.venom2, twin: d.twin, cleave: d.cleave, src: d.src, parts: d.parts, up: d.up });   // 超怨恨なら、もう1回残る
+          const r = C.summon(d.side, d.idx, d.id, d.golden, { atk: d.atk, hp: 1, ward: d.had, ward2: d.had2, revive: !!d.rise2, guard: d.guard, venom: d.venom, guard2: d.guard2, venom2: d.venom2, twin: d.twin, twin2: d.twin2, cleave: d.cleave, cleave2: d.cleave2, src: d.src, parts: d.parts, up: d.up });   // 超怨恨なら、もう1回残る
           if (r) sides[d.side].units.slice().forEach(a => { if (live(a)) fire(a, 'onAllyRise', C, a, r); });
         } else if (!dd.token && d.id !== 'yoruou') sides[d.side].grave.push(d);
       });
@@ -817,7 +831,7 @@ function combat(boardA, boardB, rnd, log, opts) {
     const att = nextAttacker(s);
     if (!att) { if (++stall >= 2) break; turn = 1 - turn; continue; }
     stall = 0;
-    const swings = att.twin ? 2 : 1;
+    const swings = att.twin2 ? 3 : att.twin ? 2 : 1;   // 連撃は、最後の1回のほかは無敵
     for (let k = 0; k < swings; k++) {
       if (att.dead || !sides[1 - turn].units.length) break;
       s.units.slice().forEach(a => { if (live(a)) fire(a, 'onAllyAttack', C, a, att); });
@@ -825,21 +839,23 @@ function combat(boardA, boardB, rnd, log, opts) {
       const foes = sides[1 - turn].units;
       if (att.dead || att.hp <= 0 || !foes.length) break;
       const guards = foes.filter(u => u.guard);
-      const can = guards.length ? guards : foes; let tgt = null;
+      const wall = att.cleave2 && guards.find(u => u.guard2), can = wall ? [wall] : guards.length ? guards : foes, safe = k < swings - 1; let tgt = null;   // 超薙ぎ払いは全体攻撃なので、超かばうの団員が1人で受ける
       if (!auto && turn === 0 && can.length > 1) {
         const x = P[pi++];
-        if (x === undefined) { need = { from: att.uid, first: swings === 2 && k === 0, twin: swings === 2, cleave: att.cleave, guard: guards.length > 0, can: can.map(u => Object.assign({ uid: u.uid }, forecast(att, u, swings === 2 && k === 0))) }; break; }
+        if (x === undefined) { need = { from: att.uid, first: safe, twin: swings > 1, nth: k + 1, cleave: att.cleave, wide: !!att.cleave2, guard: guards.length > 0, can: can.map(u => Object.assign({ uid: u.uid }, forecast(att, u, safe))) }; break; }
         if (x === 'auto') auto = true; else tgt = can.find(u => u.uid === x) || null;
       }
-      if (!tgt && can.length > 1 && opts.aim && opts.aim[turn]) tgt = takeAim(att, can, swings === 2 && k === 0, opts.aim[turn]);
+      if (!tgt && can.length > 1 && opts.aim && opts.aim[turn]) tgt = takeAim(att, can, safe, opts.aim[turn]);
       if (!tgt) tgt = C.rnd(can);
-      att.safe = swings === 2 && k === 0;
-      ev({ t: 'attack', from: att.uid, to: tgt.uid, safe: att.safe, boards: log ? snap() : null });
+      att.safe = safe;
+      ev({ t: 'attack', from: att.uid, to: tgt.uid, safe: att.safe, wide: att.cleave2 ? (wall ? tgt.uid : 1) : undefined, boards: log ? snap() : null });
       const ti = foes.indexOf(tgt);
-      const nb = att.cleave ? [foes[ti - 1], foes[ti + 1]].filter(Boolean) : [];
+      const wide = !!att.cleave2, nb = wide ? (wall ? [] : foes.filter(u => u !== tgt)) : att.cleave ? [foes[ti - 1], foes[ti + 1]].filter(Boolean) : [];
       const aAtk = att.atk, tAtk = tgt.atk;
-      strike = true; deal(tgt, aAtk, att);
+      strike = true; if (wide) { scorch = true; [tgt].concat(nb).forEach(x => { x.revive = x.rise2 = false; }); }   // 全体攻撃なので、怨恨などを働かせない
+      deal(tgt, aAtk, att);
       nb.forEach(x => deal(x, aAtk, att));
+      if (wide) { scorch = false; [tgt].concat(nb).forEach(x => { if (x.hp <= 0) x.burned = true; }); }
       back = true; deal(att, tAtk, tgt); back = false; strike = false;
       settle(); att.safe = false;
     }
@@ -860,12 +876,12 @@ function combat(boardA, boardB, rnd, log, opts) {
 function makeUnit(g, id, golden) {
   const d = D[id], mult = golden ? 2 : 1;
   const u = { uid: 'u' + (g.uidc++), id: id, atk: d.atk * mult, hp: d.hp * mult, golden: !!golden };
-  KW.forEach(k => { u[k] = !!d.kw[k]; });
+  KW.forEach(k => { u[k] = !!d.kw[k]; }); if (d.kw.rise2) u.rise2 = true;
   return u;
 }
 /* お店・ごほうび・力で新しく手に入る団員。機巧には、お店の機巧の強化が付いている */
 function fresh(g, p, id) { const u = makeUnit(g, id); if (isC(u, 'kiko') && (p.mkA || p.mkH)) buff(u, p.mkA || 0, p.mkH || 0); return u; }
-function clearKw(g) { g.players.forEach(p => [p.board, p.hand, p.shop, p.shown, p.wait].forEach(L => (L || []).forEach(u => { if (isUnit(u) && noKw(u)) { KW.forEach(k => { u[k] = false; }); SUPS.forEach(k => { delete u[k]; }); } }))); return g; }
+function clearKw(g) { g.players.forEach(p => [p.board, p.hand, p.shop, p.shown, p.wait].forEach(L => (L || []).forEach(u => { if (isUnit(u) && noKw(u)) { KW.forEach(k => { u[k] = false; }); SUPS.concat('rise2').forEach(k => { delete u[k]; }); } else if (isUnit(u)) { KW.forEach(k => { if (D[u.id].kw[k]) u[k] = true; }); if (D[u.id].kw.rise2) u.rise2 = true; } }))); return g; }
 function toPool(g, u) { if (isUnit(u)) [u].concat(u.parts || []).forEach(x => { if (!D[x.id].token) g.pool[x.id] += x.golden ? 3 : 1; }); }
 const HAND_FULL = '控えがいっぱいです。';
 /* もらった札を控えに入れる。いっぱいなら、受け取り待ちにする。控えに空きができると、順に入る */
@@ -1166,6 +1182,7 @@ function makePairs(g) {
   }
 }
 
+const lastKinds = p => Object.keys(p.kinds || {}).filter(i => !SPELLS[i].gate).slice(-2);   // 星座の導き手が控えに加える2種類
 const PEDDLER = { nights: [6, 9], goods: ['shokyu', 'chukyu', 'shippo'] };
 function startTurn(g) {
   g.turn++;
@@ -1200,7 +1217,7 @@ function checkTriple(g, p) {
     const gold = makeUnit(g, hit, true);
     three.forEach(u => {
       gold.atk += u.atk - d.atk; gold.hp += u.hp - d.hp;
-      KW.forEach(k => { if (u[k] && holds(gold)) gold[k] = true; }); SUPS.forEach(k => { if (u[k] && holds(gold)) gold[k] = true; });
+      KW.forEach(k => { if (u[k] && holds(gold)) gold[k] = true; }); SUPS.concat('rise2').forEach(k => { if (u[k] && holds(gold)) gold[k] = true; });
       if (u.parts) gold.parts = (gold.parts || []).concat(u.parts); if ((u.up || 0) > (gold.up || 0)) gold.up = u.up; if (u.upN) gold.upN = 1;
       let i = p.board.indexOf(u); if (i >= 0) p.board.splice(i, 1);
       i = p.hand.indexOf(u); if (i >= 0) p.hand.splice(i, 1);
@@ -1257,8 +1274,8 @@ function aimSpell(p, sid, targetUid) {   // 使う相手を調べる。{ t } か
   if (!t) return { err: '舞台の団員に重ねると使えます' };
   return s.ok && !s.ok(t) ? { err: s.ok === holds ? `${D[t.id].name}は「全種族」なので、${(s.text.match(/「[^」]+」/) || ['技能'])[0]}を持てません` : 'その団員には使えません' } : { t: t };
 }
-/* 2回目も効くアイテム。「護符」などを付けるだけのもの、お店を替える鈴、変化の七宝は入れない */
-const STACK = ['onigiri', 'toishi', 'kinotate', 'hesokuri', 'kubiwa', 'nefuda', 'ozara', 'hoshisuna', 'utsushie', 'ryuhige', 'senryo', 'dokubin'];
+/* 2回目も効くアイテム。お店を替える鈴と、変化の七宝は入れない。技能を付けるものは、2回目で「超」になる */
+const STACK = ['onigiri', 'toishi', 'kinotate', 'hesokuri', 'kubiwa', 'nefuda', 'ozara', 'hoshisuna', 'utsushie', 'ryuhige', 'senryo', 'dokubin', 'omamori', 'waraji', 'hane'];
 const twiceOf = (p, sid) => ((p.twice || 0) >= TWICE || (sid && !STACK.includes(sid)) ? 1 : repeat(p.board, 'futago'));   // 双子星の姉妹で、今何回働くか
 /* 機巧の種族の力: 舞台の機巧 t にアイテムを使うと、舞台のほかの機巧にも同じ効果が働く。「写し絵」は、選んだ1人だけ */
 const SOLO = ['utsushie'];
@@ -1271,7 +1288,8 @@ function runSpell(g, p, sid, t) {
   if (p.isHuman) p.kin = kin.length;
   if (w && (w.atk > a0 || w.hp > h0)) { const k = bondK(p); addMk(p, Math.ceil((w.atk - a0) * k), Math.ceil((w.hp - h0) * k)); }   // 機巧の力
   if (t && !SOLO.includes(sid)) p.board.slice().forEach(b => { if (b.id === 'suisei' && b !== t) times(n * m(b), () => SPELLS[sid].fx(g, p, b)); });
-  p.spellsCast++; p.spellsAll = (p.spellsAll || 0) + 1; (p.kinds = p.kinds || {})[sid] = 1;
+  p.spellsCast++; p.spellsAll = (p.spellsAll || 0) + 1; p.kinds = p.kinds || {}; delete p.kinds[sid]; p.kinds[sid] = 1;   // 使った順（同じ物は、あとの方で数える）
+ 
   if (t) fire(t, 'onFed', g, p, t, Math.max(0, t.atk - a1), Math.max(0, t.hp - h1));   // 大食い力士: このアイテムで増えた分
   p.board.slice().forEach(b => fire(b, 'onSpell', g, p, b));
 }
@@ -1420,31 +1438,30 @@ function useSkill(g, p, targetUid) {
 
 /* ---------- ボット ---------- */
 /* 札の値打ちの目安。力が「攻撃力や体力いくつ分」にあたるかを、今の旅団との相性から見積もる */
-const BLAST = { hinoko: 1, taimatsu: 2, yogan: 2, funka: 3, hidori: 3, kisho: 2, entei: 2 };
-const GIVER = { drone: 1, tsukimi: 1, nagare: 1, gakusha: 1, kenja: 1, suisei: 4 };
-const RUSE = { mebuki: () => 1, kinoko: () => 1, kumanushi: () => 10, wakagi: n => 8 * n, kataribe: n => 2 * n, kafun: n => 2 * Math.min(2, n), tsuta: n => 8 * Math.min(2, n) };   // 年輪が1増えると、毎晩どれだけ多く育つか
-const RGROW = 1.2 * GROW;
+const BLAST = { hinoko: 1, taimatsu: 2, yogan: 2, funka: 3, entei: 2 };
+const GIVER = { drone: 2, tsukimi: 1, nagare: 1, gakusha: 1, kenja: 2, suisei: 4, seiza: 2 };
+const RUSE = { mebuki: () => 1, kinoko: () => 1, kumanushi: () => 8, wakagi: n => 6 * n, kataribe: n => 2 * n, kafun: n => 2 * Math.min(2, n), tsuta: n => 8 * Math.min(2, n) };   // 年輪が1増えると、毎晩どれだけ多く育つか
+const RGROW = 1.2 * GROW, RINGUP = { kataribe: GROW3 / GROW, ibara: GROW3 / GROW, ootsuno: 1, tsuta: 1 };   // 舞台にいるだけで、毎晩年輪を増やす団員
 const HAKA_V = 3, ASH_V = .8;
-const V_DEATH = { ootsuno: c => c.n * 4.5 * (2 + c.rg), daiseirei: c => 2 * Math.max(c.n * 5, c.sum * rate('daiseirei') / 100), ooname: c => Math.min(2, c.n) * 5, hinoko: c => 3 * c.cf, hidori: c => 8 * c.cf, yotaka: () => 10, amimoto: () => 6, hakamori: () => HAKA_V, kagefumi: () => 7, bakuretsu: (c, u) => 1 + 2 * u.atk, yoruou: () => 14, zenmai: c => 2 + .5 * c.mk, haihin: c => 4 + c.mk, kumitate: c => 11 + 1.6 * c.mk, seikou: c => 18 + 2.4 * c.mk, kagenui: () => 6, kageboshi: () => 5 };
-const V_END = { gakushi: c => (c.n ? Math.min(c.low, 400) : 0), kafun: c => Math.min(2, c.n) * 2 * (2 + c.rg),  mebuki: c => 1 + c.rg + RGROW * (c.uses + 1), kinoko: c => 1 + c.rg + RGROW * (c.uses + 1), kumanushi: c => 2 * 5 * (5 + c.rg) + RGROW * (c.uses + 2 * 5), tsuta: c => Math.min(2, c.n) * 8 * (3 + c.rg), oago: c => 1.6 * c.ward * c.wu, wakagi: c => c.n * 8 * (2 + c.rg) + RGROW * (c.uses + c.n), sennen: (c, u) => Math.max(c.n * 10, c.sum * Math.min(topId('sennen'), rate('sennen', u) + Math.floor(c.rg * SAP)) / 100), kataribe: c => c.n * 2 * (1 + c.rg) + RGROW * (c.uses + c.n), eikyu: (c, u) => (c.n ? Math.min(c.sum, c.sum / c.n * 1.6) * Math.min(topId('eikyu'), rate('eikyu', u)) / 100 : 0), hifuki: c => 2 * (c.coal + c.fl), bakuchiku: c => c.coal + c.fl, hanabi: c => Math.min(2, c.n) * (c.coal + (c.homura ? c.fl : 0)), seiza: c => c.n * 2.2 * c.f };
+const V_DEATH = { ootsuno: c => c.n * 4.5 * (2 + c.rg), daiseirei: (c, u) => 2 * Math.max(c.n * 5, c.sum * Math.min(topId('daiseirei'), rate('daiseirei', u) + Math.floor(c.rg * SAP)) / 100), ooname: c => Math.min(2, c.n) * 5, hinoko: c => 3 * c.cf, hidori: (c, u) => 1 + 1.5 * u.atk, yotaka: () => 10, amimoto: () => 6, hakamori: () => HAKA_V, kagefumi: () => 7, bakuretsu: (c, u) => 1 + 2 * u.atk, yoruou: () => 14, zenmai: c => 2 + .5 * c.mk, haihin: c => 4 + c.mk, kumitate: c => 22 + 3.2 * c.mk, seikou: c => 27 + 3.6 * c.mk, kagenui: () => 6, kageboshi: () => 5 };
+const V_END = { gakushi: c => (c.n ? Math.min(c.low, 400) : 0), kafun: c => Math.min(2, c.n) * 2 * (2 + c.rg),  mebuki: c => 1 + c.rg + RGROW * (c.uses + 1), kinoko: c => 1 + c.rg + RGROW * (c.uses + 1), kumanushi: c => 2 * 4 * (5 + c.rg) + RGROW * (c.uses + 2 * 4), tsuta: c => Math.min(2, c.n) * 8 * (3 + c.rg) + RGROW * (c.uses + 8 * Math.min(2, c.n)), oago: c => 1.6 * c.ward * c.wu, wakagi: c => c.n * 6 * (2 + c.rg) + RGROW * (c.uses + c.n), sennen: (c, u) => Math.max(c.n * 10, c.sum * Math.min(topId('sennen'), rate('sennen', u) + Math.floor(c.rg * SAP)) / 100), kataribe: c => c.n * 2 * (1 + c.rg) + RGROW * RINGUP.kataribe * (c.uses + c.n), ibara: c => RGROW * RINGUP.ibara * c.uses, ootsuno: c => RGROW * c.uses, eikyu: (c, u) => (c.n ? Math.min(c.sum, c.sum / c.n * 1.6) * Math.min(topId('eikyu'), rate('eikyu', u)) / 100 : 0), hifuki: c => 2 * (c.coal + c.fl), bakuchiku: c => c.coal + c.fl, hanabi: c => Math.min(2, c.n) * (c.coal + (c.homura ? c.fl : 0)), seiza: c => 9 * c.f };
 const coalV = c => (c.homura ? c.coal + c.fl + 1 : 3);
-const V_PLAY = { hinoko: coalV, sumiuri: coalV, taimatsu: coalV, hibana: coalV, yogan: coalV, donguri: c => Math.min(2, c.n) * 2 * (1 + c.rg / 2), tsukimi: c => 3 * c.f, noraneko: c => 3 + 3 * c.rk, yojinbo: c => 3.2 * c.rk, kujiya: () => 5.5, monban: () => 6, jouki: () => 6, ibara: c => c.n ? 13 + 2 * c.rg : 0, tanemaki: c => c.end, mekiki: c => 4 + 1.5 * c.rk, shihan: c => Math.min(2, c.n) * Math.min(50, Math.max(2, c.mean * .5)), oyakata: c => (c.n ? c.n * Math.min(c.low, 400) : 0), hokuto: c => c.used * 2, haguruma: c => (c.kiko ? 24 : 12) * c.f, zenmai: c => (c.kiko ? 8 : 4) * c.f, nakagai: c => c.n ? 5 + c.pay : 0, banto: c => 106.7 * c.bw * (c.ward + 1) * 4, shiomaneki: c => 2.7 * c.bw * (c.ward + 1), kagemusha: c => 8 * c.bs * (c.kage + 1) * 1.5, komori: c => 1.2 * c.bs * (c.kage + 1) };
+const V_PLAY = { hinoko: coalV, sumiuri: coalV, taimatsu: coalV, hibana: coalV, yogan: coalV, donguri: c => Math.min(2, c.n) * 2 * (1 + c.rg / 2), tsukimi: c => 3 * c.f, noraneko: c => 3 + 3 * c.rk, yojinbo: c => 3.2 * c.rk, kujiya: () => 7.5, yose: () => 8, chochin: c => 15 * c.bs * (c.kage + 1), kisho: c => KISHO * (c.coal + c.fl) + 40, inseki: () => 8, deshi: c => 4 * c.f, hoshiuri: c => 4 * c.f, gakusha: c => 4 * c.f, ryusei: c => 4 * c.f, futago: c => 4 * c.f, monban: () => 6, jouki: () => 6, ibara: c => c.n ? 13 + 2 * c.rg : 0, tanemaki: c => c.end, mekiki: c => 4 + 1.5 * c.rk, shihan: c => Math.min(2, c.n) * Math.min(50, Math.max(2, c.mean * .5)), oyakata: c => (c.n ? c.n * Math.min(c.low, 400) : 0), hokuto: (c, h) => 6 * c.f + POLAR / 100 * c.f * c.avg * (c.items + 1.2) * h, furashi: c => 18 * c.f, haguruma: c => (c.kiko ? 24 : 12) * c.f, zenmai: c => (c.kiko ? 8 : 4) * c.f, nakagai: c => c.n ? 5 + c.pay : 0, banto: c => 106.7 * c.bw * (c.ward + 1) * 4, shiomaneki: c => 2.7 * c.bw * (c.ward + 1), kagemusha: c => 8 * c.bs * (c.kage + 1) * 1.5, komori: c => 1.2 * c.bs * (c.kage + 1) };
 const V_ELSE = {
-  hokuto: (c, h) => 2 * (c.used + 2) * 1.5 * c.items * h,
   shiro: (c, h, u) => Math.max(6, 1.5 * (c.n + 1) * (10 + 2 * c.mk) * rate('shiro', u) / 100) * h,
   hoshiuri: c => -2 + 2 * c.f, futago: (c, h) => 7 * c.f * h,
   koke: c => 4.6 + c.rg * .8, kinoko: (c, h) => 1.6 * h, nakagai: (c, h) => 2.8 * h, taimatsu: c => 8 * c.cf, tozoku: () => 5, 
-  miko: (c, h) => c.n ? 1.7 * (4 + c.pay) * h : 0, yogan: c => 5 * (1 + c.cf), kagenui: (c, h) => c.bs * (c.kage + 1) * h * h * 3.0, sumiuri: (c, h) => (c.homura ? c.coal + c.fl + 1 : 3) * h, dairyu: (c, h, u) => ((u.atk + u.hp) * Math.min(DRAGON_MAX, rate('dairyu', u) * c.burn) / 100 + 4 * c.cf * c.burn) * h, gakusha: (c, h) => 4.4 * c.f * h, rikishi: (c, h) => 6 * c.items * c.f * h,
-  komori: c => c.death, yose: c => c.kinds * 4.5 * c.rk, soken: c => 1.2 * SOKEN * (c.kws + 1),
-  okina: (c, h) => (c.end + GROW2 / GROW * RGROW * (c.uses + 1)) * h, furashi: (c, h) => (c.n + 1) * 2 * c.items * c.f * h, yakusha: (c, h) => 6 + 1.4 * c.n * c.rk * h, kensei: (c, h) => 6 * c.rk * h,
-  shinen: (c, h) => 6 + Math.min(3, c.n) * 4 + 2.8 * c.bw * (c.ward + 1) * h * h, dancho: (c, h) => 12 + c.mean * 1.2 * h, maneki: (c, h, u) => 6 + Math.max(c.n * 4, c.sum * rate('maneki', u) * 2.5 / 100) * h, nejimaki: (c, h) => (c.kiko ? 2 + .8 * (c.mk + 3) : 0) * h, tokei: (c, h) => 3.5 * h, gishi: (c, h, u) => 2.5 * c.rk * (2 + ((u && u.up) || 0)) * h, drone: (c, h) => (c.kiko > 1 ? 5 : 3.5) * c.f * h, ryusei: (c, h) => c.n ? c.top * .6 + 9 * c.f * h : 0, inseki: (c, h) => (c.twin + .5) * 3 * c.f * h, nagare: (c, h) => 2.6 * c.f * h, entei: c => 10 + c.homura * 3, taisho: (c, h, u) => c.n > 1 ? (u.atk + u.hp) * 1.6 : 0, shiro: (c, h, u) => Math.min(2, c.kiko * .6) * Math.max(c.n * 6, c.sum * rate('shiro', u) / 100) * h, tsurishi: (c, h) => Math.min(4, c.ward) * 1.6 * h, odoriko: (c, h) => c.bw * (c.ward + 1) * h * h * 2.8, amimoto: (c, h) => -2 + c.bw * (c.ward + 1) * h * h * .5, okami: (c, h) => c.bw * (c.ward + 1) * h * h * 7.0, kaijin: (c, h) => (c.ward + 1) * 1.3 * c.wu * h, daio: (c, h, u) => 6 + Math.min(4, c.n + 1) * (4 + c.pay) * h * .7 + Math.min(1, (c.ward + 4) / (c.n + 1)) * c.sum * rate('daio', u) / 100 * h * .7, watashi: (c, h) => 6.75 * c.ku * h, nakime: (c, h) => c.bs * (c.kage + 1) * h * h * 5.44, kagefumi: (c, h) => c.bs * (c.kage + 1) * h * h * 0.52, yotaka: (c, h) => c.bs * (c.kage + 1) * h * h * 2.08, karitori: (c, h) => 3 + c.n * 3.2 * c.ku * h, tokoyo: (c, h, u) => 10 + Math.min(3, c.n) * Math.max(4, c.n ? c.sum / c.n * rate('tokoyo', u) / 100 : 0) * h, tamakui: (c, h, u) => Math.max((c.n + 1) * 4, c.sum * Math.min(COMP_MAX, rate('tamakui', u) * 4) / 100) * h, haikaburi: (c, h) => (c.burn * .75 * c.cf + ASH_V * (c.homura ? c.coal + c.fl + 1 : 3)) * h, hibana: c => (c.homura ? 3 : 0), bakuchiku: c => (c.homura ? 1.4 * (2 + c.cf) * c.n : 0), gouka: (c, h) => c.burn * (c.n + 1) * c.cf * 1.8 * h, funka: c => 12 * c.cf, kisho: c => 14 * c.cf + c.blast * 4 * c.cf, deshi: (c, h) => (1 + c.items) * 1.6 * h, odorite: (c, h) => 6 * c.items * c.f * h, kenja: (c, h, u) => 6 * c.f * h + starWorth(rate('kenja', u) * c.f, c, h), suisei: (c, h) => (c.items + .5 + 8) * 6 * c.f * h, hoshikuzu: (c, h) => c.items * c.f * h };
-const PAY_ALL = { kataribe: (x, u, p) => 2 + 2 * ringOf(p), wakagi: (x, u, p) => 16 + 8 * ringOf(p), sennen: (x, u, p) => Math.max(10, (u.atk + u.hp) * Math.min(topId('sennen'), rateOf('sennen', x, p)) / 100), ootsuno: (x, u, p) => 4.5 + ringOf(p) * 2.1, kafun: (x, u, p) => .8 * (2 + ringOf(p)), seiza: () => 1.8, furashi: () => 1.6, tamakui: (x, u) => Math.max(4, (u.atk + u.hp) * Math.min(COMP_MAX, RATE.tamakui * 4) / 100), karitori: (x, u, p) => 3.2 * shadeOf(p) };
-const WARDPAY = { oago: 2.5, kaijin: 5, tsurishi: 1, daio: 3 }, BURNER = { hifuki: 1, bakuchiku: 1, hanabi: 2, sumiuri: 1, haikaburi: 1, entei: 4 };
+  miko: (c, h) => c.n ? 1.7 * (4 + c.pay) * h : 0, yogan: c => 5 * (1 + c.cf), kagenui: (c, h) => c.bs * (c.kage + 1) * h * h * 6, sumiuri: (c, h) => (c.homura ? c.coal + c.fl + 1 : 3) * h, dairyu: (c, h, u) => ((u.atk + u.hp) * Math.min(DRAGON_MAX, rate('dairyu', u) * c.burn) / 100 + 4 * c.cf * c.burn) * h, gakusha: (c, h) => 4.4 * c.f * h, rikishi: (c, h) => 6 * c.items * c.f * h,
+  komori: c => c.death, soken: c => 1.2 * SOKEN * (c.kws + 1),
+  okina: (c, h) => (c.end + GROW2 / GROW * RGROW * (c.uses + 1)) * h, yakusha: (c, h) => 4 + 4 * h, kensei: (c, h, u) => u.atk * .4 * h,
+  shinen: (c, h) => 6 + Math.min(3, c.n) * 4 + 14 * c.bw * (c.ward + 1) * h * h, dancho: (c, h) => 12 + c.top * 1.2 * h + (c.n ? c.sum / c.n : 0) * .8, maneki: (c, h, u) => 6 + Math.max(c.n * 4, c.sum * Math.min(COMP_MAX, (rate('maneki', u) + STEP.maneki) * 2.5) / 100) * h, nejimaki: (c, h) => (c.kiko ? 2 + .8 * (c.mk + 3) : 0) * h, tokei: (c, h) => 3.5 * h, gishi: (c, h) => 1.6 * (c.avg + c.up + (c.kiko > 1 ? c.mk : 0)) * h, drone: (c, h) => (c.kiko > 1 ? 5 : 3.5) * 2 * c.f * h, ryusei: (c, h) => c.n ? c.top * .6 + 9 * c.f * h : 0, inseki: (c, h) => (c.twin + .5) * 3 * c.f * h, nagare: (c, h) => 2.6 * c.f * h, entei: c => 10 + c.homura * 3, taisho: (c, h, u) => c.n > 1 ? (u.atk + u.hp) * 1.6 : 0, shiro: (c, h, u) => Math.min(2, c.kiko * .6) * Math.max(c.n * 6, c.sum * rate('shiro', u) / 100) * h, tsurishi: (c, h) => Math.min(4, c.ward) * 1.6 * h, odoriko: (c, h) => c.bw * (c.ward + 1) * h * h * 4.2, amimoto: (c, h) => -2 + c.bw * (c.ward + 1) * h * h * .5, okami: (c, h) => c.bw * (c.ward + 1) * h * h * 7.0, kaijin: (c, h) => c.bw * (c.ward + 2) * h * h * 7.0 + (c.n ? 1.7 * (4 + c.pay) * h : 0), daio: (c, h, u) => 6 + Math.min(4, c.n + 1) * (4 + c.pay) * h * .7 + Math.min(1, (c.ward + 4) / (c.n + 1)) * c.sum * rate('daio', u) / 100 * h * .7, watashi: (c, h) => 9 * c.ku * h, nakime: (c, h) => c.bs * (c.kage + 1) * h * h * 8.16, kagefumi: (c, h) => c.bs * (c.kage + 1) * h * h * 0.52, yotaka: (c, h) => c.bs * (c.kage + 1) * h * h * 2.08, karitori: (c, h) => 3 + c.n * 4.8 * c.ku * h, tokoyo: (c, h, u) => 10 + Math.min(3, c.n) * Math.max(4, c.n ? c.sum / c.n * rate('tokoyo', u) / 100 : 0) * h, tamakui: (c, h, u) => Math.max((c.n + 1) * 4, c.sum * Math.min(COMP_MAX, rate('tamakui', u) * 4) / 100) * h, haikaburi: (c, h) => (c.burn * .75 * c.cf + ASH_V * (c.homura ? c.coal + c.fl + 1 : 3)) * h, hibana: c => (c.homura ? 3 : 0), bakuchiku: c => (c.homura ? 1.4 * (2 + c.cf) * c.n : 0), gouka: (c, h) => c.burn * (c.n + 1) * c.cf * 3.6 * h, funka: c => 12 * c.cf, deshi: (c, h) => (1 + c.items) * 1.6 * h, odorite: (c, h) => 6 * c.items * c.f * h, kenja: (c, h, u) => 12 * c.f * h + starWorth((rate('kenja', u) + STEP.kenja * h / 2) * c.f, c, h), suisei: (c, h) => (c.items + .5 + 8) * 6 * c.f * h, hoshikuzu: (c, h) => c.items * c.f * h };
+const PAY_ALL = { kataribe: (x, u, p) => 2 + 2 * ringOf(p), wakagi: (x, u, p) => 12 + 6 * ringOf(p), sennen: (x, u, p) => Math.max(10, (u.atk + u.hp) * Math.min(topId('sennen'), rateOf('sennen', x, p)) / 100), ootsuno: (x, u, p) => 4.5 + ringOf(p) * 2.1, kafun: (x, u, p) => .8 * (2 + ringOf(p)), tamakui: (x, u) => Math.max(4, (u.atk + u.hp) * Math.min(COMP_MAX, RATE.tamakui * 4) / 100), karitori: (x, u, p) => 4.8 * shadeOf(p) };
+const WARDPAY = { oago: 2.5, tsurishi: 1, daio: 3 }, BURNER = { hifuki: 1, bakuchiku: 1, hanabi: 2, sumiuri: 1, haikaburi: 1, entei: 4 };
 function context(p, u) {
-  const c = { low: 1e9, n: 0, ward: 0, guard: 0, kws: 0, end: 0, death: 0, kinds: 0, used: p.spellsAll || 0, items: .7, up: p.shopUp || 0, mk: ((p.mkA || 0) + (p.mkH || 0)) / 2, burnt: p.burnt || 0, star: (p.itemUp || 0) / 40, f: 1 + (p.itemUp || 0) / 100, avg: [0, 3, 4, 5, 7, 8, 8][p.rank] || 3, rg: ringOf(p), cf: coalOf(p), rk: p.rank, uses: 0, pay: 0, burn: 0, top: 0, sum: 0, mean: 0, twin: 0, blast: 0, wu: WAVE + (p.wUp || 0) + (p.wA || 0) / 2, ku: SHADE + (p.kUp || 0) + (p.kA || 0) / 2, bw: bond(p, 'ushio'), bs: bond(p, 'kage'), fl: 2 * flameOf(p) * bond(p, 'homura'), coal: 2 * (1 + COALUP * (p.burnt || 0) / COAL) };
+  const c = { low: 1e9, n: 0, ward: 0, guard: 0, kws: 0, end: 0, death: 0, kinds: 0, items: .7, up: p.shopUp || 0, mk: ((p.mkA || 0) + (p.mkH || 0)) / 2, burnt: p.burnt || 0, star: (p.itemUp || 0) / 40, f: 1 + (p.itemUp || 0) / 100, avg: [0, 3, 4, 5, 7, 8, 8][p.rank] || 3, rg: ringOf(p), cf: coalOf(p), rk: p.rank, uses: 0, pay: 0, burn: 0, top: 0, sum: 0, mean: 0, twin: 0, blast: 0, wu: WAVE + (p.wUp || 0) + (p.wA || 0) / 2, ku: SHADE + (p.kUp || 0) + (p.kA || 0) / 2, bw: bond(p, 'ushio'), bs: bond(p, 'kage'), fl: 2 * flameOf(p) * bond(p, 'homura'), coal: 2 * (1 + COALUP * (p.burnt || 0) / COAL) };
   Object.keys(CLANS).forEach(k => { c[k] = 0; });
   const o = p.board.filter(x => x !== u);
-  o.forEach(x => { const k = m(x); c.n++; Object.keys(CLANS).forEach(q => { if (isC(x, q)) c[q]++; }); if (x.ward) c.ward++; if (x.guard) c.guard++; c.kws += skillsOf([x]); if (RUSE[x.id]) c.uses += RUSE[x.id](o.length) * k; c.sum += x.atk + x.hp; if (x.id !== 'gakushi') c.low = Math.min(c.low, x.atk + x.hp); c.top = Math.max(c.top, x.twin ? 0 : x.atk); c.mean += x.twin ? 0 : x.atk / Math.max(1, o.length); if (x.twin) c.twin++; if (BLAST[x.id]) c.blast += BLAST[x.id] * k; if (WARDPAY[x.id]) c.pay += WARDPAY[x.id] * k; if (BURNER[x.id]) c.burn += BURNER[x.id] * k; if (GIVER[x.id] && D[x.id].onTurnStart) c.items += .7 * k * GIVER[x.id]; });
+  o.forEach(x => { const k = m(x); c.n++; Object.keys(CLANS).forEach(q => { if (isC(x, q)) c[q]++; }); if (x.ward) c.ward++; if (x.guard) c.guard++; c.kws += skillsOf([x]); if (RUSE[x.id]) c.uses += RUSE[x.id](o.length) * k; c.sum += x.atk + x.hp; if (x.id !== 'gakushi') c.low = Math.min(c.low, x.atk + x.hp); c.top = Math.max(c.top, x.twin ? 0 : x.atk); c.mean += x.twin ? 0 : x.atk / Math.max(1, o.length); if (x.twin) c.twin++; if (BLAST[x.id]) c.blast += BLAST[x.id] * k; if (WARDPAY[x.id]) c.pay += WARDPAY[x.id] * k; if (BURNER[x.id]) c.burn += BURNER[x.id] * k; if (GIVER[x.id] && (D[x.id].onTurnStart || x.id === 'seiza')) c.items += .7 * k * GIVER[x.id]; });
   c.pay *= c.wu / WAVE; RACES.forEach(k => { if (c[k]) c.kinds++; }); if (c.homura) c.burn += c.n > 5 ? 1.5 : .5;   // 控えの団員も、くべていく
   o.forEach(x => { if (V_END[x.id]) c.end += V_END[x.id](c, x) * m(x); if (V_DEATH[x.id]) c.death += V_DEATH[x.id](c, x) * m(x); });
   return c;
@@ -1472,17 +1489,16 @@ function unitValue(u, p) {
   if (u.twin) v += u.atk * K[3] + u.hp * .15;
   if (u.cleave) v += u.atk * K[4];
   if (u.guard) v += 1 + u.hp * K[5];
-  if (u.guard2) v += u.hp * .1; if (u.venom2) v += t * K[1] * .5;
-  const vd = V_DEATH[u.id] ? V_DEATH[u.id](c, u) * k : 0, ve = V_END[u.id] ? V_END[u.id](c, u) * k * h : 0, vp = !here && V_PLAY[u.id] ? V_PLAY[u.id](c) * k : 0;
-  v += vd * K[6] + ve * K[7] + vp * K[8] + (V_ELSE[u.id] ? V_ELSE[u.id](c, h, u) * (u.id === 'taisho' ? 1 : k) * K[9] : 0) + (u.ward ? (c.pay + (isC(u, 'ushio') ? (.5 + c.wu) * k : 0)) * h : 0);
+  if (u.rise2) v += u.atk * K[2] * .7; if (u.ward2) v += u.atk * K[0] * .6; if (u.twin2) v += u.atk * K[3] * .9; if (u.cleave2) v += u.atk * K[4] * 1.5; if (u.guard2) v += u.hp * .1; if (u.venom2) v += t * K[1] * .5;
+  const vd = V_DEATH[u.id] ? V_DEATH[u.id](c, u) * k : 0, ve = V_END[u.id] ? V_END[u.id](c, u) * k * h : 0, vp = !here && V_PLAY[u.id] ? V_PLAY[u.id](c, h) * k : 0;
+  v += vd * K[6] + ve * K[7] + vp * K[8] + (V_ELSE[u.id] ? V_ELSE[u.id](c, h, u) * (u.id === 'taisho' ? 1 : k) * K[9] : 0) + (u.ward ? (c.pay + (isC(u, 'ushio') ? (.5 + c.wu) * k : 0)) * h * (u.ward2 ? 2 : 1) : 0);
   if (isC(u, 'mori')) v += 2 * leafOf(p) * k * h; if (isC(u, 'kage')) v += (u.revive ? 1.7 : .85) * c.ku * k * h; if (isC(u, 'homura') && !c.homura) v += 4 * h; if (!here && isC(u, 'hoshi')) v += 4 * c.f; if (isC(u, 'hoshi')) v += Math.max(0, starWorth(d.tier * STAR_PCT * k, c, h) - 2 * h); if (!here && isC(u, 'kiko')) v += 3;
   p.board.forEach(x => {   // 舞台にいる団員の力との、かみ合わせ
     if (x === u) return; const q = m(x);
     if (PAY_ALL[x.id]) v += PAY_ALL[x.id](x, u, p) * q * h;
     if (x.id === 'komori') v += vd / k * q; else if (x.id === 'okina') v += ve * q; else if (x.id === 'yakusha') v += vp * q;
-    else if (BURNER[u.id] && x.id === 'gouka') v += 1.8 * c.cf * h * q * BURNER[u.id] * (c.n + 1); else if (BLAST[u.id] && x.id === 'kisho') v += 4 * c.cf * q * BLAST[u.id]; else if (x.id === 'inseki' && u.twin) v += 3 * c.f * q * h; else if (x.id === 'entei' && isC(u, 'homura')) v += 4 * q; else if (x.id === 'monban' && u.guard) v += c.rk * q * h; else if (x.id === 'soken') v += 1.2 * SOKEN * q * skillsOf([u]);
-    else if (x.id === 'shiro' && isC(u, 'kiko')) v += Math.max(3, (u.atk + u.hp) * Math.min(COMP_MAX, rate('shiro', x) * q) / 100 * c.n * .5) * h; else if (x.id === 'kataribe' && RUSE[u.id]) v += RGROW * RUSE[u.id](c.n) * q * h;
-    else if (x.id === 'yose' && RACES.some(r => isC(u, r) && !c[r])) v += 3 * c.rk * q;
+    else if (BURNER[u.id] && x.id === 'gouka') v += 3.6 * c.cf * h * q * BURNER[u.id] * (c.n + 1); else if (!here && u.id === 'kisho' && x.id === 'gouka') v += 4 * KISHO * c.cf * (c.n + 1) * q; else if (!here && u.id === 'kisho' && x.id === 'dairyu') v += 4 * KISHO * c.cf * q; else if (x.id === 'gishi' && !p.bought && p.shop.includes(u)) v += (u.atk + u.hp) * q; else if (x.id === 'inseki' && u.twin) v += 3 * c.f * q * h; else if (x.id === 'entei' && isC(u, 'homura')) v += 4 * q; else if (x.id === 'monban' && u.guard) v += c.rk * q * h; else if (x.id === 'soken') v += 1.2 * SOKEN * q * skillsOf([u]);
+    else if (x.id === 'shiro' && isC(u, 'kiko')) v += Math.max(3, (u.atk + u.hp) * Math.min(COMP_MAX, rate('shiro', x) * q) / 100 * c.n * .5) * h; else if (RINGUP[x.id] && RUSE[u.id]) v += RGROW * RINGUP[x.id] * RUSE[u.id](c.n) * q * h;
     else if (D[x.id].onSpell && GIVER[u.id]) v += 1.5 * q * GIVER[u.id];
   });
   v += bondValue(u, p, c, h, t) * K[10];
@@ -1507,7 +1523,7 @@ const gateWait = (p, sid) => !!SPELLS[sid].gate && SPELLS[sid].gate.some(t => t 
 function gateWorth(p, sid) { return SPELLS[sid].gate.every(t => t < p.rank) ? GATE_V[sid] * Math.max(0, 1 - Math.max(0, (p.night || 1) - 6) / 8) : 0; }
 const robots = p => p.board.filter(x => isC(x, 'kiko')), robN = p => Math.max(1, robots(p).length);
 const TRAIT_ITEM = { waraji: 'twin', hane: 'revive', dokubin: 'venom', omamori: 'ward', kubiwa: 'guard', kinotate: 'guard' };
-const robKw = (p, sid) => { const L = robots(p).filter(u => holds(u) && !u[TRAIT_ITEM[sid]]); return L.length > 1 ? L.reduce((n, u) => n + u.atk, 0) : 0; };   // 技能を付けるアイテムで、機巧全員が得をする分（持っていない機巧の攻撃力の合計）
+const robKw = (p, sid) => { const q = TRAIT_ITEM[sid], L = robots(p).filter(u => holds(u) && !u[SUP[q]]); return L.length > 1 ? L.reduce((n, u) => n + u.atk * (u[q] ? .5 : 1), 0) : 0; };   // 技能を付けるアイテムで、機巧全員が得をする分（持っていない機巧の攻撃力の合計）
 function itemWorth(g, p, sid) {
   if (SPELLS[sid].gate) return gateWorth(p, sid);
   const n = p.board.length, u = x => upItem(p, x), t = p.night || 1, h = t <= 6 ? 3 : t <= 10 ? 2.4 : 1.7;
@@ -1531,9 +1547,9 @@ function botCastAll(g, p) {
       const b = p.board;
       const best = (f, filt) => { const c = filt ? b.filter(filt) : b; if (!c.length) return null; let x = c[0]; c.forEach(u => { if (f(u) > f(x)) x = u; }); return x; };
       if (sid === 'kubiwa' || sid === 'kinotate') t = best(u => u.hp, u => !u.guard && holds(u)) || best(u => u.hp, u => !u.guard2 && holds(u));
-      else if (sid === 'omamori') t = best(u => u.atk, u => !u.ward && holds(u));
-      else if (sid === 'hane') t = best(u => u.atk, u => !u.revive && holds(u));
-      else if (sid === 'waraji') t = best(u => u.atk, u => !u.twin && holds(u));
+      else if (sid === 'omamori') t = best(u => u.atk, u => !u.ward && holds(u)) || best(u => u.atk * (isC(u, 'ushio') ? 2 : 1), u => !u.ward2 && holds(u));
+      else if (sid === 'hane') t = best(u => u.atk, u => !u.revive && holds(u)) || best(u => u.atk, u => !u.rise2 && holds(u));
+      else if (sid === 'waraji') t = best(u => u.atk, u => !u.twin && holds(u)) || best(u => u.atk, u => !u.twin2 && holds(u));
       else if (sid === 'dokubin') t = best(u => (u.twin ? 50 : 0) + (u.cleave ? 30 : 0) + u.hp - u.atk, u => !u.venom && holds(u)) || best(u => u.hp, u => !u.venom2 && holds(u));
       else if (sid === 'utsushie') t = best(u => (ownedCount(p, u.id) >= 2 ? 100 : 0) + D[u.id].tier, u => !u.golden && !D[u.id].token);
       else if (['onigiri', 'toishi', 'hoshisuna', 'ryuhige'].includes(sid) && b.some(u => u.id === 'rikishi')) t = b.find(u => u.id === 'rikishi');
@@ -1563,8 +1579,8 @@ function botPos(p, u) {
 /* f を t にくべると、攻撃力と体力いくつ分の得か */
 function feedGain(p, f, t) {
   const b = burnPlan(p, f, t), o = p.board.filter(x => x !== f), h = (p.night || 1) <= 6 ? 3 : (p.night || 1) <= 10 ? 2.4 : 1.7; let v = b.a + b.h;
-  b.kw.forEach(q => { v += q === 'twin' ? t.atk + b.a : q === 'ward' ? (t.atk + b.a) * .8 : q === 'cleave' ? (t.atk + b.a) * .6 : q === 'revive' ? (t.atk + b.a) * .5 : 8; });
-  o.forEach(x => { const q = m(x); if (x.id === 'haikaburi') v += 3 * q; else if (x.id === 'gouka') v += o.length * q; else if (x.id === 'dairyu') v += (x.atk + x.hp) * roomOf(x, rate('dairyu', x) * q, DRAGON_MAX) / 100; else if (x.id === 'taimatsu') v += 1.6 * q; else if (x.id === 'funka') v += 2.4 * q; else if (BURNER[x.id] && x.id !== 'entei') v += 2 * h * q; });
+  b.kw.forEach(q => { v += q === 'twin' ? t.atk + b.a : q === 'ward' ? (t.atk + b.a) * .8 : q === 'cleave' ? (t.atk + b.a) * (t.cleave ? 1.2 : .6) : q === 'revive' ? (t.atk + b.a) * .5 : 8; });
+  o.forEach(x => { const q = m(x); if (x.id === 'haikaburi') v += 3 * q; else if (x.id === 'gouka') v += 2 * o.length * q; else if (x.id === 'dairyu') v += (x.atk + x.hp) * roomOf(x, rate('dairyu', x) * q, DRAGON_MAX) / 100; else if (x.id === 'taimatsu') v += 1.6 * q; else if (x.id === 'funka') v += 2.4 * q; else if (BURNER[x.id] && x.id !== 'entei') v += 2 * h * q; });
   return v + (f.id === 'hibana' ? 5 * m(f) : f.id === 'bakuchiku' ? 6 * m(f) * o.length : 0);
 }
 function hearth(p, no) {   // くべる先: 連撃・薙ぎ払い・護符を持つ焔族、なければいちばん強い焔族
@@ -1645,13 +1661,14 @@ function botFavor(p) {
 
 /* 並べ終わったあと、並ぶ場所で決まる力に合わせる。永久機関がいれば、いちばん強い団員をいちばん右へ。双剣の用心棒は、戦闘開始時に技能を配る味方より右へ */
 const hasId = (u, id) => u.id === id || (u.parts || []).some(q => q.id === id);
-const KW_GIVERS = ['daio', 'shinen', 'tokoyo'];
+const KW_GIVERS = ['daio', 'shinen', 'tokoyo', 'dancho'];
+/* 伝説の旅団長のための並び: 「連撃」と倍率をいちばん生かせる2人を左へ。自分は右から n番目 */
+function dashRow(L, n) { const da = L.find(u => u.id === 'dancho'), w = u => u.atk * (u.twin || !holds(u) ? 1 : 2.2) + u.hp * .4; if (!da) return null; const r = L.filter(u => u !== da).sort((a, b) => w(b) - w(a)); r.splice(Math.max(0, r.length - (n || 0)), 0, da); return r; }
 function placeRight(p) {
   const b = p.board, put = (u, i) => { b.splice(b.indexOf(u), 1); b.splice(i, 0, u); };
   const so = b.find(u => u.id === 'soken'); if (so) { const last = b.reduce((n, u, i) => (KW_GIVERS.includes(u.id) ? i : n), -1); if (last > b.indexOf(so)) put(so, last); }
   if (!b.some(u => hasId(u, 'eikyu'))) return;
   const v = u => u.atk * (1 + (u.twin ? .7 : 0) + (u.cleave ? .5 : 0)) + u.hp, t = b.reduce((x, u) => (v(u) > v(x) ? u : x)); put(t, b.length - 1);
-  const da = b.find(u => u.id === 'dancho' && u !== t); if (da) put(da, b.length - 2);   // 伝説の旅団長は、その左どなり
 }
 function botArrange(g, p, foe) {
   if (p.board.length < 2) return;
@@ -1662,13 +1679,14 @@ function botArrange(g, p, foe) {
   cands.push(base.slice().sort((a, b) => ((D[b.id].onDeath ? 1 : 0) - (D[a.id].onDeath ? 1 : 0)) || (b.atk - a.atk)));
   cands.push(base.slice().sort((a, b) => (a.hp - b.hp)));
   cands.push(base.slice());
-  const mid = base.find(u => u.id === 'dancho') || base.find(u => u.id === 'taisho') || base.find(u => u.id === 'hanabi') ;   // 両隣に効く団員は、強い2人のあいだに置く
+  const dash = dashRow(base); if (dash) cands.push(dash);
+  const mid = base.find(u => u.id === 'taisho') || base.find(u => u.id === 'hanabi') ;   // 両隣に効く団員は、強い2人のあいだに置く
   if (mid && base.length > 2) { const r = base.filter(u => u !== mid).sort((a, b) => b.atk - a.atk); r.splice(1, 0, mid); cands.push(r); }
-  const ts = base.find(u => u.id === 'ryusei');   // 流星の射手の右には、連撃のない、いちばん攻撃力の高い団員を置く
-  if (ts) { const r = base.filter(u => u !== ts).sort((a, b) => b.atk - a.atk), w = r.find(u => !u.twin) || r[0]; r.splice(r.indexOf(w), 0, ts); cands.push(r); }
+  const ts = base.find(u => u.id === 'ryusei');   // 流星の射手の左には、連撃のない、いちばん攻撃力の高い団員を置く
+  if (ts) { const r = base.filter(u => u !== ts).sort((a, b) => b.atk - a.atk), w = r.find(u => !u.twin) || r[0]; r.splice(r.indexOf(w) + 1, 0, ts); cands.push(r); }
   const ko = base.find(u => u.id === 'komori');   // こうもり見習いは、倒れると働かないので、いちばん右に置く
   if (ko) { const r = base.filter(u => u !== ko).sort((a, b) => b.atk - a.atk); r.push(ko); cands.push(r); }
-  if (!foe || !foe.length) { p.board = cands[0]; placeRight(p); return; }
+  if (!foe || !foe.length) { p.board = dash || cands[0]; placeRight(p); return; }
   let bestI = 0, bestS = -1e9;
   const rnd = () => rand(g);
   cands.forEach((c, i) => {
@@ -1692,7 +1710,7 @@ const WISE = {   // たくさんの対戦で決めた数字
   pair: [-1.574, -0.037], tri: [37.811, 1.034], buy: -5.589, buyK: -0.251, swap: 6.396, swapK: -0.304, feed: 6.611, join: 0.58, clear: -4.839,   // 2人目・3人目・雇う・入れ替える・くべる・合体・控えの余りを売る
   item: 10.025, itemFull: -0.602, roll: 2.719, fund: 26.976, hold: 76.725, star: 22.694, mari: 7.07, sims: 5, steps: 10,   // アイテム・入れ替え・売って工面・取り置き・並びを試す回数
   eye: [1.191, -0.274, 1.378, -1.223, 0.282, -0.091, 0.066, 0.202, 0.857, 4.141, 1.186],
-  u: { zenmai: 0.83, buriki: 1.16, mebuki: 0.69, donguri: 0.3, gyosho: 0.69, shiomaneki: 0.33, hinoko: 1.14, sumiuri: 0.76, kageboshi: 0.85, komori: 0.75, hoshikuzu: 0.89, tsukimi: 0.7, yojinbo: 1.31, noraneko: 0.45, haguruma: 1.29, haihin: 0.35, nejimaki: 0.97, koke: 1.09, kafun: 1.66, kinoko: 0.7, nakagai: 1.11, amimoto: 1.38, taimatsu: 1.45, haikaburi: 1.11, hibana: 0.42, hakamori: 0.56, tozoku: 0.54, kagefumi: 1.47, deshi: 0.89, nagare: 1.32, hoshiuri: 1.17, gakushi: 0.42, monban: 1.33, kujiya: 1.06, jouki: 0.62, drone: 0.84, tokei: 1.47, kataribe: 0.73, ibara: 0.49, tanemaki: 0.82, tsurishi: 0.8, miko: 1.23, odoriko: 0.74, hifuki: 1.22, yogan: 1.14, bakuchiku: 1.07, kagenui: 1.18, chochin: 1.56, yotaka: 0.92, gakusha: 0.42, odorite: 0.5, inseki: 0.45, shihan: 1.03, rikishi: 0.53, taisho: 1.6, bakuretsu: 1.59, kumitate: 1.59, ootsuno: 0.54, kumanushi: 0.83, tsuta: 0.32, oago: 1.33, okami: 0.39, ooname: 1.07, gouka: 0.57, funka: 1.84, hanabi: 1.52, watashi: 0.57, nakime: 0.3, kagemusha: 0.74, seiza: 1.17, ryusei: 0.89, futago: 0.86, yose: 0.83, oyakata: 0.91, soken: 0.34, seikou: 0.58, wakagi: 0.66, okina: 0.53, kaijin: 0.62, banto: 0.81, kisho: 1.69, yoruou: 0.95, karitori: 0.35, furashi: 0.3, hokuto: 1.27, kensei: 0.7, yakusha: 2.08, shiro: 0.91, eikyu: 0.92, sennen: 0.3, daiseirei: 0.65, daio: 2.23, shinen: 1.4, dairyu: 0.3, entei: 2.03, tokoyo: 1.44, tamakui: 1.4, kenja: 0.64, suisei: 1.25, dancho: 1.08, maneki: 1.19 },
+  u: { zenmai: 0.83, buriki: 1.16, mebuki: 0.69, donguri: 0.3, gyosho: 0.69, shiomaneki: 0.33, hinoko: 1.14, sumiuri: 0.76, kageboshi: 0.85, komori: 0.75, hoshikuzu: 0.89, tsukimi: 0.7, yojinbo: 1.31, noraneko: 0.45, haguruma: 1.29, haihin: 0.35, nejimaki: 0.97, koke: 1.09, kafun: 1.66, kinoko: 0.7, nakagai: 1.11, amimoto: 1.38, taimatsu: 1.45, haikaburi: 1.11, hibana: 0.42, hakamori: 0.56, tozoku: 0.54, kagefumi: 1.47, deshi: 0.89, nagare: 1.32, hoshiuri: 1.17, gakushi: 0.42, monban: 1.33, kujiya: 1.06, jouki: 0.62, drone: 0.84, tokei: 1.47, kataribe: 0.73, ibara: 0.49, tanemaki: 0.82, tsurishi: 0.8, miko: 1.23, odoriko: 0.74, hifuki: 1.22, yogan: 1.14, bakuchiku: 1.07, kagenui: 1.18, chochin: 1.56, yotaka: 0.92, gakusha: 0.42, odorite: 0.5, inseki: 0.45, shihan: 1.03, rikishi: 0.53, taisho: 1.6, bakuretsu: 1.59, kumitate: 1.59, ootsuno: 0.54, kumanushi: 0.83, tsuta: 0.32, oago: 1.33, okami: 0.39, hidori: 1, ooname: 1.07, gouka: 0.57, funka: 1.84, hanabi: 1.52, watashi: 0.57, nakime: 0.3, kagemusha: 0.74, seiza: 1.17, ryusei: 0.89, futago: 0.86, yose: 0.83, oyakata: 0.91, soken: 0.34, seikou: 0.58, wakagi: 0.66, okina: 0.53, kaijin: 0.7, banto: 0.81, kisho: 1, yoruou: 0.95, karitori: 0.35, furashi: 0.3, hokuto: 1.27, kensei: 0.7, yakusha: 2.08, shiro: 0.91, eikyu: 0.92, sennen: 0.3, daiseirei: 0.65, daio: 2.23, shinen: 1.4, dairyu: 0.3, entei: 2.03, tokoyo: 1.44, tamakui: 1.4, kenja: 0.64, suisei: 1.25, dancho: 1.08, maneki: 1.19 },
   e: { zenmai: 0.32, buriki: 0.82, mebuki: 0.73, donguri: 0.31, gyosho: 1.81, shiomaneki: 1.15, hinoko: 0.8, sumiuri: 2.14, kageboshi: 1.56, komori: 0.3, hoshikuzu: 1.45, tsukimi: 1.18, yojinbo: 0.44, noraneko: 0.3, haguruma: 0.86, haihin: 1.68, nejimaki: 0.35, koke: 0.62, kafun: 0.84, kinoko: 0.3, dokutoge: 1.66, nakagai: 0.57, amimoto: 0.83, taimatsu: 1.73, haikaburi: 2.5, hibana: 0.86, hakamori: 0.31, tozoku: 0.32, kagefumi: 1.67, deshi: 0.3, nagare: 1.49, hoshiuri: 1.18, gakushi: 1.18, monban: 0.83, kujiya: 0.54, jouki: 1.57, drone: 1.33, tokei: 1.97, kataribe: 0.65, ibara: 0.97, tanemaki: 0.59, tsurishi: 0.38, miko: 0.76, odoriko: 1.42, hifuki: 1.43, yogan: 1.61, bakuchiku: 0.71, kagenui: 0.31, chochin: 1.15, yotaka: 0.48, odorite: 1.04, inseki: 0.36, mekiki: 0.88, shihan: 1.73, rikishi: 0.86, bakuretsu: 2.08, kumitate: 0.88, ootsuno: 1.04, kumanushi: 0.57, tsuta: 1.7, oago: 0.5, okami: 1.09, ooname: 0.3, funka: 1.47, hanabi: 0.58, watashi: 1.83, nakime: 0.89, kagemusha: 0.91, seiza: 1.7, ryusei: 0.3, futago: 0.89, yose: 2.03, oyakata: 1.8, soken: 1.54 }
 };
 const WZ = p => p.w || WISE;
@@ -1734,8 +1752,8 @@ function wiseArrange(g, p) {
   botArrange(g, p, null); const seen = {}, key = L => L.map(u => u.uid).join();
   const cands = [base.slice(), p.board.slice()];
   const by = f => base.slice().sort(f); cands.push(by((a, b) => b.guard - a.guard || b.atk - a.atk), by((a, b) => (D[b.id].onDeath ? 1 : 0) - (D[a.id].onDeath ? 1 : 0) || b.atk - a.atk), by((a, b) => a.hp - b.hp), by((a, b) => b.atk - a.atk));
-  const mid = base.find(u => u.id === 'dancho' || u.id === 'taisho' || u.id === 'hanabi'); if (mid && base.length > 2) { const r = by((a, b) => b.atk - a.atk).filter(u => u !== mid); r.splice(1, 0, mid); cands.push(r); }
-  const ts = base.find(u => u.id === 'ryusei'); if (ts) { const r = by((a, b) => b.atk - a.atk).filter(u => u !== ts), q = r.find(u => !u.twin) || r[0]; r.splice(r.indexOf(q), 0, ts); cands.push(r); }
+  const mid = base.find(u => u.id === 'taisho' || u.id === 'hanabi'), dash = dashRow(base); if (dash) cands.push(dash); if (mid && base.length > 2) { const r = by((a, b) => b.atk - a.atk).filter(u => u !== mid); r.splice(1, 0, mid); cands.push(r); }
+  const ts = base.find(u => u.id === 'ryusei'); if (ts) { const r = by((a, b) => b.atk - a.atk).filter(u => u !== ts), q = r.find(u => !u.twin) || r[0]; r.splice(r.indexOf(q) + 1, 0, ts); cands.push(r); }
   let best = null, bs = -1e9; const n = WZ(p).sims || 6;
   const tryIt = L => { const k = key(L); if (seen[k]) return; seen[k] = 1; const s = wiseOdds(g, p, L, n); if (s > bs) { bs = s; best = L; } };
   cands.forEach(tryIt);
@@ -1745,7 +1763,7 @@ function wiseArrange(g, p) {
 function wiseItem(p, sid) {   // アイテム1枚の値打ち
   if (SPELLS[sid].gate) return gateWorth(p, sid);
   const n = p.board.length, top = p.board.reduce((x, u) => Math.max(x, u.atk), 0); if (!n) return 0;
-  const none = k => p.board.reduce((x, u) => (u[k] || noKw(u) ? x : Math.max(x, u.atk)), 0);
+  const none = k => p.board.reduce((x, u) => (u[SUP[k]] || noKw(u) ? x : Math.max(x, u.atk * (u[k] ? .6 : 1))), 0);
   const v = { waraji: 6 + Math.max(none('twin'), robKw(p, 'waraji')) * .4, hane: 4 + Math.max(none('revive'), robKw(p, 'hane')) * .3, dokubin: 5 * robN(p), omamori: 4 + Math.max(none('ward'), robKw(p, 'omamori')) * .3, utsushie: p.board.some(u => !u.golden && !D[u.id].token && ownedCount(p, u.id) >= 2) ? 24 : 5, hesokuri: 3, nefuda: 3, yobisuzu: 1, shippo: 8 }[sid] || 0;
   return Math.max(v, itemWorth(null, p, sid));
 }
@@ -1847,19 +1865,18 @@ function dmgCap(turn) { return turn <= 3 ? 5 : turn <= 7 ? 10 : 15; }
 const LO = { dairyu: 0, eikyu: 0, sennen: 4, daiseirei: 0, daio: 3, tokoyo: 3, tamakui: 2, maneki: 1, dancho: 0 };
 /* 「これを強化する」の仕方: 今の倍率、次の夜の倍率、1夜に上がる分、少なくとも増える分 */
 function upOf(u, p) {
-  if (u.id === 'gishi') { const k = u.golden ? 2 : 1, r = p ? p.rank : 1, n = gishiOf(r, u, k); return { add: k * r, now: n, next: n + k * r }; }   // 倍率ではなく、足す量が増える
   if (!(u.id in STEP)) return null;
   const k = u.golden ? 2 : 1, top = u.id === 'kenja' ? 1e9 : topOf(u), r = Math.min(top, k * rateOf(u.id, u, p));
   const Y = u.id === 'shiro' ? v => String(v / 100) : X;   // からくり城だけは、素材の何倍か
-  return { now: Y(r), next: Y(Math.min(top, r + k * STEP[u.id])), step: String(k * STEP[u.id] / 100), full: r >= top, lo: k * (LO[u.id] || 0), base: Y(k * RATE[u.id]), cap: u.id === 'kenja' ? '' : u.id === 'shiro' ? `素材の${COMP_MAX / 100}倍まで。` : `1人が1夜に増えるのは、合わせて${X(topOf(u))}倍まで。`, sap: u.id === 'sennen' ? [k * SAP / 100, p ? k * sapOf(p) / 100 : 0] : null };
+  return { now: Y(r), next: Y(Math.min(top, r + k * STEP[u.id])), step: String(k * STEP[u.id] / 100), full: r >= top, lo: k * (LO[u.id] || 0), base: Y(k * RATE[u.id]), cap: u.id === 'kenja' ? '' : u.id === 'dancho' ? `${X(topOf(u))}倍まで。増えた分は、その戦いのあいだだけ。` : u.id === 'shiro' ? `素材の${COMP_MAX / 100}倍まで。` : `1人が1夜に増えるのは、合わせて${X(topOf(u))}倍まで。`, sap: SAPS.includes(u.id) ? [k * SAP / 100, p ? k * sapOf(p) / 100 : 0] : null };
 }
 function compOf(p, u) {
   const B = p.board, k = m(u), big = L => L.reduce((a, x) => (a && a.atk + a.hp >= x.atk + x.hp ? a : x), null);
   if (!(u.id in LO)) return null;
   const r = rateOf(u.id, u, p);
-  const t = u.id === 'dairyu' ? u : u.id === 'dancho' ? B[B.indexOf(u) + 1] || B[B.indexOf(u) - 1] : u.id === 'eikyu' ? B[B.length - 1] : u.id === 'daio' ? B[0] : u.id === 'tokoyo' ? B.find(x => x !== u) : big(B.filter(x => x !== u)) || (u.id === 'sennen' ? null : B[0]);
+  const t = u.id === 'dairyu' ? u : u.id === 'dancho' ? B[0] : u.id === 'eikyu' ? B[B.length - 1] : u.id === 'daio' ? B[0] : u.id === 'tokoyo' ? B.find(x => x !== u) : big(B.filter(x => x !== u)) || (SAPS.includes(u.id) ? null : B[0]);
   if (!t) return null;
-  const want = Math.min(topOf(u), r * k), get = roomOf(t, want, topOf(u)), lo = LO[u.id] * k, z = u.id === 'dairyu' ? 2 * k * coalOf(p) : 0;   // z: 倍にする前に足す分
+  const want = Math.min(topOf(u), r * k), get = u.id === 'dancho' ? want : roomOf(t, want, topOf(u)), lo = LO[u.id] * k, z = u.id === 'dairyu' ? 2 * k * coalOf(p) : 0;   // z: 倍にする前に足す分
   return { t: t, want: want, get: Math.max(0, get), a: z + pct(t.atk + z, get, lo), h: z + pct(t.hp + z, get, lo) };
 }
 /* 「戦いへ」を押したあとの姿を、写しで試す（本物は変えない） */
@@ -2106,9 +2123,9 @@ function netChoices(seed, n, bans) { const g = { rs: (seed | 0) || 1 }, no = [].
 root.Engine = {
   netLocal, netPack, netClean, netNight, netFinish, netHash, netChoices,
   MAX_BOARD, MAX_HAND, MAX_RANK, START_HP, COST_BUY, COST_NONE, costOf, weakOf, COST_REROLL, GAIN_SELL, SHOP_SIZE, UP_COST, POOL_COPIES,
-  CLANS, TRAITS, KEYWORDS, TERMS, kinOf, alsoOf, SOLO, CAPTAINS, noKw, clearKw, gated, gateDone, gateHeld, PEDDLER, settleHand, refuse, noTri, buyCost, BOSSES, capOf, LANDS, GIFTS, TALES, CHEER_MAX, SPELLS, DEFS: D, KW,
+  CLANS, TRAITS, KEYWORDS, TERMS, kinOf, alsoOf, SOLO, CAPTAINS, noKw, traitOf, lastKinds, clearKw, gated, gateDone, gateHeld, PEDDLER, settleHand, refuse, noTri, buyCost, BOSSES, capOf, LANDS, GIFTS, TALES, CHEER_MAX, SPELLS, DEFS: D, KW,
   newGame, WISE, AIM, captainChoices, startTurn, prepFight, think, netThink, preview, forecast, endShopPhase, finishGame, simulate, combat, botTurn,
-  buy, buySpell, buyCast, cast, play, merge, mergeBoard, canJoin, endTurn, compOf, has, infoOf, HAGANE, STAR_PCT, COMP_X: X(COMP_MAX), DRAGON_X: X(DRAGON_MAX), STACK, twiceOf, TWICE, SAP, sapOf, castleOf, usedOf, numsOf, SUP, SUPS, holds, kwOf, kwName, kwNew, skillsOf, SOKEN, TOPS, TOP_X: Object.keys(TOPS).map(k => [k, X(TOPS[k])]), coalOf, flameOf, FSTEP, FUP, FLAME, COAL, COALUP, waveOf, waveA, shadeOf, shadeA, COALERS, WAVERS, SHADERS, MKERS, ITEMERS, RANKERS, tryNight, FEEDS, feedsLeft, mayFeed, tryFeed, tryDrop, holdPlan, upOf, REST, restOf, GROW, GROW2, RMULT, RBASE, RINGERS, HALFERS, RSTEP, LEAF, leafOf, halfOf, amt, amh, COMP_MAX, canBurn, burnPlan, feed, WAVE, SHADE, bellNight, starPlan, starUp, KIKO_ITEMS, upItem, itemText, sell, sellValue, sellHand, reroll, toggleFreeze, levelUp, move, pickDiscover, useSkill,
+  buy, buySpell, buyCast, cast, play, merge, mergeBoard, canJoin, endTurn, compOf, has, infoOf, HAGANE, STAR_PCT, COMP_X: X(COMP_MAX), DRAGON_X: X(DRAGON_MAX), STACK, twiceOf, TWICE, SAP, sapOf, castleOf, numsOf, SUP, SUPS, holds, kwOf, kwName, kwNew, skillsOf, SOKEN, TOPS, TOP_X: Object.keys(TOPS).map(k => [k, X(TOPS[k])]), coalOf, flameOf, FSTEP, FUP, FLAME, COAL, COALUP, waveOf, waveA, shadeOf, shadeA, COALERS, WAVERS, SHADERS, MKERS, ITEMERS, RANKERS, tryNight, FEEDS, feedsLeft, mayFeed, tryFeed, tryDrop, holdPlan, upOf, REST, restOf, GROW, GROW2, GROW3, KISHO, POLAR, EDGE, SAPS, RMULT, RBASE, RINGERS, HALFERS, RSTEP, LEAF, leafOf, halfOf, amt, amh, COMP_MAX, canBurn, burnPlan, feed, WAVE, SHADE, bellNight, starPlan, starUp, KIKO_ITEMS, upItem, itemText, sell, sellValue, sellHand, reroll, toggleFreeze, levelUp, move, pickDiscover, useSkill,
   mainClan, isC, RACES, BANS, BAN_SHOP, banPay, buyFull, BOND, FAVOR, bondCount, bondOf: (n, c) => (c === 'kiko' ? { 2: 1.2, 4: 1.5 }[bondOf(n)] || 1 : bondOf(n)), LEVELS, CARDS, drawBans, ban, handMax, boardMax, rankMax, canPlay, alivePlayers, shopSize, makeUnit, rand, isUnit, dmgCap
 };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -4,12 +4,12 @@
 (function (root) {
 'use strict';
 const KEY = 'hoshi-mute', TKEY = 'hoshi-tune', RATE = 48000, MAX = 18, TVOL = .29, SELF = (document.currentScript || {}).src || 'sfx.js';
-/* 名前ごとの決まり。gap: 続けて鳴らさない秒数、vary: 高さのゆらぎ（高さの決まった音と掛け声は0）、top: 決着や口上など、あとから来た音で止めない、long: 決着の長い音。画面を離れたら消す、alt: 続けて来たときに代わりに鳴らす音 */
+/* 名前ごとの決まり。gap: 続けて鳴らさない秒数、vary: 高さのゆらぎ（高さの決まった音と掛け声は0）、top: 決着や口上など、あとから来た音で止めない、long: 長い音。画面を離れたら消す、solo: 1つだけで聞かせる曲（ランク6の団員を雇ったとき）。流れている曲を大きく下げ、前の分は消して鳴らし直す、alt: 続けて来たときに代わりに鳴らす音 */
 const RULE = {
-  click: { gap: .03, vary: .03 }, pick: { gap: .03, vary: .04 }, page: { gap: .05, vary: .05 }, go: { gap: .15 }, skill: { gap: 1.7, alt: 'spell' }, merchant: { gap: .3 }, night: { top: 1 }, star: { gap: .2 }, error: { gap: .12 }, stamp: { gap: .06, vary: .03 },
+  click: { gap: .03, vary: .03 }, pick: { gap: .03, vary: .04 }, page: { gap: .05, vary: .05 }, go: { gap: .15 }, doon: { gap: .4, top: 1 }, kenzan: { gap: .4, top: 1, long: 1, solo: 1 }, skill: { gap: 1.7, alt: 'spell' }, merchant: { gap: .3 }, night: { top: 1 }, star: { gap: .2 }, error: { gap: .12 }, stamp: { gap: .06, vary: .03 },
   buy: { gap: .04, vary: .02 }, coin: { gap: .04, vary: .02 }, sell: { gap: .04, vary: .03 }, place: { gap: .04, vary: .05 }, place2: { gap: .04, vary: .04 }, reroll: { gap: .08, vary: .05 }, freeze: { gap: .05, vary: .02 },
   swing: { gap: .06, vary: .1 }, hit: { gap: .05, vary: .06 }, bighit: { gap: .09, vary: .04 }, ward: { gap: .07, vary: .03 }, zap: { gap: .09, vary: .07 }, blast: { gap: .12, vary: .04 }, venom: { gap: .1, vary: .06 }, death: { gap: .08, vary: .05 }, summon: { gap: .08, vary: .03 }, burn: { gap: .08, vary: .06 }, firework: { gap: .16, vary: .08 },
-  level: { top: 1 }, triple: { top: 1 }, battle: { top: 1 }, battle2: { top: 1 }, begin: { top: 1, hush: 1 }, unlock: { top: 1 }, champ: { top: 1, long: 1, hush: 1 }, over: { top: 1, long: 1, hush: 1 }, win: { top: 1 }, lose: { top: 1 }
+  level: { top: 1 }, triple: { top: 1 }, battle: { top: 1, hush: 1 }, battle2: { top: 1, hush: 1 }, begin: { top: 1, hush: 1 }, unlock: { top: 1 }, champ: { top: 1, long: 1, hush: 1 }, over: { top: 1, long: 1, hush: 1 }, win: { top: 1 }, lose: { top: 1 }
 };
 const RUN = .95, STEPS = 8;   // 続けて強くなったときは、小鼓の音が1段ずつ上がる
 let muted = false, ctx = null, bus = null, woke = false, tail = null, run = -1, runAt = -9, off = null, todo = 0, done = 0, fin = 0, got = 0, busy = 0; const PARTS = 3;
@@ -85,25 +85,25 @@ function startSong() {
   s.start(t, q.at + off); cur = { n: want, s: s, g: g, t: t };
 }
 function tune(n) { n = n || ''; if (n === want) return; want = n; if (!n) { clearTimeout(tick); endSong(.5); } else { if (cur && cur.n !== n) endSong(.4); later(); } }
-function duck(t) {   // 掛け声や決着の間は、曲を下げて聞きやすくする
-  if (!mbus || !cur) return; const now = ctx.currentTime, g = mbus.gain; g.cancelScheduledValues(now); g.setTargetAtTime(TVOL * .4, now, .03); g.setTargetAtTime(TVOL, now + t, .3);
+function duck(t, k) {   // 掛け声や決着の間は、曲を下げて聞きやすくする。k: どこまで下げるか
+  if (!mbus || !cur) return; const now = ctx.currentTime, g = mbus.gain; g.cancelScheduledValues(now); g.setTargetAtTime(TVOL * (k || .4), now, k ? .09 : .03); g.setTargetAtTime(TVOL, now + t, .3);
 }
 function next(name, n) {   // 同じ音が続かないように、順番をまぜて選ぶ
   if (n < 2) return 0; let q = turn[name]; if (!q || !q.length) { const p = q && q.was; q = turn[name] = Array.from({ length: n }, (x, i) => i).sort(() => Math.random() - .5); if (q[0] === p) q.push(q.shift()); }
   const i = q.shift(); q.was = i; return i;
 }
-function hush() {   // 決着の長い音を、0.4秒ほどで静かに消す
-  if (ctx) live.forEach(x => { if (!x.long || x.off) return; x.off = 1; try { x.g.gain.setTargetAtTime(0, ctx.currentTime, .12); x.s.stop(ctx.currentTime + .8); } catch (e) { /* もう終わっていた */ } });
+function hush(n) {   // 長い音を、0.4秒ほどで静かに消す。n があれば、その名前の音だけ
+  if (ctx) live.forEach(x => { if (!x.long || x.off || (typeof n === 'string' && x.n !== n)) return; x.off = 1; try { x.g.gain.setTargetAtTime(0, ctx.currentTime, .12); x.s.stop(ctx.currentTime + .8); } catch (e) { /* もう終わっていた */ } });
 }
 function play(name, o) {
   o = o || {}; if (Sfx.tap) Sfx.tap(name, o);
   if (muted || !woke || document.hidden) return; const c = ac(); if (!c) return; const now = c.currentTime;
   if (name === 'buff') { if (now - runAt < .045) return; run = now - runAt < RUN ? Math.min(STEPS - 1, run + 1) : 0; runAt = now; name = 'buff' + run; }
   const L = (buf[name] || []).filter(Boolean), q = RULE[name] || {}; if (!L.length) return;
-  if (last[name] !== undefined && now - last[name] < (q.gap || .03)) { if (q.alt) play(q.alt, o); return; } last[name] = now; if (q.hush) hush();
+  if (last[name] !== undefined && now - last[name] < (q.gap || .03)) { if (q.alt) play(q.alt, o); return; } last[name] = now; if (q.hush) hush(); if (q.solo) hush(name);
   if (live.length >= MAX) { const k = live.findIndex(x => !x.top), x = live.splice(k < 0 ? 0 : k, 1)[0]; try { x.g.gain.setTargetAtTime(0, now, .015); x.s.stop(now + .08); } catch (e) { /* もう終わっていた */ } }
-  const k = next(name, L.length), it = L[k], s = c.createBufferSource(), g = c.createGain(), me = { s: s, g: g, top: q.top, long: q.long }, at = now + .002 + (o.d || 0);
-  if (lead[name]) { hold = at + lead[name][k]; } else if (q.top && !o.d) duck(it.b.duration * .7);
+  const k = next(name, L.length), it = L[k], s = c.createBufferSource(), g = c.createGain(), me = { n: name, s: s, g: g, top: q.top, long: q.long }, at = now + .002 + (o.d || 0);
+  if (lead[name]) { hold = at + lead[name][k]; } else if (q.top && !o.d) duck(it.b.duration * .7, q.solo ? .09 : 0);
   s.buffer = it.b; s.playbackRate.value = (o.r || 1) * (q.vary ? Math.pow(2, (Math.random() * 2 - 1) * q.vary) : 1);
   g.gain.value = (o.v === undefined ? 1 : o.v) * (q.vary ? .9 + Math.random() * .2 : 1); s.connect(g);
   if (o.x !== undefined && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = Math.max(-.6, Math.min(.6, (o.x / (root.innerWidth || 1) - .5) * 1.2)); g.connect(p); p.connect(bus); } else g.connect(bus);
