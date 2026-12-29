@@ -280,7 +280,7 @@ window.buildRules = function (E, ui) {
       <div class="list">${Object.keys(S).map(id => `<section><span class="ic" ${img('s', id)}></span><div><h4>${esc(S[id].name)}</h4><p>${esc(ui.say(S[id].text))}</p></div><span class="meta">${S[id].gate ? '行商人だけ' : `ランク${S[id].rank}<b>${S[id].cost}</b>`}</span></section>`).join('')}</div>` },
 
     { t: '団長の力', h: () => `
-      <p class="lead">「いつも」の力は自動で働きます。「使う力」は、コインを払って1夜に1回使えます。名前の右は、はじめの体力です。「${E.LEVELS.easy.name}」では、${E.LEVELS.easy.hp}より少ない団長も${E.LEVELS.easy.hp}で始まります。</p>
+      <p class="lead">「いつも」の力は自動で働きます。「使う力」は、ボタンを押すと、1夜に1回使えます。名前の右は、はじめの体力です。「${E.LEVELS.easy.name}」では、${E.LEVELS.easy.hp}より少ない団長も${E.LEVELS.easy.hp}で始まります。</p>
       <div class="list">${Object.keys(E.CAPTAINS).map(id => { const c = E.CAPTAINS[id]; return `<section>${por(id)}<div><h4>${esc(c.name)}<i class="php${E.hpOf(id) > E.START_HP ? ' up' : ''}">体力${E.hpOf(id)}</i></h4><p>${esc(ui.say(c.text))}</p></div><span class="meta">${c.skill ? `使う力<b>${c.skill.cost}</b>` : 'いつも'}</span></section>`; }).join('')}</div>` },
 
     { t: '難易度と禁止カード', h: () => `

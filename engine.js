@@ -84,7 +84,7 @@ const CAPTAINS = {
   yami:    { name: '闇市のヤミ', text: '体力を1払い、「炭」を2つ得る。「炭」が「極」にならなくなる。', skill: { cost: 0, target: null }, art: { sp: 'cat', c: '#4a4458', c2: '#8f86a8', item: 'bottle', hat: 'hood', a: '#6f55ad' } },
   hina:    { name: '雛壇のヒナ', text: '団員が「極」になるたび、毎晩配られるコインが、ずっと1枚増える。入れ替えるたび、舞台でいちばん多い種族が必ず並ぶ。', art: { sp: 'human', c: '#f6dcc6', h: '#2a2030', hat: 'crown', item: 'fan', outfit: 1, a: '#e5484d' } },
   kiri:    { name: '霧隠れのキリ', text: '戦いに負けたときのダメージが、3分の2になる。', art: { sp: 'ghost', c: '#dfe7ef', hat: 'kasa', item: 'lantern' } },
-  mari:    { name: '手毬のマリ', hp: 60, text: 'コインを1枚払って、お店の団員全員の攻撃力と体力を「お店のランク+1」ずつ追加する。', skill: { cost: 1, target: null }, art: { sp: 'squirrel', c: '#d98c5f', item: 'orb', hat: 'flower', a: '#58c79a' } },
+  mari:    { name: '手毬のマリ', hp: 60, text: 'ターン終了時、次の夜に並ぶお店の団員全員の攻撃力と体力を「お店のランク+1」ずつ追加する。', art: { sp: 'squirrel', c: '#d98c5f', item: 'orb', hat: 'flower', a: '#58c79a' } },
   dai:     { name: '大工のダイ', hp: 60, text: '戦闘開始時、味方全員の体力を「お店のランク×3」追加する。', art: { sp: 'bear', c: '#8a6b52', item: 'pick', hat: 'helm', a: '#f6a93f' } }
 };
 
@@ -229,7 +229,7 @@ const bondOf = n => n >= BOND[1] ? BONDX : n >= BOND[0] ? 2 : 1;
 const bond = (p, c) => (ban(p, 'same') ? 1 : bondOf(bondCount(p, c)));
 /* お店の団員全員を、ずっと強くする */
 function addShop(p, n, a) { p.shopUp = (p.shopUp || 0) + n; if (a) p.shopA = (p.shopA || 0) + a; p.shop.forEach(u => buff(u, n + (a || 0), n)); }   // a: 攻撃力だけ余分に付く分
-const shopFit = (p, u) => { const h = p.shopUp || 0, a = h + (p.shopA || 0); if (a || h) buff(u, a, h); };   // 新しく並ぶ団員に付ける
+const shopFit = (p, u) => { const h = (p.shopUp || 0) + (p.mari || 0), a = h + (p.shopA || 0); if (a || h) buff(u, a, h); };   // 新しく並ぶ団員に付ける
 const weakOf = (p, s) => others(p, s).reduce((w, u) => (!w || u.atk + u.hp < w.atk + w.hp ? u : w), null);   // 自分を除いて、いちばん弱い味方
 function adjOf(p, u) { const i = p.board.indexOf(u); return [p.board[i - 1], p.board[i + 1]].filter(Boolean); }
 function buff(u, a, h) { u.atk += a; u.hp += h; }
@@ -1200,12 +1200,12 @@ function startTurn(g) {
     p.gold = Math.min(10, (p.purse || PURSE) - 1 + g.turn) + (pw(p) === 'zeni' && g.turn >= 2 ? 1 : 0) + (p.pay || 0) + (p.banGot = banPay(p)) + foeGold(g, p) + (g.tale ? taleGold(g, p) : 0) + p.nextGold;
     p.board.concat(p.hand).forEach(u => { freshUnit(u); if (u.upN) { u.upN = 0; u.up = (u.up || 0) + 1; } }); p.nextGold = 0; p.spellsCast = 0; p.twice = 0; p.lastTriple = null; p.kinds = {}; p.ended = false; p.skillUsed = false; p.fed = 0; p.freeBuy = 0; p.night = g.turn;
     p.bought = 0; if (p.rank < rankMax(p)) p.upCost = Math.max(0, p.upCost - 1);
-    rollShop(g, p, p.frozen);
+    p.mari = p.mariUp || 0; p.mariUp = 0; const kept = p.frozen ? p.shop.slice() : []; rollShop(g, p, p.frozen);   // マリの力は、新しく並ぶ団員に shopFit で付く
     p.frozen = false;
     p.freeRerolls = (pw(p) === 'mina' ? 3 : 0) + (p.land === 'tide' ? 2 : 0) + (p.gift === 'kobin' ? 2 : 0);
     const m0 = p.board.filter(u => u.ward).map(u => u.uid), m1 = p.wUp || 0;
     p.board.slice().forEach(u => { fire(u, 'onTurnStart', g, p, u); });
-    if (p.isHuman) p.morn = { w: (p.wUp || 0) - m1, u: p.board.filter(u => u.ward && !m0.includes(u.uid)).map(u => u.uid) };
+    if (p.isHuman) p.morn = { m: p.mari, s: p.mari ? p.shop.filter(u => !kept.includes(u)).map(u => u.uid) : [], w: (p.wUp || 0) - m1, u: p.board.filter(u => u.ward && !m0.includes(u.uid)).map(u => u.uid) };
     if (g.tale) taleNight(g, p);
     settleHand(g, p);
     if (PEDDLER.nights.includes(g.turn) && !ban(p, 'item')) { p.discover = PEDDLER.goods.slice(); p.peddler = 1; }
@@ -1463,7 +1463,6 @@ function useSkill(g, p, targetUid) {
   if (pw(p) === 'yami' && p.hp <= 1) return '体力が足りません';
   p.gold -= sk.cost; p.skillUsed = true;
   if (pw(p) === 'yami') { p.hp -= 1; times(2, () => giveCoal(g, p)); }
-  else if (pw(p) === 'mari') p.shop.forEach(u => buff(u, p.rank + 1, p.rank + 1));
   return null;
 }
 
@@ -1745,14 +1744,13 @@ function botArrange(g, p, foe) {
 }
 
 const YAMI_HAND = 5;   // くべる先がないとき、コンピューターが炭をためておく枚数
-const MARI_AT = 7;   // コンピューターが、夜の始めにマリの力を使うコインの枚数
 /* ---------- 賢い相手 ----------
    使うのは、人間の団長も見られるものだけ（お店・自分の旅団・前の夜に見せた旅団）。山札の並びや、今夜の相手の動きは見ない */
 const WISE = {   // たくさんの対戦で決めた数字
   slack: [0, 0, 2.67, -0.897, 5.567, 4.321], upHp: 19.171, upFull: 4.434, safe: 0.235, t2: 0.738, up3: 2.056,   // ランクを上げるとき、手もとに残すコイン・下げる体力・要る人数
   span: [5.281, 2.983, 1.547], spanAt: [6.5, 10.5], low: 0.463, zeal: -7.102, lean: 4, off: 0.12, clan: { mori: 0, kage: 0, ushio: 0, homura: 0, hoshi: 0, kiko: 0 },   // 先を何夜分見るか・種族をそろえる気持ち
   pair: [-1.574, -0.037], tri: [37.811, 1.034], buy: -5.589, buyK: -0.251, swap: 6.396, swapK: -0.304, feed: 6.611, join: 0.58, clear: -4.839,   // 2人目・3人目・雇う・入れ替える・くべる・合体・控えの余りを売る
-  item: 10.025, itemFull: -0.602, roll: 2.719, fund: 26.976, hold: 76.725, star: 22.694, mari: 7.07, sims: 5, steps: 10,   // アイテム・入れ替え・売って工面・取り置き・並びを試す回数
+  item: 10.025, itemFull: -0.602, roll: 2.719, fund: 26.976, hold: 76.725, star: 22.694, sims: 5, steps: 10,   // アイテム・入れ替え・売って工面・取り置き・並びを試す回数
   eye: [1.191, -0.274, 1.378, -1.223, 0.282, -0.091, 0.066, 0.202, 0.857, 4.141, 1.186],
   u: { zenmai: 0.83, buriki: 1.16, mebuki: 0.69, donguri: 0.3, gyosho: 0.69, shiomaneki: 0.33, hinoko: 1.14, sumiuri: 0.76, kageboshi: 0.85, komori: 0.75, hoshikuzu: 0.89, tsukimi: 0.7, yojinbo: 1.31, noraneko: 0.45, haguruma: 1.29, haihin: 0.35, nejimaki: 0.97, koke: 1.09, kafun: 1.66, kinoko: 0.7, nakagai: 1.11, amimoto: 1.38, taimatsu: 1.45, haikaburi: 1.11, hibana: 0.42, hakamori: 0.56, tozoku: 0.54, kagefumi: 1.47, deshi: 0.89, nagare: 1.32, hoshiuri: 1.17, gakushi: 0.42, monban: 1.33, kujiya: 1.06, jouki: 0.62, drone: 0.84, tokei: 1.47, kataribe: 0.73, ibara: 0.49, tanemaki: 0.82, tsurishi: 0.8, miko: 1.23, odoriko: 0.74, hifuki: 1.22, yogan: 1.14, bakuchiku: 1.07, kagenui: 1.18, chochin: 1.56, yotaka: 0.92, gakusha: 0.42, odorite: 0.5, inseki: 0.45, shihan: 1.03, rikishi: 0.53, taisho: 1.6, bakuretsu: 1.59, kumitate: 1.59, ootsuno: 0.54, kumanushi: 0.83, tsuta: 0.32, oago: 1.33, okami: 0.39, hidori: 1, ooname: 1.07, gouka: 0.57, funka: 1.84, hanabi: 1.52, watashi: 0.57, nakime: 0.3, kagemusha: 0.74, seiza: 1.17, ryusei: 0.89, futago: 0.86, yose: 0.83, oyakata: 0.91, soken: 0.34, seikou: 0.58, wakagi: 0.66, okina: 0.53, kaijin: 0.7, banto: 0.81, kisho: 1, yoruou: 0.95, karitori: 0.35, furashi: 0.3, hokuto: 1.27, kensei: 0.7, yakusha: 2.08, shiro: 0.91, eikyu: 0.92, sennen: 0.3, daiseirei: 0.65, daio: 2.23, shinen: 1.4, dairyu: 0.3, entei: 2.03, tokoyo: 1.44, tamakui: 1.4, kenja: 0.64, suisei: 1.25, dancho: 1.08, maneki: 1.19 },
   e: { zenmai: 0.32, buriki: 0.82, mebuki: 0.73, donguri: 0.31, gyosho: 1.81, shiomaneki: 1.15, hinoko: 0.8, sumiuri: 2.14, kageboshi: 1.56, komori: 0.3, hoshikuzu: 1.45, tsukimi: 1.18, yojinbo: 0.44, noraneko: 0.3, haguruma: 0.86, haihin: 1.68, nejimaki: 0.35, koke: 0.62, kafun: 0.84, kinoko: 0.3, dokutoge: 1.66, nakagai: 0.57, amimoto: 0.83, taimatsu: 1.73, haikaburi: 2.5, hibana: 0.86, hakamori: 0.31, tozoku: 0.32, kagefumi: 1.67, deshi: 0.3, nagare: 1.49, hoshiuri: 1.18, gakushi: 1.18, monban: 0.83, kujiya: 0.54, jouki: 1.57, drone: 1.33, tokei: 1.97, kataribe: 0.65, ibara: 0.97, tanemaki: 0.59, tsurishi: 0.38, miko: 0.76, odoriko: 1.42, hifuki: 1.43, yogan: 1.61, bakuchiku: 0.71, kagenui: 0.31, chochin: 1.15, yotaka: 0.48, odorite: 1.04, inseki: 0.36, mekiki: 0.88, shihan: 1.73, rikishi: 0.86, bakuretsu: 2.08, kumitate: 0.88, ootsuno: 1.04, kumanushi: 0.57, tsuta: 1.7, oago: 0.5, okami: 1.09, ooname: 0.3, funka: 1.47, hanabi: 0.58, watashi: 1.83, nakime: 0.89, kagemusha: 0.91, seiza: 1.7, ryusei: 0.3, futago: 0.89, yose: 2.03, oyakata: 1.8, soken: 1.54 }
@@ -1825,7 +1823,6 @@ function wiseTurn(g, p) {
   ['yobisuzu', 'nefuda'].forEach(id => { const i = p.hand.findIndex(c => c.sp === id); if (i >= 0 && p.board.length && (id === 'nefuda' || p.gold >= COST_BUY)) cast(g, p, i, null); });
   const ready = () => p.rank < rankMax(p) && p.gold >= p.upCost && !(p.hp < w.upHp && p.board.length < w.upFull);
   if (ready() && ((g.turn === 2 && w.t2 > .5) || p.upCost + fee <= p.gold - w.slack[p.rank] + w.safe * calm)) levelUp(g, p);
-  if (cap === 'mari' && !p.skillUsed && p.gold >= w.mari) useSkill(g, p);
   botPlayHand(g, p); botStar(g, p); botCastAll(g, p);
   for (let it = 0; it < 70; it++) {
     if (w.up3 > .5 && p.hand.some(u => u.reward) && ready()) levelUp(g, p);   // 「極」のごほうびは、ランクを上げてから受け取る
@@ -1849,7 +1846,6 @@ function wiseTurn(g, p) {
   if (!p.frozen && ready()) levelUp(g, p);
   if (p.spell && p.board.length && p.hand.length < handMax(p) && p.gold >= SPELLS[p.spell].cost && p.gold < COST_BUY && !p.frozen) { buySpell(g, p); }
   botPlayHand(g, p); botCastAll(g, p); botStar(g, p, true);
-  if (cap === 'mari' && !p.skillUsed && p.gold >= 1 && p.shop.length > 2) { useSkill(g, p); p.frozen = true; }
   if (p.shop.some(u => p.gold < hireCost(p, u) && ownedCount(p, u.id) >= 2)) p.frozen = true;
   wiseArrange(g, p);
 }
@@ -1863,7 +1859,6 @@ function botTurn(g, p) {
   // ランク上げ
   const want = p.rank < rankMax(p) && p.gold >= p.upCost && (g.turn === 2 || p.upCost + (cap === 'asa' ? 2 : 0) <= p.gold - 3 + p.style || p.upCost + (cap === 'asa' ? 2 : 0) <= 2);
   if (want && !(p.hp < 14 && p.board.length < 6)) levelUp(g, p);
-  if (cap === 'mari' && !p.skillUsed && p.gold >= MARI_AT) useSkill(g, p);
   botPlayHand(g, p); botStar(g, p); botCastAll(g, p);
   for (let it = 0; it < 50; it++) {
     botPlayHand(g, p);
@@ -1894,7 +1889,6 @@ function botTurn(g, p) {
   }
   botPlayHand(g, p);
   botCastAll(g, p); botStar(g, p, true);
-  if (cap === 'mari' && !p.skillUsed && p.gold >= 1 && p.shop.length > 2) { useSkill(g, p); p.frozen = true; }   // 残ったコインでお店を育て、次の夜に雇う
   // 買えなかった対子があれば取り置く
   if (p.shop.some(u => p.gold < hireCost(p, u) && ownedCount(p, u.id) >= 2)) p.frozen = true;
   const foe = p.nextOpp >= 0 ? g.players[p.nextOpp].board : (g.ghost ? g.ghost.board : null);
@@ -1965,6 +1959,7 @@ function endTurn(g, p, steps) {
   if (pw(p) === 'daiseirei') p.board.forEach(u => buff(u, 0, p.rank));
   if (p.gift === 'ha') step(p, steps, null, () => p.board.forEach(u => buff(u, 1, 1)));
   if (pw(p) === 'tsumugi' && p.board[0]) step(p, steps, null, () => buff(p.board[0], p.rank * 3, 0));
+  if (pw(p) === 'mari') { const n = p.mariUp = p.rank + 1, L = p.frozen ? p.shop : []; L.forEach(u => buff(u, n, n)); if (steps) steps.push({ up: 0, by: null, fire: [], ch: [], mari: n, shop: L.map(u => u.uid) }); }   // 次の夜に並ぶ団員に付ける。取り置いた団員には、今すぐ付く
   if (pw(p) === 'suzu' && bellNight(g)) { const sid = randomSpell(g, p.rank, p); if (p.isHuman && !ban(p, 'item') && p.hand.length < handMax(p)) p.bell = SPELLS[sid].name; giveSpell(g, p, sid); }
   p.shown = cloneBoard(p.board); p.shownTurn = g.turn;
 }
