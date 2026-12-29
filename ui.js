@@ -415,7 +415,7 @@ function netHTML() {
   const why = !c.host ? (R.phase === 'over' ? '部屋を作った人が、結果を見ています。' : '部屋を作った人が始めるのを待っています。') : one ? '友達が1人入ると、始められます。' : off ? 'つながっていない人がいます。戻るのを待つか、はずすと始められます。' : away ? '結果を見ている人が戻ると、始められます。' : `${R.seats.length}人${R.seats.length < N.MAX ? `とコンピューター${N.MAX - R.seats.length}人` : ''}で始めます。`;
   return `<div class="select netsel"><h2>友達とあそぶ</h2><div class="nroom"><div class="ncol"><section class="pbox ninv"><h3>合言葉</h3>${c.host && !c.openOk && !c.kept ? '<p class="nready">部屋を用意しています</p>' : `<p class="nnum">${esc(c.code)}</p>`}${c.host && c.trouble ? `<p class="netmsg">${NET_TROUBLE[c.trouble]}</p>` : `<p>友達に合言葉かリンクを送ってください。リンクを開くと、この部屋に入れます。</p>`}
       <div class="nbtns">${navigator.share ? '<button class="btn primary" data-act="netShare">リンクを送る</button>' : ''}<button class="btn${navigator.share ? '' : ' primary'}" data-act="netCopy">リンクをコピー</button></div>${netNote ? `<p class="nok" role="status">${esc(netNote)}</p>` : ''}</section>
-      <section class="pbox nlv"><h3>難易度</h3>${host ? `<div class="nlvs" role="radiogroup" aria-label="難易度">${LVS.map(k => `<button class="btn small${k === R.level ? ' on' : ''}" role="radio" aria-checked="${k === R.level}" data-act="netLevel" data-k="${k}"${lvOpen(k) ? '' : ` disabled aria-label="${E.LEVELS[k].name}（まだ開いていません）"`}>${E.LEVELS[k].name}</button>`).join('')}</div>` : `<p class="nval"><b class="lv-${R.level}">${L.name}</b></p>`}<h3>禁止カード</h3>${host ? `<div class="nlvs nbs" role="radiogroup" aria-label="禁止カードの枚数">${cardBtns(R.cards, 'netCards')}</div>` : `<p class="nval"><b>${cardSay(R.cards)}</b></p>`}<p class="nsay"><span>${L.say.replace(/<br[^>]*>/g, '').replace('相手', 'コンピューター')}</span>${R.cards ? '<span>禁止カードは、全員に同じ物がかかります。</span>' : ''}${host && lvRec < LVS.length - 1 ? `<span>「${E.LEVELS[LVS[lvRec]].name}」で優勝すると、次が開きます。</span>` : ''}</p></section></div>
+      <section class="pbox nlv"><h3>難易度</h3>${host ? `<div class="nlvs" role="radiogroup" aria-label="難易度">${LVS.map(k => `<button class="btn small${k === R.level ? ' on' : ''}" role="radio" aria-checked="${k === R.level}" data-act="netLevel" data-k="${k}"${lvOpen(k) ? '' : ` disabled aria-label="${E.LEVELS[k].name}（まだ開いていません）"`}>${E.LEVELS[k].name}</button>`).join('')}</div>` : `<p class="nval"><b class="lv-${R.level}">${L.name}</b></p>`}<h3>禁止カード</h3>${host ? `<div class="nlvs nbs" role="radiogroup" aria-label="禁止カードの枚数">${cardBtns(R.cards, 'netCards')}</div>` : `<p class="nval"><b>${cardSay(R.cards)}</b></p>`}<p class="nsay"><span>${L.say.replace(/<br[^>]*>/g, '').replace('相手', 'コンピューター')}</span>${L.hp ? `<span>あなたと友達は、体力${L.hp}で始まります。</span>` : ''}${R.cards ? '<span>禁止カードは、全員に同じ物がかかります。</span>' : ''}${host && lvRec < LVS.length - 1 ? `<span>「${E.LEVELS[LVS[lvRec]].name}」で優勝すると、次が開きます。</span>` : ''}</p></section></div>
     <section class="pbox nwho"><h3>集まった人（${R.seats.length}/${N.MAX}）</h3>${netList()}</section></div>
     <div class="ngo"><button class="btn" data-act="netLeave">部屋を出る</button><p role="status">${why}</p>${host ? `<button class="gong${can ? ' ready' : ''}" data-act="netStart" ${can ? '' : 'disabled'}>始める</button>` : '<span class="gsp"></span>'}</div>${host ? '<p class="lvnote">対戦が終わるまで、この画面を開いたままにしてください。閉じると、部屋もなくなります。</p>' : ''}</div>${modalHTML()}`;
 }
@@ -488,6 +488,7 @@ if (N && N.ok) Object.assign(N.H, {
 const foeSay = l => (l.foe ? `相手のコインは、${l.each > 1 ? '2夜に1回、' : '毎晩'}${Math.abs(l.foe)}枚${l.foe > 0 ? '多い' : '少ない'}。` : '');   // 説明は、実際に使う数字から作る
 const LV_ART = { easy: ['s', 'onigiri'], normal: ['u', 'shihan'], hard: ['u', 'soken'], super: ['u', 'tokoyo'], inferno: ['u', 'entei'] };
 let pickLv = E.LEVELS[store.get('edogate-level')] ? store.get('edogate-level') : 'easy', pickN = E.CARDS.includes(+store.get('edogate-cards')) ? +store.get('edogate-cards') : 0;   // 難易度と、禁止カードの枚数。前にえらんだ物を覚えておく
+const purseFit = n => Math.max(E.PURSE, Math.min(E.PURSE_MAX, Math.floor(+n) || E.PURSE)), pickC = [0, 1].map(i => purseFit(String(store.get('edogate-purse') || '').split('-')[i]));   // 開始コイン（自分、相手）
 /* 記録 edogate-open = 下から続けて優勝した難易度の数。えらべるのは、その1つ上まで */
 const LVS = Object.keys(E.LEVELS);
 let lvRec = Math.max(0, Math.min(LVS.length, Math.floor(+store.get('edogate-open')) || 0)), lvNew = '';   // lvNew: たったいま開いた難易度
@@ -497,12 +498,13 @@ function lvSet(n) { lvRec = n; store.set('edogate-open', String(n)); lvNew = LVS
 /* 対戦が終わったとき。えらべるいちばん上の難易度で優勝したら、1つ上を開く。同じ試合で2度は付けない */
 /* ---------- 対戦の記録（分析の画面で使う）。1試合1件
    m: 0=1人 1=友達と 2=ストーリー  l: 難易度（ストーリーは章の番号）  n: 禁止カード  c: 団長  h: 人の数  q: 参加者の数  p: 順位  d: 最後の夜
+   w: 開始コイン [自分, 相手]（ふつうの3枚どうしなら、書かない）
    夜ごとの列（1文字目が第1夜） → f: 勝ち負け(WLD。?は見られなかった夜)  o: 相手の種族  r: お店のランク  hp: 残りの体力  g: 使わずに残したコイン
    u: 舞台に出した団員 {id: [夜の数, 延べ人数, 極になったか]}  y: 雇った数  i: 使ったアイテムの数  e: 入れ替えた数  z: 最後の舞台  x: いちばん大きくなった団員  k: 最後の種族  s: 秒 */
 const LOG_KEY = 'edogate-log', LOG_MAX = 1000, LOG_CLAN = { kiko: 'k', mori: 'm', ushio: 'u', homura: 'h', kage: 's', hoshi: 'o' };
 let rec = null, logs = null;   // rec: いま遊んでいる対戦。logs: 終わった対戦（保存できない場所でも、ページを閉じるまでは残る）
 function logRead() { if (!logs) { try { logs = JSON.parse(store.get(LOG_KEY)) || []; } catch (e) { logs = []; } if (!Array.isArray(logs)) logs = []; logs = logs.filter(x => x && x.v === 1 && x.p > 0); } return logs; }
-function logStart(m) { rec = { v: 1, t: Math.round(Date.now() / 1000), b: V, m: m, l: g.tale ? g.tale.ch : g.level, n: Object.keys(me.ban || {}), c: me.cap, h: m === 1 ? g.seats : 1, q: g.players.length, d: 0, f: '', o: '', r: '', hp: [], g: [], u: {}, y: {}, i: {}, e: 0, z: [], x: null, k: null }; }
+function logStart(m) { rec = { v: 1, t: Math.round(Date.now() / 1000), b: V, m: m, l: g.tale ? g.tale.ch : g.level, n: Object.keys(me.ban || {}), c: me.cap, h: m === 1 ? g.seats : 1, q: g.players.length, d: 0, f: '', o: '', r: '', hp: [], g: [], u: {}, y: {}, i: {}, e: 0, z: [], x: null, k: null }; if (m === 0 && pickC.some(n => n !== E.PURSE)) rec.w = pickC.slice(); }
 function logNight() {   // 戦いが決まったとき。同じ夜を2度書かない
   if (!rec || g.turn <= rec.d) return; const w = report.human || {}, op = w.ghost || w.opp === undefined ? null : g.players[w.opp];
   while (rec.f.length < g.turn - 1) { rec.f += '?'; rec.o += '-'; rec.r += '0'; rec.hp.push(null); rec.g.push(null); }   // 友達との対戦で、つなぎ直して見られなかった夜
@@ -532,24 +534,31 @@ const banIds = () => Object.keys(E.BANS).filter(k => banned(k));
 function banNote(k) { const c = k === 'clan' && me && E.mainClan(me); return c ? `<em>今は「${E.CLANS[c].name}」が並びません。</em>` : ''; }
 function banCard(k, i, flip) {
   const b = E.BANS[k];
-  return `<div class="bcard${flip ? ' flip' : ''}" style="--i:${i || 0}"><div class="bc-in"><div class="bc-front"><span class="bc-art" ${img('b', k)}><b class="bc-st">禁止</b></span><div class="bc-tx"><h3>${esc(b.name)}</h3><p>${esc(b.text)}${banNote(k)}</p></div></div>${flip ? `<div class="bc-back"><i>禁</i></div>` : ''}</div></div>`;
+  return `<div class="bcard${flip ? ' flip' : ''}" style="--i:${i || 0}"><div class="bc-in"><div class="bc-front"><span class="bc-art" ${img('b', k)}><b class="bc-st">禁止</b></span><div class="bc-tx"><h3>${esc(b.name)}</h3><p>${esc(banSay(k))}${banNote(k)}</p></div></div>${flip ? `<div class="bc-back"><i>禁</i></div>` : ''}</div></div>`;
 }
-function banTip() { return `<h3>禁止カード ${banIds().length}枚</h3>` + banIds().map(k => `<p><b>${esc(E.BANS[k].name)} 禁止</b><br>${esc(E.BANS[k].text)}${banNote(k)}</p>`).join(''); }
+function banTip() { return `<h3>禁止カード ${banIds().length}枚</h3>` + banIds().map(k => `<p><b>${esc(E.BANS[k].name)} 禁止</b><br>${esc(banSay(k))}${banNote(k)}</p>`).join(''); }
 const isMan = () => store.get('edogate-way') === 'manual' || (isMan.v && !store.get('edogate-way'));   // オートかマニュアルか。前に選んだほうを覚えておく
 const wayHTML = () => `<button class="waysw${isMan() ? ' man' : ''}" data-act="way" data-tip="b:way" role="switch" aria-checked="${isMan()}" aria-label="マニュアルで戦う"><i></i><span>オート</span><span>マニュアル</span></button>`;
 function banChips() { if (g.tale) return `<button class="banchip landchip" data-act="land" data-tip="y:1" aria-label="この章のきまりを見る"><span class="bl">きまり</span><b>${E.LANDS[me.land].name}</b></button>`; const L = me.ban ? banIds() : []; return L.length ? `<button class="banchip" data-act="bans" data-tip="x:1" aria-label="禁止カードを見る"><span class="bl">禁止</span>${L.map(k => `<i ${img('b', k)}></i>`).join('')}</button>` : ''; }
+const PURSE_WHO = ['自分', '相手'];
+const purseHTML1 = i => { const n = pickC[i], b = (d, w, off) => `<button class="btn small" data-act="coinSet" data-i="${i}" data-d="${d}" aria-label="${PURSE_WHO[i]}の開始コインを1枚${w}"${off ? ' disabled' : ''}><i class="pm${d > 0 ? ' pl' : ''}"></i></button>`; return `<div class="scw${n > E.PURSE ? ' up' : ''}" role="group" aria-label="${PURSE_WHO[i]}の開始コイン"><span class="who">${PURSE_WHO[i]}</span>${b(-1, '減らす', n <= E.PURSE)}<span class="num" aria-live="polite"><i></i><b>${n}</b><u>枚</u></span>${b(1, '増やす', n >= E.PURSE_MAX)}</div>`; };
+function purseMark(i) { const e = app.querySelectorAll('.scw')[i]; if (!e) return; const n = pickC[i], b = e.querySelectorAll('.btn'); e.querySelector('.num b').textContent = n; e.classList.toggle('up', n > E.PURSE); b[0].disabled = n <= E.PURSE; b[1].disabled = n >= E.PURSE_MAX; }
+const purseSay = w => (w ? `開始コイン ${PURSE_WHO[0]}${w[0]}・${PURSE_WHO[1]}${w[1]}` : '');   // 記録と結果の画面。ふつうの3枚どうしなら出さない
+const lvNow = () => (g ? g.level : netCaps() ? N.C.level : level);
+const banSay = k => E.BANS[k].text.replace('体力50', '体力' + E.hpFor(null, lvNow(), true));   // 朝飯前では、はじめの体力が多い
 function levelHTML() {
   const card = (k, i) => {
     const l = E.LEVELS[k], on = k === pickLv, lock = !lvOpen(k), won = i < lvRec;
-    return `<button class="lvcard lv-${k}${on ? ' on' : ''}${lock ? ' lock' : ''}${k === lvNew ? ' fresh' : ''}" role="radio" aria-checked="${on}"${lock ? ' aria-disabled="true"' : ''} style="--i:${i}" data-act="level" data-k="${k}"><span class="fan"><span class="ease" ${img(LV_ART[k][0], LV_ART[k][1])}></span>${lock ? LOCK : won ? '<span class="won">優勝</span>' : ''}</span><span class="lvtx"><span class="nm">${l.name}</span>${lock ? `<span class="tx">「${lvBefore(k)}」で優勝すると開きます。</span>` : `<span class="tx">${l.say}</span>${k === lvNew ? '<span class="rec">新しく開きました</span>' : l.rec && !won ? `<span class="rec">${l.rec}</span>` : ''}`}</span></button>`;
+    return `<button class="lvcard lv-${k}${on ? ' on' : ''}${lock ? ' lock' : ''}${k === lvNew ? ' fresh' : ''}" role="radio" aria-checked="${on}"${lock ? ' aria-disabled="true"' : ''} style="--i:${i}" data-act="level" data-k="${k}"><span class="fan"><span class="ease" ${img(LV_ART[k][0], LV_ART[k][1])}></span>${lock ? LOCK : won ? '<span class="won">優勝</span>' : ''}</span><span class="lvtx"><span class="nm">${l.name}${l.hp && !lock ? `<i class="lvhp">体力${l.hp}</i>` : ''}</span>${lock ? `<span class="tx">「${lvBefore(k)}」で優勝すると開きます。</span>` : `<span class="tx">${l.say}</span>${k === lvNew ? '<span class="rec">新しく開きました</span>' : l.rec && !won ? `<span class="rec">${l.rec}</span>` : ''}`}</span></button>`;
   };
   return `<div class="select lvsel"><h2>難易度をえらぶ</h2><div class="lvls" role="radiogroup" aria-label="難易度">${LVS.map(card).join('')}</div>
     <section class="pbox lvban"><h3 id="lvb">禁止カード</h3><div class="nlvs" role="radiogroup" aria-labelledby="lvb">${cardBtns(pickN, 'cards')}</div><span class="slots" aria-hidden="true">${[1, 2, 3].map(i => `<i${i <= pickN ? ' class="on"' : ''}>禁</i>`).join('')}</span><p><span>あなただけにかかる、不利な決まりです。</span><span>どれになるかは、くじで決まります。</span></p></section>
+    <section class="pbox scoin" role="group" aria-labelledby="scn"><h3 id="scn">開始コイン</h3>${purseHTML1(0)}${purseHTML1(1)}</section>
     <p class="lvnote" id="lvn" role="status">${LV_NOTE}</p><div class="lvgo"><button class="btn" data-act="toTitle">もどる</button><button class="btn stbtn" data-act="stats">${BARS}分析</button><button class="btn primary" data-act="lvNext">次へ</button></div></div>${modalHTML()}`;
 }
 const BARS = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11M10 20V4M16 20v-7M22 20H2" fill="none" stroke="#ffe98a" stroke-width="3.400" stroke-linecap="round"/></svg>';
 const LOCK = '<span class="lk"><svg viewBox="0 0 40 46" aria-hidden="true"><path d="M10 20v-7a10 10 0 0 1 20 0v7" fill="none" stroke="#e9c478" stroke-width="5"/><rect x="4" y="19" width="32" height="25" rx="5" fill="#e9c478"/><circle cx="20" cy="29" r="3.600" fill="#3a1a08"/><path d="M20 30v7" stroke="#3a1a08" stroke-width="3.400" stroke-linecap="round"/></svg></span>';
-const LV_NOTE = `どの難易度でも、第3夜から毎晩、コンピューターの相手だけ、配られるコインが${-E.LEVELS.normal.foe}枚少なくなります。`;
+const LV_NOTE = `<span>コインは毎晩1枚ずつ増えて、${E.PURSE_MAX}枚まで。</span><span>相手だけ、第3夜から${-E.LEVELS.normal.foe}枚少なくなります。</span>`;
 function lvMark() {   // えらんだ所だけを書きかえる（札が出てくる動きを、くり返さない）
   const mark = (q, f) => app.querySelectorAll(q).forEach(e => { const on = f(e.dataset); e.classList.toggle('on', on); e.setAttribute('aria-checked', on); });
   mark('.lvcard', d => d.k === pickLv); mark('.lvban .btn', d => +d.n === pickN);
@@ -629,7 +638,7 @@ function stMySum(L, T) {
   if (st.f === 'all') {
     const row = (k, n) => { const q = all.filter(ST_F.find(f => f[0] === k)[2]), w = q.filter(x => x.p === 1).length, s = q.reduce((a, x) => a + x.p, 0), r = REF && REF.lv[k] ? REF.lv[k].j[0] : null;
       return `<tr${stTip(`<h3>${n}</h3><p>${q.length ? `${q.length}試合で優勝${w}回（${stNum(stRate(w, q.length))}%）。平均${(s / q.length).toFixed(1)}位。` : 'まだ遊んでいません。'}</p>${r == null ? '' : `<p>上手なコンピューターが優勝した割合は${stNum(r)}%です。</p>`}`)}><th scope="row">${n}</th><td class="wide">${stBar(stRate(w, q.length), 100, r)}</td><td>${stP(w, q.length)}</td><td>${q.length || '—'}</td><td>${stPl(s, q.length)}</td></tr>`; };
-    h += stBox('難易度ごとの優勝した割合', REF ? '<u></u>は、上手なコンピューターの割合です。' : '', stTable(['難易度', '', '優勝', '試合', '平均'], LVS.map(k => row(k, E.LEVELS[k].name)).concat(all.some(x => x.m === 1) ? [row('net', '友達と')] : []), 'lvt'));
+    h += stBox('難易度ごとの優勝した割合', (REF ? '<u></u>は、上手なコンピューターの割合です。' : '') + (all.some(x => x.w) ? `<br>開始コインを変えた${all.filter(x => x.w).length}試合も入っています。` : ''), stTable(['難易度', '', '優勝', '試合', '平均'], LVS.map(k => row(k, E.LEVELS[k].name)).concat(all.some(x => x.m === 1) ? [row('net', '友達と')] : []), 'lvt'));
   } else if (tale) {
     h += stBox('章ごとのクリアした割合', REF && REF.tale ? '<u></u>は、上手なコンピューターの割合です。' : '', stTable(['章', '', 'クリア', '回数'], E.TALES.map((t, i) => { const q = L.filter(x => +x.l === i), w = q.filter(x => x.p === 1).length, r = REF && REF.tale ? REF.tale[i] : null; return `<tr><th scope="row">第${i + 1}章</th><td class="wide">${stBar(stRate(w, q.length), 100, r)}</td><td>${stP(w, q.length)}</td><td>${q.length || '—'}</td></tr>`; }), 'lvt'));
   }
@@ -694,7 +703,7 @@ function stMix(T) {   // 使った団員の、種族の割合
   return stBox('舞台に出した団員の種族', '', `<div class="smix">${C.map(c => `<i style="flex:${T.mix[c]};background:${E.CLANS[c].col}"${stTip(`<h3>${E.CLANS[c].name}</h3><p>${stNum(stRate(T.mix[c], n))}%</p>`)}></i>`).join('')}</div><p class="skeys">${C.map(c => `<span><i style="background:${E.CLANS[c].col}"></i>${E.CLANS[c].name} ${stNum(stRate(T.mix[c], n))}%</span>`).join('')}</p>`, 'wide');
 }
 function stHist(L) {
-  return `<ul class="shist">${L.slice(-30).reverse().map(x => `<li class="pbox"><b class="spl${x.p === 1 ? ' p1' : x.p <= x.q / 2 ? ' p2' : ''}">${x.p}<small>位</small></b><div><p class="sh1">${stWhere(x)}${E.CLANS[x.k] ? stKin(x.k) : ''}</p><p class="sh2">${[stWhen(x), E.CAPTAINS[x.c] ? esc(E.CAPTAINS[x.c].name) : '', x.d + '夜', x.n.length ? `禁止${x.n.length}枚` : ''].filter(Boolean).map(v => `<span class="snw">${v}</span>`).join('　')}</p></div><div class="sbd">${(Array.isArray(x.z) ? x.z : []).filter(u => D[u[0]]).map(u => `<span class="spic${u[1] ? ' gold' : ''}" ${img('u', u[0])}${stTip(unitTip(Object.assign(proto(u[0]), { golden: !!u[1], atk: u[2], hp: u[3] })))}></span>`).join('')}</div></li>`).join('')}</ul>${L.length > 30 ? '<p class="snone">新しいほうから30試合です。</p>' : ''}`;
+  return `<ul class="shist">${L.slice(-30).reverse().map(x => `<li class="pbox"><b class="spl${x.p === 1 ? ' p1' : x.p <= x.q / 2 ? ' p2' : ''}">${x.p}<small>位</small></b><div><p class="sh1">${stWhere(x)}${E.CLANS[x.k] ? stKin(x.k) : ''}</p><p class="sh2">${[stWhen(x), E.CAPTAINS[x.c] ? esc(E.CAPTAINS[x.c].name) : '', x.d + '夜', x.n.length ? `禁止${x.n.length}枚` : '', Array.isArray(x.w) ? purseSay(x.w) : ''].filter(Boolean).map(v => `<span class="snw">${v}</span>`).join('　')}</p></div><div class="sbd">${(Array.isArray(x.z) ? x.z : []).filter(u => D[u[0]]).map(u => `<span class="spic${u[1] ? ' gold' : ''}" ${img('u', u[0])}${stTip(unitTip(Object.assign(proto(u[0]), { golden: !!u[1], atk: u[2], hp: u[3] })))}></span>`).join('')}</div></li>`).join('')}</ul>${L.length > 30 ? '<p class="snone">新しいほうから30試合です。</p>' : ''}`;
 }
 
 /* ---- 組み立て ---- */
@@ -875,7 +884,7 @@ document.addEventListener('keydown', e => { if (e.isComposing) return; if (e.key
 window.addEventListener('focus', askNew); window.addEventListener('pageshow', askNew); setInterval(() => { if (!document.hidden) askNew(); }, 60000);
 function selectHTML() {
   const off = bans.includes('captain');
-  return `<div class="select"><h2>団長をえらぶ</h2>${bans.length ? `<div class="banline"><span>禁止</span>${bans.map(k => `<b>${esc(E.BANS[k].name)}</b>`).join('')}</div>` : ''}<div class="caps${off ? ' nopow' : ''}">${capList().map((id, i) => { const c = E.CAPTAINS[id], done = netCaps() && N.C.caps.cap; return `<button class="capcard${done ? (done === id ? ' on' : ' off') : ''}" ${done ? 'disabled' : ''} style="--i:${i}" data-act="start" data-cap="${id}"><span class="cpic">${por(id)}<span class="hpb${!off && E.hpOf(id) > E.START_HP ? ' up' : ''}">${off ? 50 : E.hpOf(id)}</span><span class="chp">体力</span></span><span class="box"><span class="nm">${esc(c.name)}</span><span class="tag">${off ? '力は禁止' : c.skill ? (c.skill.cost ? `コイン${c.skill.cost}枚で使う力` : 'コインなしで使う力') : 'いつも働く力'}</span><span class="tx">${off ? '好きな絵の団長をえらべます。体力50で始まります。' : esc(say(c.text))}</span></span></button>`; }).join('')}</div>${netCapNote()}</div>`;
+  return `<div class="select"><h2>団長をえらぶ</h2>${bans.length ? `<div class="banline"><span>禁止</span>${bans.map(k => `<b>${esc(E.BANS[k].name)}</b>`).join('')}</div>` : ''}<div class="caps${off ? ' nopow' : ''}">${capList().map((id, i) => { const c = E.CAPTAINS[id], done = netCaps() && N.C.caps.cap; return `<button class="capcard${done ? (done === id ? ' on' : ' off') : ''}" ${done ? 'disabled' : ''} style="--i:${i}" data-act="start" data-cap="${id}"><span class="cpic">${por(id)}<span class="hpb${!off && E.hpFor(id, lvNow()) > E.START_HP ? ' up' : ''}">${E.hpFor(id, lvNow(), off)}</span><span class="chp">体力</span></span><span class="box"><span class="nm">${esc(c.name)}</span><span class="tag">${off ? '力は禁止' : c.skill ? (c.skill.cost ? `コイン${c.skill.cost}枚で使う力` : 'コインなしで使う力') : 'いつも働く力'}</span><span class="tx">${off ? `好きな絵の団長をえらべます。体力${E.hpFor(null, lvNow(), true)}で始まります。` : esc(say(c.text))}</span></span></button>`; }).join('')}</div>${netCapNote()}</div>`;
 }
 
 const joinsOf = it => (it && !it.sp ? me.board.filter(t => t.uid !== it.uid && E.canJoin(it, t)).map(t => t.uid) : []);   // 重ねると合体できる、舞台の機巧
@@ -1118,7 +1127,7 @@ function modalHTML() {
   if (modal.code) return codeHTML();
   if (modal.land && g) return landDlg();
   if (modal.bans && g) return `<div class="veil" data-act="close"><div class="dialog wide bansdlg" role="dialog" aria-label="禁止カード"><div class="dhead"><h2>禁止カード ${banIds().length}枚</h2><button class="btn" data-act="close">閉じる</button></div><div class="bcards n${banIds().length}">${banIds().map((k, i) => banCard(k, i)).join('')}</div></div></div>`;
-  if (modal.menu && g) return `<div class="veil" data-act="close"><div class="dialog menudlg" role="dialog" aria-label="メニュー"><h2>メニュー</h2><div class="menubtns"><button class="btn" data-act="home">ホーム</button><button class="btn" data-act="rules">ルール</button><button class="btn" data-act="book">図鑑</button>${g.tale ? '<button class="btn" data-act="land">章のきまり</button>' : ''}${me.ban && banIds().length ? '<button class="btn" data-act="bans">禁止カード</button>' : ''}<div class="twin"><button class="btn" data-act="mute" aria-pressed="${!Sfx.muted}">音 ${Sfx.muted ? 'なし' : 'あり'}</button><button class="btn" data-act="tune" aria-pressed="${Sfx.tuneOn}"${Sfx.muted ? ' disabled' : ''}>曲 ${Sfx.tuneOn ? 'あり' : 'なし'}</button></div><button class="btn primary" data-act="close">ゲームへ戻る</button></div><p class="snote">効果音：ポケットサウンド<br>https://pocket-se.info/</p></div></div>`;
+  if (modal.menu && g) return `<div class="veil" data-act="close"><div class="dialog menudlg" role="dialog" aria-label="メニュー"><h2>メニュー</h2><div class="menubtns"><button class="btn" data-act="home">ホーム</button><button class="btn" data-act="rules">ルール</button><button class="btn" data-act="book">図鑑</button>${g.tale ? '<button class="btn" data-act="land">章のきまり</button>' : ''}${me.ban && banIds().length ? '<button class="btn" data-act="bans">禁止カード</button>' : ''}<div class="twin"><button class="btn" data-act="mute" aria-pressed="${!Sfx.muted}">音 ${Sfx.muted ? 'なし' : 'あり'}</button><button class="btn" data-act="tune" aria-pressed="${Sfx.tuneOn}"${Sfx.muted ? ' disabled' : ''}>曲 ${Sfx.tuneOn ? 'あり' : 'なし'}</button></div><button class="btn primary" data-act="close">ゲームへ戻る</button></div><p class="snote"><span>効果音：ポケットサウンド<br>https://pocket-se.info/</span><span>声：ユーフルカ<br>https://youfulca.com/</span></p></div></div>`;
   if (modal.bye && g) return `<div class="veil"><div class="dialog homedlg" role="alertdialog" aria-label="部屋を作った人が抜けました"><h2>部屋を作った人が抜けました</h2>
       <p>友達との対戦は、ここまでです。<br>${me.alive ? '残りの席をコンピューターにして、続きを遊べます。' : '残りはコンピューターが決着をつけます。'}</p>
       <div class="homebtns"><button class="btn primary" data-act="netSolo">${me.alive ? 'コンピューター相手に続ける' : '結果を見る'}</button><button class="btn" data-act="netQuit">タイトルへ</button></div></div></div>`;
@@ -1284,9 +1293,13 @@ function syncRows(boards, instant) {
     if (Math.abs(dx) > 1 || Math.abs(dy) > 1) el.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 220 / speed, easing: 'ease-out' });
   });
 }
-let kakeT = -1e9, kakeS = 0;
+let kakeT = -1e9, kakeS = 0, naniT = -1e9, naniE = -1e9, naniN = 9;   // 掛け声を始めた時刻とその側。「な～に～」を始めた時刻、言い終わる時刻、そのあと何回当たったか
+function nani(el, must) {   // el: ダメージを受けた団員か団長。0.16秒おいて、やられてから言ったように聞かせる
+  const now = performance.now(), mine = !!el.closest('#rowA,#capMe'); naniN++; if (now < naniE || (!must && (naniN < 2 || now - naniT < 2700))) return;
+  naniT = now; naniN = 0; naniE = now + (mine ? 1080 : 1150); Sfx.play('nani', { x: center(el).x, r: mine ? 1 : .93, d: .16 });
+}
 function kake(a, x, ms) {   // ms: 当たるまでのミリ秒
-  const s = a.closest('#rowA') ? 1 : 2, now = performance.now(), t = now - kakeT; if (t < 380 || (s === kakeS && t < 620)) return;
+  const s = a.closest('#rowA') ? 1 : 2, now = performance.now(), t = now - kakeT; if (t < 380 || (s === kakeS && t < 620) || now + Math.max(0, ms - 145) < naniE - 60) return;
   kakeT = now; kakeS = s; Sfx.play('kake', { x: x, r: s === 1 ? 1 : .9, d: Math.max(0, ms / 1000 - .145) });
 }
 async function lunge(from, to, safe) {
@@ -1326,7 +1339,7 @@ async function showHit(e, cur) {
   Object.keys(safe).forEach(uid => { const el = cel(uid); if (el) { const q = center(el); FX.ward(q.x, q.y, q.r.width); pop(el, '無敵', 'safe', -10); } });
   if (total > 0) quake(worst >= 8);
   { const w = Object.keys(blocked)[0], t = Object.keys(sum).sort((a, b) => sum[b] - sum[a])[0]; if (w) Sfx.play('ward', sndAt(cel(w)));
-    if (total > 0) { const down = e.boards.reduce((n, L) => n + L.filter(u => sum[u.uid] && u.hp <= 0).length, 0), big = down > 2 || (worst > hitTop && worst > 4); Sfx.play(big ? 'bighit' : 'hit', sndAt(cel(t))); hitTop = Math.max(hitTop, worst); if (Object.keys(bit).length) Sfx.play('venom', sndAt(cel(Object.keys(bit)[0]))); } }   // 重い音は、この戦いでいちばん大きな一撃と、3人以上が倒れたとき
+    if (total > 0) { const down = e.boards.reduce((n, L) => n + L.filter(u => sum[u.uid] && u.hp <= 0).length, 0), big = down > 2 || (worst > hitTop && worst > 4); Sfx.play(big ? 'bighit' : 'hit', sndAt(cel(t))); hitTop = Math.max(hitTop, worst); if (Object.keys(bit).length) Sfx.play('venom', sndAt(cel(Object.keys(bit)[0]))); const hurt = cel(cur && sum[cur.to] ? cur.to : t); if (hurt) nani(hurt); } }   // 重い音は、この戦いでいちばん大きな一撃と、3人以上が倒れたとき
   const bsum = {};
   (e.buffs || []).forEach(b => { const x = bsum[b.uid] || (bsum[b.uid] = { a: 0, h: 0, kw: [] }); if (b.keep) x.keep = 1; if (b.say) { x.kw.push(b.say); if (!b.full) x.keep = 1; } else if (b.kw) x.kw.push((E.KEYWORDS[b.kw] || E.TERMS[b.kw]).name); else { x.a += b.a; x.h += b.h; } });
   Object.keys(bsum).forEach(uid => { const el = cel(uid), x = bsum[uid]; if (!el) return; const q = center(el); FX.buff(q.x, q.y, q.r.width); popBuff(el, uid, x, sum[uid] ? 26 : 0, x.keep ? 'keep' : ''); });
@@ -1396,7 +1409,7 @@ function setMsg(t, c) { const m = document.getElementById('msg'); if (m) { m.tex
 function strike(win) {   // 決着: 生き残りから負けた団長へ光が飛び、ぶつかる
   const t = document.getElementById(win ? 'foePic' : 'capMe'); if (!t) return; const b = center(t);
   app.querySelectorAll(win ? '#rowA .tok' : '#rowB .tok').forEach((el, i) => setTimeout(() => { if (t.isConnected) orb(el, t); }, i * 60));
-  setTimeout(() => { if (!t.isConnected) return; FX.hit(b.x, b.y, b.r.width, true); quake(true); Sfx.play('bighit'); t.classList.add('pulse'); if (report && report.human.dmg) pop(t, '-' + report.human.dmg); }, 420);
+  setTimeout(() => { if (!t.isConnected) return; FX.hit(b.x, b.y, b.r.width, true); quake(true); Sfx.play('bighit'); if (!win) nani(t, true); t.classList.add('pulse'); if (report && report.human.dmg) pop(t, '-' + report.human.dmg); }, 420);
 }
 function finishCombatUI(first) {
   tuneNow();
@@ -1667,6 +1680,7 @@ function act(name, ds) {
     pickLv = ds.k; store.set('edogate-level', pickLv); Sfx.play('pick'); lvMark(); return;
   }
   if (name === 'cards') { pickN = +ds.n; store.set('edogate-cards', String(pickN)); Sfx.play('pick'); lvMark(); return; }
+  if (name === 'coinSet') { const i = ds.i === '1' ? 1 : 0, n = purseFit(pickC[i] + +ds.d); if (n === pickC[i]) return; pickC[i] = n; store.set('edogate-purse', pickC.join('-')); Sfx.play('pick'); purseMark(i); return; }
   if (name === 'lvNext') {
     if (!lvOpen(pickLv)) pickLv = LVS[lvRec]; lvNew = '';
     level = pickLv; bans = E.drawBans(seed, pickN); view = bans.length ? 'bans' : 'select'; Sfx.play('go'); render();
@@ -1733,7 +1747,7 @@ function act(name, ds) {
   if (name === 'guideOk') { guideOk[ds.k] = 1; if (ds.k === 'three') guideEnd(); Sfx.play('click'); render(); return; }
   if (name === 'start' && netCaps()) { N.cap(ds.cap); Sfx.play('pick'); netDraw(); return; }
   if (name === 'start') {
-    g = E.newGame(seed, ds.cap, { bans: bans, level: level || 'easy' }); kept = []; keptSeen = 0; ME = 0; netOn = false; me = g.players[0]; seen = {}; report = null; man = null; starSaid = false; logStart(0);
+    g = E.newGame(seed, ds.cap, { bans: bans, level: level || 'easy', purse: pickC }); kept = []; keptSeen = 0; ME = 0; netOn = false; me = g.players[0]; seen = {}; report = null; man = null; starSaid = false; logStart(0);
     E.startTurn(g); enterShop(); Sfx.play('begin');
   } else if (name === 'again' && netOn) {
     const c = N.C; if (!c || c.solo) { netQuit(); return; } if (c.gone) { N.leave(); N.H.stop('closed'); return; }

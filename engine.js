@@ -3,7 +3,7 @@
 (function (root) {
 'use strict';
 
-const MAX_BOARD = 7, MAX_HAND = 10, MAX_RANK = 6, START_HP = 40;
+const MAX_BOARD = 7, MAX_HAND = 10, MAX_RANK = 6, START_HP = 40, PURSE = 3, PURSE_MAX = 10;   // PURSE: 第1夜のコイン
 const COST_NONE = 2, COST_BUY = 3, GAIN_SELL = 1, COST_REROLL = 1;
 const SHOP_SIZE = [0, 3, 4, 4, 5, 5, 6];
 const UP_COST = [0, 5, 7, 8, 9, 10];           // ランクr→r+1の基本費用（毎ターン1ずつ下がる）
@@ -941,6 +941,8 @@ function rollShop(g, p, keep, noSpell, exclude) {
 }
 
 const hpOf = cap => (CAPTAINS[cap] && CAPTAINS[cap].hp) || START_HP;   // 団長ごとの、はじめの体力
+const hpFor = (cap, level, off) => { const l = LEVELS[level], b = (l && l.hp) || 0; return off ? (b || START_HP) + 10 : Math.max(hpOf(cap), b); };   // 難易度と、団長の力の禁止（off）も入れた、人の団長の、はじめの体力
+const hpFoe = (cap, level) => (LEVELS[level] && LEVELS[level].hp && cap !== 'gon' ? START_HP : hpOf(cap));   // コンピューターの団長の、はじめの体力。朝飯前では増やさない
 const taleHp = (ch, cap) => (cap === 'gon' ? hpOf(cap) : TALES[ch].hp + hpOf(cap) - START_HP);   // ストーリーで、自分がえらんだ団長の、はじめの体力
 function newGame(seed, humanCap, opts) {
   opts = opts || {};
@@ -961,10 +963,14 @@ function newGame(seed, humanCap, opts) {
     });
   }
   if (opts.bans) {   // 禁止カードは、人間の団長だけに付く
-    g.players.slice(0, seats ? seats.length : 1).forEach(p => { p.ban = {}; opts.bans.forEach(k => { p.ban[k] = 1; }); if (ban(p, 'captain')) p.hp = p.maxHp = 50; });
+    g.players.slice(0, seats ? seats.length : 1).forEach(p => { p.ban = {}; opts.bans.forEach(k => { p.ban[k] = 1; }); });
   }
   if (seats) g.seats = seats.length;
   g.level = opts.level || null; if (opts.tale) taleSetup(g, opts.tale);
+  else g.players.forEach((p, i) => {   // 人の団長の体力と、第1夜のコイン（opts.purse = [人, 相手]）
+    const man = i < (seats ? seats.length : 1), n = opts.purse && Math.floor(+opts.purse[man ? 0 : 1]); p.hp = p.maxHp = man ? hpFor(p.cap, g.level, !!ban(p, 'captain')) : hpFoe(p.cap, g.level);
+    if (n > PURSE) p.purse = Math.min(PURSE_MAX, n);
+  });
   if (g.level && !opts.tale && LEVELS[g.level].wise) { const R = shuffle(g, RACES.slice()); g.players.slice(seats ? seats.length : 1).forEach((p, i) => { p.plan = R[i % R.length]; }); }
   g.players.forEach(p => { p.upCost = baseUpCost(p) + 1; });  // 1ターン目の開始時に1下がる
   return g;
@@ -1145,10 +1151,10 @@ function* brGen(g, p) {
   }
   wiseArrange(g, p);
 }
-/* 難易度: 相手の賢さだけを決める */
+/* 難易度: 相手の賢さを決める。朝飯前だけは、人の団長の体力も多い */
 const CARDS = [0, 1, 2, 3];   // えらべる禁止カードの枚数。難易度とは別にえらぶ
-const LEVELS = {   // wise: かしこい相手。mind: 対戦から学んだ頭を使う（slip: 読みちがい、roll: 引き直しを試す回数、swap: 入れ替えを試す人数、love: 受け持ちの種族を集める気持ち、pace: 夜が進むほど、たくさん集める）。foe: 第3夜から、相手がもらうコインの増減。each: 何夜ごとか
-  easy:    { name: '朝飯前', wise: 0, foe: -1, each: 1, say: 'はじめての方でも<br>楽しめる難易度です。', rec: '最初はここから' },
+const LEVELS = {   // hp: 人の団長の、はじめの体力（60なら、それより少ない団長は60で始まる）。wise: かしこい相手。mind: 対戦から学んだ頭を使う（slip: 読みちがい、roll: 引き直しを試す回数、swap: 入れ替えを試す人数、love: 受け持ちの種族を集める気持ち、pace: 夜が進むほど、たくさん集める）。foe: 第3夜から、相手がもらうコインの増減。each: 何夜ごとか
+  easy:    { name: '朝飯前', hp: 60, wise: 0, foe: -1, each: 1, say: 'はじめての方でも<br>楽しめる難易度です。', rec: '最初はここから' },
   normal:  { name: '腕だめし', wise: 1, foe: -1, each: 1, say: 'ここから相手の<br class="w">強さが<br class="n">手ごわく<br class="w">なってきます。' },
   hard:    { name: '真剣勝負', wise: 1, mind: { slip: .025, roll: 1, swap: 1, love: .8, pace: 1 }, foe: -1, each: 1, say: '腕に覚えのある方に<br>向けた難易度です。' },
   super:   { name: '百鬼夜行', wise: 1, mind: { slip: .016, roll: 1, swap: 2, love: .8, pace: 1 }, foe: -1, each: 1, say: '少しの油断が<br>命取りになります。' },
@@ -1191,7 +1197,7 @@ function startTurn(g) {
   g.turn++;
   if (g.players.some(p => p.wise) || (g.level && !g.tale && LEVELS[g.level].wise)) g.seen = g.players.map(p => ({ L: p.shown, i: infoOf(p) }));
   alivePlayers(g).forEach(p => {
-    p.gold = Math.min(10, 2 + g.turn) + (pw(p) === 'zeni' && g.turn >= 2 ? 1 : 0) + (p.pay || 0) + (p.banGot = banPay(p)) + foeGold(g, p) + (g.tale ? taleGold(g, p) : 0) + p.nextGold;
+    p.gold = Math.min(10, (p.purse || PURSE) - 1 + g.turn) + (pw(p) === 'zeni' && g.turn >= 2 ? 1 : 0) + (p.pay || 0) + (p.banGot = banPay(p)) + foeGold(g, p) + (g.tale ? taleGold(g, p) : 0) + p.nextGold;
     p.board.concat(p.hand).forEach(u => { freshUnit(u); if (u.upN) { u.upN = 0; u.up = (u.up || 0) + 1; } }); p.nextGold = 0; p.spellsCast = 0; p.twice = 0; p.lastTriple = null; p.kinds = {}; p.ended = false; p.skillUsed = false; p.fed = 0; p.freeBuy = 0; p.night = g.turn;
     p.bought = 0; if (p.rank < rankMax(p)) p.upCost = Math.max(0, p.upCost - 1);
     rollShop(g, p, p.frozen);
@@ -2160,7 +2166,7 @@ function netChoices(seed, n, bans) { const g = { rs: (seed | 0) || 1 }, no = [].
 
 root.Engine = {
   netLocal, netPack, netClean, netNight, netFinish, netHash, netChoices,
-  MAX_BOARD, MAX_HAND, MAX_RANK, START_HP, hpOf, taleHp, COST_BUY, COST_NONE, costOf, weakOf, COST_REROLL, GAIN_SELL, SHOP_SIZE, UP_COST, POOL_COPIES,
+  MAX_BOARD, MAX_HAND, MAX_RANK, START_HP, PURSE, PURSE_MAX, hpOf, hpFor, hpFoe, taleHp, COST_BUY, COST_NONE, costOf, weakOf, COST_REROLL, GAIN_SELL, SHOP_SIZE, UP_COST, POOL_COPIES,
   CLANS, TRAITS, KEYWORDS, TERMS, kinOf, alsoOf, SOLO, CAPTAINS, noKw, traitOf, lastKinds, clearKw, gated, gateDone, gateHeld, PEDDLER, settleHand, refuse, noTri, buyCost, BOSSES, capOf, LANDS, GIFTS, TALES, CHEER_MAX, SPELLS, DEFS: D, KW,
   newGame, WISE, AIM, captainChoices, startTurn, prepFight, think, netThink, preview, forecast, endShopPhase, finishGame, simulate, combat, botTurn,
   buy, buySpell, buyCast, cast, play, merge, mergeBoard, canJoin, endTurn, compOf, has, infoOf, HAGANE, GISHI_X, DRAGON_T, STAR_PCT, COMP_X: X(COMP_MAX), DRAGON_X: X(DRAGON_MAX), STACK, twiceOf, TWICE, SAP, sapOf, castleOf, numsOf, SUP, SUPS, holds, kwOf, kwName, kwNew, skillsOf, SOKEN, TOPS, TOP_X: Object.keys(TOPS).map(k => [k, X(TOPS[k])]), coalOf, flameOf, FSTEP, FUP, FLAME, COAL, COALUP, waveOf, waveA, shadeOf, shadeA, COALERS, WAVERS, SHADERS, MKERS, ITEMERS, RANKERS, tryNight, FEEDS, feedsLeft, mayFeed, tryFeed, tryDrop, holdPlan, upOf, REST, restOf, GROW, GROW2, GROW3, KISHO, POLAR, EDGE, SAPS, RMULT, RBASE, RINGERS, HALFERS, RSTEP, LEAF, leafOf, halfOf, amt, amh, COMP_MAX, canBurn, burnPlan, feed, WAVE, SHADE, bellNight, starPlan, starUp, KIKO_ITEMS, upItem, itemText, sell, sellValue, sellHand, reroll, toggleFreeze, levelUp, move, pickDiscover, useSkill,

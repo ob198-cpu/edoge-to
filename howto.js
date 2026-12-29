@@ -36,7 +36,7 @@ window.buildHowto = function (E, ui) {
 
     { t: 'あなたの体力（HP）を守る',
       p: say(['勝ちと引き分けでは減りません。'], ['8人で戦い、最後の1人まで残れば優勝です。']),
-      s: `<div class="hs hlife">${face(E.START_HP, `はじめは${E.START_HP}`)}${arrow()}${face(E.START_HP - 9, '負けると減る', 'hurt')}${arrow()}${face(0, '0になると脱落', 'dead')}</div>` },
+      s: `<div class="hs hlife">${face(E.LEVELS.easy.hp, 'はじめ')}${arrow()}${face(E.LEVELS.easy.hp - 9, '負けると減る', 'hurt')}${arrow()}${face(0, '0になると脱落', 'dead')}</div>` },
 
     { t: 'アイテムを使う',
       p: say(['アイテムもお店に並びます。', '使えるのは1回だけです。'], ['使い方は2つ。', 'どちらなのかは、札に書いてあります。']),

@@ -28,10 +28,11 @@ window.buildRules = function (E, ui) {
       <p class="lead">8人の団長が、夜ごとに「お店」と「戦い」をくり返します。体力がなくなると脱落。最後まで残れば優勝です。相手の7人はコンピューターです。</p>
       <ol class="flow"><li><b>お店</b>コインで団員とアイテムをそろえ、舞台に並べます。</li><li><b>戦い</b>「戦いへ」を押すと始まります。攻撃する相手は、オートなら自動で決まり、マニュアルなら自分で選びます。</li><li><b>決着</b>負けた側の団長だけが体力を失い、次の夜へ進みます。</li></ol>
       <h3>はじめに</h3>
-      <ol><li>難易度と、「禁止カード」の枚数を、別々にえらびます。</li><li>えらんだ枚数だけ、「禁止カード」がランダムに配られます。</li><li>3人の候補から、団長を1人えらびます。体力はふつう${E.START_HP}で、多い団長は${[...new Set(Object.values(E.CAPTAINS).map(c => c.hp).filter(Boolean))].sort((a, b) => a - b).join('か')}です。</li></ol>
+      <ol><li>難易度、「禁止カード」の枚数、自分と相手の開始コインを、別々にえらびます。</li><li>えらんだ枚数だけ、「禁止カード」がランダムに配られます。</li><li>3人の候補から、団長を1人えらびます。体力はふつう${E.START_HP}で、多い団長は${[...new Set(Object.values(E.CAPTAINS).map(c => c.hp).filter(Boolean))].sort((a, b) => a - b).join('か')}です。「${E.LEVELS.easy.name}」では、それより少ない団長も${E.LEVELS.easy.hp}で始まります。</li></ol>
       <h3>コイン</h3>
       <p>団員やアイテムを手に入れるためのお金です。夜のはじめに、決まった枚数をもらえます。使い残しは次の夜へ持ちこせません。</p>
       ${table(['夜'].concat([1, 2, 3, 4, 5, 6, 7].map(String), '8から'), [['コイン'].concat([1, 2, 3, 4, 5, 6, 7, 8].map(gold))], 'num')}
+      <p>これは、開始コインが${E.PURSE}枚のときの表です。何枚で始めても、毎晩1枚ずつ増えて、${E.PURSE_MAX}枚で止まります。</p>
       <h3>考える時間</h3>
       <p>時間の制限はありません。ページを閉じたり読みこみ直したりすると、そのゲームは消えます。</p>` },
 
@@ -279,22 +280,25 @@ window.buildRules = function (E, ui) {
       <div class="list">${Object.keys(S).map(id => `<section><span class="ic" ${img('s', id)}></span><div><h4>${esc(S[id].name)}</h4><p>${esc(ui.say(S[id].text))}</p></div><span class="meta">${S[id].gate ? '行商人だけ' : `ランク${S[id].rank}<b>${S[id].cost}</b>`}</span></section>`).join('')}</div>` },
 
     { t: '団長の力', h: () => `
-      <p class="lead">「いつも」の力は自動で働きます。「使う力」は、コインを払って1夜に1回使えます。名前の右は、はじめの体力です。</p>
+      <p class="lead">「いつも」の力は自動で働きます。「使う力」は、コインを払って1夜に1回使えます。名前の右は、はじめの体力です。「${E.LEVELS.easy.name}」では、${E.LEVELS.easy.hp}より少ない団長も${E.LEVELS.easy.hp}で始まります。</p>
       <div class="list">${Object.keys(E.CAPTAINS).map(id => { const c = E.CAPTAINS[id]; return `<section>${por(id)}<div><h4>${esc(c.name)}<i class="php${E.hpOf(id) > E.START_HP ? ' up' : ''}">体力${E.hpOf(id)}</i></h4><p>${esc(ui.say(c.text))}</p></div><span class="meta">${c.skill ? `使う力<b>${c.skill.cost}</b>` : 'いつも'}</span></section>`; }).join('')}</div>` },
 
     { t: '難易度と禁止カード', h: () => `
-      <p class="lead">下へ行くほど、相手が手ごわくなります。「禁止カード」の枚数は、難易度とは別にえらべます。</p>
-      ${table(['難易度', '内容'], Object.keys(E.LEVELS).map(k => { const l = E.LEVELS[k]; return ['<span class="nw">' + l.name + '</span>', l.say.replace(/<br[^>]*>/g, '')]; }))}
+      <p class="lead">下へ行くほど、相手が手ごわくなります。「禁止カード」の枚数と「開始コイン」は、難易度とは別にえらべます。</p>
+      ${table(['難易度', '内容'], Object.keys(E.LEVELS).map(k => { const l = E.LEVELS[k]; return ['<span class="nw">' + l.name + '</span>', l.say.replace(/<br[^>]*>/g, '') + (l.hp ? `<br>あなたの体力は${l.hp}で始まります（もともと多い団長は、そのまま）。相手は${E.START_HP}です（「${E.CAPTAINS.gon.name}」だけ${E.CAPTAINS.gon.hp}）。` : '')]; }))}
       <h3>難易度の開き方</h3>
-      <p>はじめにえらべるのは「${LV0.name}」だけです。開いている中でいちばん上の難易度で優勝すると、1つ上が開きます。禁止カードの枚数は問いません。</p>
+      <p>はじめにえらべるのは「${LV0.name}」だけです。開いている中でいちばん上の難易度で優勝すると、1つ上が開きます。禁止カードの枚数と、開始コインは問いません。</p>
       <ul><li>開いた難易度は、いつでもえらべます。</li><li>記録は、遊んだスマホやパソコンごとに残ります。</li><li>友達とあそぶときは、部屋を作った人が開いた難易度からえらびます。コンピューターが1人でも入っていれば、優勝した人の次の難易度が開きます。</li></ul>
       <h3>分析の画面</h3>
       <p>難易度をえらぶ画面の「分析」を押すと、成績を表やグラフで見られます。</p>
       <ul><li><b>自分</b>: 最後まで終えた対戦から数えます。記録は、遊んだスマホやパソコンごとに、新しいほうから1000試合まで残ります。「リセット」を押すと、成績と履歴を全部消せます。</li><li><b>コンピューター</b>: 何千回も遊ばせた結果です。カードを直したあとは、測り直すまで前の版の数が出ます。種族の相性や、よく勝つ団員がわかります。</li></ul>
+      <h3>開始コイン</h3>
+      <p>第1夜にもらうコインです。難易度をえらぶ画面で、自分と相手を別々に、${E.PURSE}〜${E.PURSE_MAX}枚からえらべます。次の夜からは1枚ずつ増えて、${E.PURSE_MAX}枚で止まります。</p>
+      <ul><li><b>自分を増やす</b>: やさしくなります。</li><li><b>相手を増やす</b>: 手ごわくなります。7人全員のコインが増えます。</li><li>ストーリーと、友達とあそぶときは、変えられません。</li></ul>
       <h3>相手のコイン</h3>
-      <p>どの難易度でも、第3夜から毎晩、コンピューターの相手だけ、配られるコインが${-E.LEVELS.normal.foe}枚少なくなります。あなたと友達のコインは減りません。難易度で変わるのは、相手の腕前だけです。</p>
+      <p>どの難易度でも、第3夜から毎晩、コンピューターの相手だけ、配られるコインが${-E.LEVELS.normal.foe}枚少なくなります。あなたと友達のコインは減りません。</p>
       ${table(['夜'].concat([1, 2, 3, 4, 5, 6, 7].map(String), '8から'), [['あなた'].concat([1, 2, 3, 4, 5, 6, 7, 8].map(gold)), ['相手'].concat([1, 2, 3, 4, 5, 6, 7, 8].map(n => gold(n) + (n >= 3 ? E.LEVELS.normal.foe : 0)))], 'num')}
-      <p>団長の力や売ったお金で増える分は、これに足されます。</p>
+      <p>どちらも、開始コインが${E.PURSE}枚のときの表です。団長の力や売ったお金で増える分は、これに足されます。</p>
       <h3>手ごわい相手への備え</h3>
       <p>「${E.LEVELS.normal.name}」から上の相手は、あなたの旅団を見て、作戦を変えてきます。</p>
       <ul><li><b>攻撃</b>: 倒されやすい団員と、攻撃力の高い団員がねらわれます。守りたい団員がいるときは、「かばう」を持つ団員も舞台に出します。</li><li><b>並び順</b>: 前の夜のあなたの並びに、勝ちやすい順で並べてきます。並べ方を変えると、読まれにくくなります。</li><li><b>種族</b>: 相手どうしは、できるだけちがう種族を集めます。相手が集めていない種族は、お店に残りやすくなります。</li><li><b>コイン</b>: いらない団員は売り、コインが足りない夜は、良い団員を取り置きます。あなたも同じことができます。</li></ul>
@@ -303,7 +307,7 @@ window.buildRules = function (E, ui) {
       <h3>禁止カード 全${Object.keys(E.BANS).length}種</h3>
       <p>枚数は、「なし」から${E.CARDS[E.CARDS.length - 1]}枚まで、好きにえらべます。どれになるかはランダムです。最後の夜まで、あなただけに働きます（友達との対戦では、部屋の全員）。</p>
       <p>${E.BAN_SHOP.map(k => `「${E.BANS[k].name}」`).join('')}は、重なると勝てなくなるので、合わせて1枚までしか出ません。</p>
-      <div class="list">${Object.keys(E.BANS).map(k => `<section><span class="ic" style="background-image:url(img/b_${k}.webp)"></span><div><h4>${esc(E.BANS[k].name)} 禁止</h4><p>${esc(ui.say(E.BANS[k].text))}</p></div></section>`).join('')}</div>
+      <div class="list">${Object.keys(E.BANS).map(k => `<section><span class="ic" style="background-image:url(img/b_${k}.webp)"></span><div><h4>${esc(E.BANS[k].name)} 禁止</h4><p>${esc(ui.say(E.BANS[k].text))}${k === 'captain' ? `「${E.LEVELS.easy.name}」では、体力${E.hpFor(null, 'easy', true)}です。` : ''}</p></div></section>`).join('')}</div>
 ` },
 
     { t: 'ストーリー', h: () => `
