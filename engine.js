@@ -26,39 +26,39 @@ const TRAITS = {
   ushio:  '「護符」が割れるたび、ずっと+3/+3。',
   homura: 'この団員にほかの団員を重ねると、くべる（1夜に何回でも）。くべるたび、さらに+2/+2。炭が7大きくなるごとに、+80/+80ずつ増える。',
   kage:   '倒れるたび、ずっと+4/+4。',
-  hoshi:  '舞台に出すと、「握り飯」を1枚得る。1夜に1回、コイン1枚で「アイテム強化」+（ランク×75）%。',
+  hoshi:  '舞台に出すと、「握り飯」を1枚得る。1夜に1回、コイン1枚で「アイテム強化」+（ランク×100）%。',
   all:    'どの種族としても数え、6種族の力をすべて持つ。「護符」「腐食」などの技能は持てない。'
 };
 const RACES = Object.keys(CLANS).filter(c => c !== 'none' && c !== 'all');
 
 const KEYWORDS = {
-  guard:  { name: 'かばう', desc: '敵の攻撃を、先に受ける。攻撃されたときは、ダメージが半分（「腐食」の分は半分にならない）。自分から攻撃したときは、そのまま受ける。もう1度付与されると「超かばう」になり、敵の全体攻撃も1人で受ける。' },
-  ward:   { name: '護符',   desc: '最初に受けるダメージを0にする。もう1度付与されると「超護符」になり、2回防ぐ。' },
-  venom:  { name: '腐食',   desc: '攻撃し合った相手に、今の体力の半分を追加でダメージ。「かばう」でも減らない。「護符」で防げる。もう1度付与されると「超腐食」になり、半分が4分の3になる。' },
-  twin:   { name: '連撃',   desc: '2回続けて攻撃する。1回目はダメージを受けない。もう1度付与されると「超連撃」になり、3回続けて攻撃する。' },
-  cleave: { name: '薙ぎ払い', desc: 'ねらった相手の両隣にも、同じダメージ。もう1度付与されると「超薙ぎ払い」になり、攻撃が「全体攻撃」になる。' },
-  revive: { name: '怨恨',   desc: '倒れると、1度だけ体力1で復活する。持っていた「護符」も戻る。もう1度付与されると「超怨恨」になり、2回まで復活する。' }
+  guard:  { name: 'かばう', desc: '他の団員のダメージを代わりに受けます。その時のダメージは半分になります（「腐食」のダメージは半分になりません）。自分から攻撃したときのダメージは減りません。もう一度付与されると「超かばう」になり、敵の全体攻撃も1人で受けます。' },
+  ward:   { name: '護符',   desc: '最初に受けるダメージを0にします。もう一度付与されると「超護符」になり、2回防ぐことができます。' },
+  venom:  { name: '腐食',   desc: '攻撃し合った相手に、今の体力の半分のダメージを追加で与えます。相手が「かばう」を持っていてもダメージは減りません。「護符」を持っていると防がれます。もう一度付与されると「超腐食」になり、半分が4分の3になります。' },
+  twin:   { name: '連撃',   desc: '2回続けて攻撃します。1回目の攻撃ではダメージを受けません。もう一度付与されると「超連撃」になり、3回続けて攻撃します。' },
+  cleave: { name: '薙ぎ払い', desc: '攻撃した相手の両隣にも同じダメージを与えます。もう一度付与されると「超薙ぎ払い」になり、攻撃が「全体攻撃」になります。' },
+  revive: { name: '怨恨',   desc: '倒れても1度だけ体力1で復活します。持っていた「護符」も元に戻ります。もう一度付与されると「超怨恨」になり、2回まで復活します。' }
 };
 const TERMS = {   // 技能ではない言葉の説明
-  join: { name: '合体',   desc: 'お店か控えの機巧を、舞台の機巧に重ねると1体になる。重ねたほう（素材）の攻撃力も体力も力も、全部追加される。' },
-  blast: { name: '全体攻撃', desc: '敵全員に同時にダメージ。「護符が割れるたび」の力は働かせない。「超かばう」がいると、その1人だけが受ける。' },
-  burn: { name: 'くべる', desc: '団員を1人燃やして、その攻撃力と体力と技能（「かばう」のほか）を、全部得る。1夜に何回でもできる。' },
-  sumi: { name: '炭', desc: '焔族にくべるための団員。3人くべるごとに、攻撃力と体力が1ずつ大きくなって出てくる。' },
-  bond: { name: '結束', desc: '舞台に同じ種族が4人で、種族の力が2倍。6人で4倍。機巧は1.2倍と1.5倍。' },
-  comp: { name: 'これを強化する',   desc: '力が働くたびに、同じ力の効き目が大きくなる。' },
-  rest: { name: '土中育成', desc: '控えに置くと、毎晩、年輪を「お店のランク×2」増やし、自分の攻撃力と体力も年輪の数だけ増える。' },
-  ring: { name: '年輪',   desc: '場に1つだけたまる数。たまるほど、森霊の力で増える攻撃力と体力が、全部大きくなる。団員を売っても減らない。' }
+  join: { name: '合体',   desc: '出店か控えの機巧を舞台の機巧に重ねると、合体して1体になります。重ねたほう（素材）の攻撃力と体力、技能、力がすべて加わります。' },
+  blast: { name: '全体攻撃', desc: '敵全員に同時にダメージを与えます。「護符」が割れても「護符が割れるたび」の力は働きません。相手に「超かばう」を持った団員がいると、その団員だけがダメージを受けます。' },
+  burn: { name: 'くべる', desc: '団員を1人燃やして、その攻撃力と体力、技能（「かばう」以外）をすべて自分に加えます。1夜に何度でもできます。' },
+  sumi: { name: '炭', desc: '焔族にくべるための団員です。3人くべるごとに、次に出てくる炭の攻撃力と体力が1ずつ大きくなります。' },
+  bond: { name: '結束', desc: '舞台に同じ種族が4人そろうと、その種族の力が2倍になります。6人そろうと4倍です。機巧だけは1.2倍と1.5倍になります。' },
+  comp: { name: 'これを強化する',   desc: 'この力が働くたびに、次に働くときの効果が大きくなります。' },
+  rest: { name: '土中育成', desc: '控えに置いておくと、毎晩年輪が「出店のランク×2」ずつ増えます。そのあとに自分の攻撃力と体力も年輪の数だけ増えます。' },
+  ring: { name: '年輪',   desc: '舞台全体で1つだけたまる数です。たまるほど、森霊の力で増える攻撃力と体力が大きくなります。団員を売っても減りません。' }
 };
-TERMS.guard2 = { name: '超かばう', desc: '敵の全体攻撃を打ち消し、自分だけがダメージを受ける。敵の攻撃は先に受け、攻撃されたときのダメージは半分。' };
-TERMS.venom2 = { name: '超腐食', desc: '攻撃し合った相手に、今の体力の4分の3を追加でダメージ。「かばう」でも減らない。「護符」で防げる。' };
-TERMS.rise2 = { name: '超怨恨', desc: '倒れると体力1で復活する。2回まで復活できる。' };
-TERMS.ward2 = { name: '超護符', desc: 'ダメージを2回まで0にする。「護符」が割れるのも2回と数える。' };
-TERMS.twin2 = { name: '超連撃', desc: '3回続けて攻撃する。1回目と2回目はダメージを受けない。' };
-TERMS.cleave2 = { name: '超薙ぎ払い', desc: '攻撃が「全体攻撃」になり、敵全員に同じダメージ。打ち返してくるのは、ねらった相手だけ。' };
-TERMS.wave = { name: '潮の力', desc: '「護符」が割れるたびに、潮族がずっと増える量。はじめは3。「網元の見習い」「渦潮の踊り子」「真珠商の女将」「海神の使い」「大店の番頭」「深淵の大だこ」が増やす。「しおまねき」は、攻撃力だけを増やす。' };
-TERMS.shade = { name: '影の力', desc: '倒れるたびに、影がずっと増える量。はじめは4。「こうもり見習い」「墓守りフクロウ」「影踏み童子」「提灯おばけ」「影縫い」「夜鷹」「泣き女」「影武者」が増やす。' };
-TERMS.mk = { name: '「店の機巧」', desc: '舞台の機巧にアイテムを使うたびに増える、お店の機巧の強化。' };
-TERMS.up = { name: 'アイテム強化', desc: 'アイテムで上がる攻撃力と体力が、この%だけ増える。' };
+TERMS.guard2 = { name: '超かばう', desc: '敵の「全体攻撃」を1人だけで受けて、他の味方を守ります。「かばう」と同じように他の団員のダメージを代わりに受けて、その時のダメージは半分になります。' };
+TERMS.venom2 = { name: '超腐食', desc: '攻撃し合った相手に、今の体力の4分の3のダメージを追加で与えます。相手が「かばう」を持っていてもダメージは減りません。「護符」を持っていると防がれます。' };
+TERMS.rise2 = { name: '超怨恨', desc: '倒れても体力1で復活します。2回まで復活します。' };
+TERMS.ward2 = { name: '超護符', desc: 'ダメージを2回まで0にします。「護符」が割れるたびに働く力も2回働きます。' };
+TERMS.twin2 = { name: '超連撃', desc: '3回続けて攻撃します。1回目と2回目の攻撃ではダメージを受けません。' };
+TERMS.cleave2 = { name: '超薙ぎ払い', desc: '攻撃が「全体攻撃」になり、敵全員に同じダメージを与えます。打ち返してくるのは攻撃した相手だけです。' };
+TERMS.wave = { name: '潮の力', desc: '「護符」が割れるたびに、その潮族の攻撃力と体力がずっと増える量です。はじめは3です。「網元の見習い」「渦潮の踊り子」「真珠商の女将」「海神の使い」「大店の番頭」「深淵の大だこ」の力で大きくなります。「しおまねき」は攻撃力だけを大きくします。' };
+TERMS.shade = { name: '影の力', desc: '影が倒れるたびに、その影の攻撃力と体力がずっと増える量です。はじめは4です。「こうもり見習い」「墓守りフクロウ」「影踏み童子」「提灯おばけ」「影縫い」「夜鷹」「泣き女」「影武者」の力で大きくなります。' };
+TERMS.mk = { name: '「店の機巧」', desc: '舞台の機巧にアイテムを使うたびに、出店に並ぶ機巧が強くなる量です。' };
+TERMS.up = { name: 'アイテム強化', desc: 'アイテムで上がる攻撃力と体力が、この%の分だけ多くなります。' };
 const KW = ['guard', 'ward', 'venom', 'twin', 'cleave', 'revive'];
 /* 持っている技能がもう1度付くと「超」になる（ご指定 2026-12-28）。from: 技能を受けつぐときの、もとの団員 */
 const SUP = { guard: 'guard2', ward: 'ward2', venom: 'venom2', twin: 'twin2', cleave: 'cleave2', revive: 'rise2' }, SUPS = Object.keys(SUP).map(k => SUP[k]);
@@ -125,7 +125,7 @@ function starPlan(g, p) {   // 次にアイテムを強くする星霊（1夜に
 }
 function starUp(g, p) {
   const s = starPlan(g, p);
-  if (!s) return p.board.some(u => isC(u, 'hoshi')) ? '今夜は、舞台の星霊全員がアイテムを強くしました' : '舞台に星霊がいません';
+  if (!s) return p.board.some(u => isC(u, 'hoshi')) ? '舞台の星霊全員が、今夜のアイテム強化を終えています' : '舞台に星霊がいません';
   if (p.gold < s.cost) return 'コインが足りません';
   p.gold -= s.cost; if (smithOf(p)) p.smithN = g.turn; if (s.uid) p.board.find(u => u.uid === s.uid).starNight = g.turn; addItemUp(p, s.pct);
   return null;
@@ -150,7 +150,7 @@ const mayFeed = (p, f) => f.id === 'sumi' || feedsLeft(p) > 0;
 function feed(g, p, zone, i, uid) {   // 控えか舞台の団員を、舞台の焔族に重ねて燃やす
   const L = zone === 'board' ? p.board : p.hand, f = L[i], t = p.board.find(u => u.uid === uid);
   if (!f || !t) return '団員がいません';
-  if (!canBurn(f, t)) return 'くべられるのは、舞台の焔族に重ねたときだけです';
+  if (!canBurn(f, t)) return '舞台の焔族に重ねるとくべることができます';
   if (!mayFeed(p, f)) return `団員をくべられるのは、1夜に${FEEDS}回までです。`;
   L.splice(i, 1); if (f.id !== 'sumi') p.fed = (p.fed || 0) + 1; burn(g, p, t, f); prize(g, p, f); return null;
 }
@@ -895,7 +895,7 @@ function settleHand(g, p) {
 }
 function refuse(g, p, i) { const c = p.wait && p.wait[i || 0]; if (!c) return '受け取り待ちの札はありません'; p.wait.splice(i || 0, 1); toPool(g, c); if (!p.wait.length) p.wait = null; return null; }
 /* 控えのアイテムを捨てる。控えがいっぱいで、もらう物・買う物が入らないときだけ。コインはもらえない */
-function toss(g, p, i) { const c = p.hand[i]; if (!c || !c.sp) return '捨てられるのは、控えのアイテムだけです'; if (p.hand.length < handMax(p) && !(p.wait && p.wait.length)) return '控えに空きがあります'; p.hand.splice(i, 1); return null; }
+function toss(g, p, i) { const c = p.hand[i]; if (!c || !c.sp) return '捨てることができるのは控えのアイテムだけです'; if (p.hand.length < handMax(p) && !(p.wait && p.wait.length)) return '控えにはまだ空きがあります'; p.hand.splice(i, 1); return null; }
 const dropWait = (g, p) => { while (p.wait) refuse(g, p, 0); };
 function giveSpell(g, p, sid) { if (!sid || ban(p, 'item')) return; take(g, p, { uid: 's' + (g.uidc++), sp: sid }); }
 /* お店のランクに近いアイテムほど出やすい */
@@ -1249,12 +1249,12 @@ function buy(g, p, i, onStage, onto) {
   const u = p.shop[i];
   if (!u) return '団員がいません';
   const cost = buyCost(p, u);
-  if (buyFull(p)) return `「まとめ買い 禁止」のため、1夜に雇えるのは${BAN_BUY}人までです`;
+  if (buyFull(p)) return `「まとめ買い 禁止」のため、1夜に雇うことができるのは${BAN_BUY}人までです`;
   if (onStage && !onto && !canPlay(p, u)) onStage = false;
   if (p.gold < cost) return 'コインが足りません';
   if (p.hand.length >= handMax(p)) {
     const same = x => isUnit(x) && x.id === u.id && !x.golden, merge = !ban(p, 'kiwami') && p.hand.some(same) && p.hand.concat(p.board).filter(same).length >= 2;   // 3人そろえば1枚にまとまる
-    if (!merge && !(onStage && (p.board.length < boardMax(p) || onto))) return HAND_FULL + (p.board.length < boardMax(p) ? '舞台に直接置けば雇えます。' : '控えの札を使うか、売るか、捨ててください。');
+    if (!merge && !(onStage && (p.board.length < boardMax(p) || onto))) return HAND_FULL + (p.board.length < boardMax(p) ? '出店から舞台に直接引っ張ると雇うことができます。' : '控えの札を使うか、売るか、捨てて空きを作ってください。');
   }
   p.gold -= cost;
   if (p.freeBuy > 0) p.freeBuy--; p.bought = (p.bought || 0) + 1;
@@ -1270,7 +1270,7 @@ function buySpell(g, p) {
   if (!p.spell) return 'アイテムがありません';
   const s = SPELLS[p.spell];
   if (p.gold < s.cost) return 'コインが足りません';
-  if (p.hand.length >= handMax(p)) return HAND_FULL + (s.target ? '団員に直接重ねれば、買ってすぐ使えます。' : '舞台に直接置けば、買ってすぐ使えます。');
+  if (p.hand.length >= handMax(p)) return HAND_FULL + (s.target ? '団員に直接重ねると、買ってすぐに使えます。' : '舞台に直接引っ張ると、買ってすぐに使えます。');
   p.gold -= s.cost;
   giveSpell(g, p, p.spell);
   p.spell = null;
@@ -1279,11 +1279,11 @@ function buySpell(g, p) {
 
 function aimSpell(p, sid, targetUid) {   // 使う相手を調べる。{ t } か { err } を返す
   const s = SPELLS[sid];
-  if (gateDone(p, sid)) return { err: 'この関所は、もう働いています' };
+  if (gateDone(p, sid)) return { err: 'この関所の効果はもう働いています' };
   if (s.target !== 'ally') return { t: null };
   const t = p.board.find(u => u.uid === targetUid);
   if (!t) return { err: '舞台の団員に重ねると使えます' };
-  return s.ok && !s.ok(t) ? { err: s.ok === holds ? `${D[t.id].name}は「全種族」なので、${(s.text.match(/「[^」]+」/) || ['技能'])[0]}を持てません` : 'その団員には使えません' } : { t: t };
+  return s.ok && !s.ok(t) ? { err: s.ok === holds ? `${D[t.id].name}は「全種族」なので${(s.text.match(/「[^」]+」/) || ['技能'])[0]}を持つことができません` : 'その団員には使えません' } : { t: t };
 }
 /* 2回目も効くアイテム。お店を替える鈴と、変化の七宝は入れない。技能を付けるものは、2回目で「超」になる */
 const STACK = ['onigiri', 'toishi', 'kinotate', 'hesokuri', 'kubiwa', 'nefuda', 'ozara', 'hoshisuna', 'utsushie', 'ryuhige', 'senryo', 'dokubin', 'omamori', 'waraji', 'hane'];
@@ -1366,14 +1366,14 @@ function join(g, p, u, t) {
 function merge(g, p, handIdx, targetUid) {   // 控えの機巧を、舞台の機巧に重ねる
   const u = p.hand[handIdx], t = p.board.find(x => x.uid === targetUid);
   if (!u || !t) return '団員がいません';
-  if (!canJoin(u, t)) return '合体できるのは、機巧どうしだけです';
+  if (!canJoin(u, t)) return '合体できるのは機巧どうしだけです';
   p.hand.splice(handIdx, 1); join(g, p, u, t); enter(g, p, u, t);
   return null;
 }
 function mergeBoard(g, p, i, targetUid) {   // 舞台の機巧どうしを合体する
   const u = p.board[i], t = p.board.find(x => x.uid === targetUid);
   if (!u || !t) return '団員がいません';
-  if (!canJoin(u, t)) return '合体できるのは、機巧どうしだけです';
+  if (!canJoin(u, t)) return '合体できるのは機巧どうしだけです';
   p.board.splice(i, 1); join(g, p, u, t);
   return null;
 }
@@ -1382,7 +1382,7 @@ function pickDiscover(g, p, i) {
   if (!p.discover) return '選べるものがありません';
   const id = p.discover[i];
   if (!id) return '選べません';
-  if (p.peddler && SPELLS[id] && gateHeld(p, id)) return gateDone(p, id) ? 'この関所は、もう働いています' : 'この関所は、もう持っています';
+  if (p.peddler && SPELLS[id] && gateHeld(p, id)) return gateDone(p, id) ? 'この関所の効果はもう働いています' : 'この関所はもう持っています';
   p.discover = (p.discoverQ && p.discoverQ.shift()) || null; p.peddler = 0;
   if (SPELLS[id]) { take(g, p, { uid: 's' + (g.uidc++), sp: id }); return null; }
   g.pool[id]--;
@@ -1406,7 +1406,7 @@ function sellFrom(g, p, L, i) {
 }
 
 function reroll(g, p) {
-  if (ban(p, 'reroll')) return '「入れ替え 禁止」のため、入れ替えられません';
+  if (ban(p, 'reroll')) return '「入れ替え 禁止」のため、入れ替えることはできません';
   if (p.freeRerolls > 0) p.freeRerolls--;
   else if (p.gold >= COST_REROLL) p.gold -= COST_REROLL;
   else return 'コインが足りません';
@@ -1433,7 +1433,7 @@ const handRoom = p => p.hand.length < handMax(p) && !(p.wait && p.wait.length);
 function toHand(g, p, i) {
   const u = p.board[i];
   if (!u) return '団員がいません';
-  if (!handRoom(p)) return HAND_FULL + (p.hand.some(isUnit) ? '控えの団員となら、入れ替えられます。' : '');
+  if (!handRoom(p)) return HAND_FULL + (p.hand.some(isUnit) ? '控えの団員に重ねると入れ替えることができます。' : '');
   p.board.splice(i, 1); u.been = true; p.hand.push(u);
   return null;
 }
@@ -1458,7 +1458,7 @@ function useSkill(g, p, targetUid) {
   const sk = capOf(p.cap).skill;
   if (ban(p, 'captain')) return '「団長の力 禁止」のため、使えません';
   if (!sk) return 'この団長の力は自動で働きます';
-  if (p.skillUsed) return '団長の力は1ターンに1回です';
+  if (p.skillUsed) return '団長の力を使えるのは1夜に1回です';
   if (p.gold < sk.cost) return 'コインが足りません';
   let t = null;
   if (sk.target === 'ally') { t = p.board.find(u => u.uid === targetUid); if (!t) return '舞台の団員を選んでください'; }
@@ -1908,7 +1908,7 @@ function upOf(u, p) {
   if (!(u.id in STEP)) return null;
   const k = u.golden ? 2 : 1, top = u.id === 'kenja' ? 1e9 : topOf(u), r = Math.min(top, k * rateOf(u.id, u, p));
   const Y = u.id === 'shiro' ? v => String(v / 100) : X;   // からくり城だけは、素材の何倍か
-  return { now: Y(r), next: Y(Math.min(top, r + k * STEP[u.id])), step: String(k * STEP[u.id] / 100), full: r >= top, lo: k * (LO[u.id] || 0), base: Y(k * RATE[u.id]), cap: u.id === 'kenja' ? '' : u.id === 'dancho' ? `${X(topOf(u))}倍まで。増えた分は、その戦いのあいだだけ。` : u.id === 'shiro' ? `素材の${COMP_MAX / 100}倍まで。` : `この力で1人が1夜に増えるのは、${X(topOf(u))}倍まで。`, sap: SAPS.includes(u.id) ? [k * SAP / 100, p ? k * sapOf(p) / 100 : 0] : null };
+  return { now: Y(r), next: Y(Math.min(top, r + k * STEP[u.id])), step: String(k * STEP[u.id] / 100), full: r >= top, lo: k * (LO[u.id] || 0), base: Y(k * RATE[u.id]), cap: u.id === 'kenja' ? '' : u.id === 'dancho' ? `${X(topOf(u))}倍まで。増えた分はその戦闘の間だけです。` : u.id === 'shiro' ? `素材の${COMP_MAX / 100}倍まで。` : `この力で1人が1夜に増えるのは、${X(topOf(u))}倍まで。`, sap: SAPS.includes(u.id) ? [k * SAP / 100, p ? k * sapOf(p) / 100 : 0] : null };
 }
 function compOf(p, u) {
   const B = p.board, k = m(u), big = L => L.reduce((a, x) => (a && a.atk + a.hp >= x.atk + x.hp ? a : x), null);
