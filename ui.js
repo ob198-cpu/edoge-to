@@ -1,6 +1,7 @@
 /* エドロワ — 画面と操作 v2 */
 (function () {
 'use strict';
+if (window.HOSHI_OK && !window.HOSHI_OK()) return;   // 部品が届いていないときは始めない（index.html が読みなおして、もう一度ここを呼ぶ）
 const E = window.Engine, D = E.DEFS, S = E.SPELLS, Sfx = window.Sfx;
 const sndAt = (el, v) => { const r = el && el.getBoundingClientRect(); return { x: r ? r.left + r.width / 2 : undefined, v: v }; };   // 音も、その札のある側から鳴らす
 const app = document.getElementById('app');
