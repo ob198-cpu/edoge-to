@@ -10,47 +10,44 @@ window.buildHowto = function (E, ui) {
   const C = E.COST_BUY, coin = n => `<span class="hcoin">コイン${n}枚</span>`;
   const m = E.DEFS.hibana, e = E.DEFS.kinoko;
   const face = (hp, cap, cls) => `<figure class="hface ${cls || ''}"><span class="hpic">${por('asa')}<span class="hpb">${hp}</span></span><figcaption>${cap}</figcaption></figure>`;
+  const nw = (...a) => a.map(x => `<span class="nw">${x}</span>`).join('');
   const call = (k, t, p) => `<div class="hcall c-${k}"><b>${t}</b><span>${p}</span></div>`;
-  const say = (...lines) => lines.map(l => l.map(x => `<span class="ph">${x}</span>`).join('')).join('<br>');   // 文の途中で改行しない
 
+  const gold = unit('hinoko', { x: { golden: true, atk: E.DEFS.hinoko.atk * 2, hp: E.DEFS.hinoko.hp * 2 } });
   return [
-    { t: 'お店で団員を雇う',
-      p: say(['上の「お店」の札を下の「舞台」へ引っぱると、', 'あなたの団員になります。'], [`1人につきコイン${C}枚、無所属は${E.COST_NONE}枚。`, 'コインは毎晩もらえます。']),
-      s: `<div class="hs hboard"><i class="hlb top">お店</i><i class="hlb bot">自分の舞台</i>
+    { t: 'お店で団員を雇う', p: '上のお店側にある赤い札が団員です。団員を自分の舞台である青いエリアに引っ張ってみましょう。<br>自分の舞台に入った団員は新しく使うことができるようになります。購入に必要なコインは札の下に表示されます。',
+      s: `<div class="hs hboard hbuy"><i class="hlb top">お店</i><i class="hlb bot">自分の舞台</i>
         <div class="hrow top">${unit('noraneko', { price: E.costOf('noraneko') })}<span class="hslot"></span>${unit('kinoko', { price: E.costOf('kinoko') })}</div>
         <div class="hrow bot"><span class="hslot"></span></div>${arrow('down')}${coin(C)}
         <div class="hmove">${unit('hinoko', { price: E.costOf('hinoko') })}${finger}</div></div>` },
-
-    { t: '札の見方',
-      p: () => (ui.touch() ? '札を押すと、くわしい説明が出ます。' : '札にマウスを重ねると、くわしい説明が出ます。'),   // ペンの付いたスマホは「マウスあり」と名乗るので、実際に何で押したかで決める
+    { t: '札の見方', p: () => (ui.touch() ? '札を押すと詳しい説明が表示されます。' : '札にマウスを重ねると詳しい説明が表示されます。'),   // ペンの付いたスマホは「マウスあり」と名乗るので、実際に何で押したかで決める
       s: `<div class="hs hread">${unit('monban', { price: E.costOf('monban'), tip: 'd:monban' })}
-        ${call('tier', 'ランク', '強さの段階')}${call('kw', '特別な力', '「かばう」は、敵の攻撃を<br>先に受ける力')}
-        ${call('atk', '攻撃力', '相手に与えるダメージ')}${call('hp', '体力', '0になると倒れる')}${call('cost', '値段', '雇うコインの枚数')}</div>` },
-
-    { t: '「戦いへ」を押して戦う',
-      p: say(['押すと始まり、自動で進みます。', '「マニュアル」なら、相手を選べます。'], ['攻撃力の分、両方の体力が減ります。', '倒れた団員も、次の夜には戻ります。']),
+        ${call('tier', 'ランク', nw('この数字が', '大きくなるほど', '高級になり、', '高い出店のランクが', '必要になります'))}${call('kw', '技能', `<span class="ln">${nw('かばう：他の団員の', 'ダメージを', '代わりに', '受けます。')}</span><span class="ln">${nw('その時のダメージは', '半分になります。')}</span>`)}
+        ${call('atk', '攻撃力', nw('相手にダメージを', '与える量'))}${call('hp', '体力', nw('0になると', '倒れる'))}${call('cost', '値段', nw('雇う時に必要な', 'コインの枚数'))}</div>` },
+    { t: '舞台と控え', p: '舞台にいる団員が戦闘に参加します。戦闘で倒れた団員は次の夜に戻ってきます。<br>すぐに使わない団員やアイテムは控えに置いておくことができます。舞台と控えの団員はいつでも入れ替えることができます。',
+      s: `<div class="hs hdeck"><i class="hlb top">舞台</i><i class="hlb bot">控え</i><span class="hpanel"></span>
+        <div class="hrow top">${unit('hibana')}<span class="hslot"></span>${unit('kinoko')}</div>
+        <div class="hrow bot">${item('onigiri')}${unit('hinoko')}${unit('monban')}</div>
+        <span class="hgo up">${arrow()}<b>出す</b></span><span class="hgo back">${arrow()}<b>戻す</b></span></div>` },
+    { t: '戦闘画面', p: '戦闘開始を押すと戦闘画面へ進みます。戦闘画面には自動とマニュアルがあり、マニュアルを選ぶと好きな相手を選んで攻撃できます。相手に「かばう」を持った団員がいると先にその団員を倒す必要があります。',
       s: `<div class="hs hboard hfight"><i class="hlb top">相手</i><i class="hlb bot">自分</i>
         <div class="hrow top">${unit('noraneko')}<div class="hfoe">${unit('kinoko')}<b class="hpop">-${m.atk}</b></div>${unit('taimatsu')}</div>
         <div class="hrow bot">${unit('hinoko')}<div class="hhit">${unit('hibana')}<b class="hpop">-${e.atk}</b></div>${unit('monban')}</div>
-        <span class="gong ready">戦いへ</span></div>` },
-
-    { t: 'あなたの体力（HP）を守る',
-      p: say(['勝ちと引き分けでは減りません。'], ['8人で戦い、最後の1人まで残れば優勝です。']),
+        <span class="gong ready">戦闘<br>開始</span><span class="waysw"><i></i><span>自動</span><span>マニュアル</span></span></div>` },
+    { t: '勝利条件', p: '負けた団長は戦闘後に生き残った相手の団員のランクと出店のランクを足した分のダメージを受けます。戦闘を繰り返して相手の体力を0にすると相手を倒すことができます。自分の体力が0になる前にすべての相手を倒すと優勝です！',
       s: `<div class="hs hlife">${face(E.LEVELS.easy.hp, 'はじめ')}${arrow()}${face(E.LEVELS.easy.hp - 9, '負けると減る', 'hurt')}${arrow()}${face(0, '0になると脱落', 'dead')}</div>` },
-
-    { t: 'アイテムを使う',
-      p: say(['アイテムもお店に並びます。', '使えるのは1回だけです。'], ['使い方は2つ。', 'どちらなのかは、札に書いてあります。']),
+    { t: 'アイテムの使い方', p: 'アイテムを選択したり、引っ張って自分の団員に重ねるとアイテムを使用することができます。アイテムの効果はアイテムを選択するとみることができます。',
       s: `<div class="hs hpair"><section><h4>団員に重ねる</h4><div>${item('onigiri')}${arrow()}${unit('hinoko')}</div></section>
         <section><h4>舞台で使う</h4><div>${item('hesokuri')}${arrow()}<span class="hmini">舞台</span></div></section></div>` },
-
-    { t: '団員を強くする',
-      p: 'ランクを上げるのにも、コインを使います。',
-      s: `<div class="hs hpair hgrow"><section><h4>同じ団員を3人集める</h4><div><span class="hthree">${unit('hinoko')}${unit('hinoko')}${unit('hinoko')}</span>${arrow()}${unit('hinoko', { x: { golden: true, atk: E.DEFS.hinoko.atk * 2, hp: E.DEFS.hinoko.hp * 2 } })}</div><p>2倍強い「極」になる</p></section>
-        <section><h4>お店のランクを上げる</h4><div><span class="hstar">1</span>${arrow()}<span class="hstar big">2</span></div><p>強い団員がお店に並ぶ</p></section></div>` },
-
-    { t: '種族ごとに育て方が違う',
-      p: '同じ種族が4人、6人とそろうほど、その種族の力が強くなります。<br><button class="lnk" data-act="rules">詳しいルールを読む</button><button class="lnk gon" data-act="guideOn">チュートリアルをオンにする</button>',
-      s: `<div class="hs hkin">${[['kiko', 'アイテムと合体で巨大に'], ['mori', '毎晩育つ。「土中育成」で巨大に'], ['ushio', '「護符」が割れると育つ'], ['homura', '敵全員をまとめて攻撃'], ['kage', '倒れるほど育つ'], ['hoshi', 'アイテムを強化し、2回攻撃']].map(x => `<p><b style="--c:${x[0] === 'kage' ? '#b99cff' : E.CLANS[x[0]].col}">${E.CLANS[x[0]].name}</b><span>${x[1]}</span></p>`).join('')}</div>` }
+    { t: '出店のボタン', p: 'ランクを上げるのに必要なコインは毎晩1枚ずつ減ります。',
+      s: `<div class="hs hbtns"><p><span class="rankbtn"><span class="rk">1</span><span class="btn">ランクを上げる <b>${E.UP_COST[1]}</b></span></span><span class="hx">出店に並ぶ団員のランクが上がります。</span></p>
+        <p><span class="btn">入れ替え <b>${E.COST_REROLL}</b></span><span class="hx">出店の札をすべて新しい札に入れ替えることができます。</span></p>
+        <p><span class="btn">取り置き</span><span class="hx">出店の札を次の夜まで残しておくことができます。</span></p></div>` },
+    { t: '味方の団員を強くしよう！', p: '',
+      s: `<div class="hs hpair hgrow"><section><h4>同じ団員を3人集める</h4><div><span class="hthree">${unit('hinoko')}${unit('hinoko')}${unit('hinoko')}</span>${arrow()}${gold}</div><p>${nw('「極」になることでパワーアップ！')}<br>${nw('1つの枠で2倍の働きができるよ！')}</p></section>
+        <section><h4>出店のランクを上げる</h4><div><span class="hstar">1</span>${arrow()}<span class="hstar big">2</span></div><p>${nw('より強い団員が', '出店に並ぶようになる')}</p></section></div>` },
+    { t: '種族をそろえる', p: `舞台に同じ種族の団員が${E.BOND[0]}人、${E.BOND[1]}人とそろうと、その種族の力がどんどん強くなります。<br><button class="lnk" data-act="rules">詳しいルールを読む</button><button class="lnk gon" data-act="guideOn">チュートリアルをオンにする</button>`,
+      s: `<div class="hs hkin">${[['kiko', '合体とアイテムで強くなる'], ['mori', '夜が来るたびに強くなる'], ['ushio', '護符が割れるたびに強くなる'], ['homura', '炭や団員をくべて強くなる'], ['kage', '味方が倒れるたびに強くなる'], ['hoshi', 'アイテムの効果を高める']].map(x => `<p><b style="--c:${x[0] === 'kage' ? '#b99cff' : E.CLANS[x[0]].col}">${E.CLANS[x[0]].name}</b><span>${x[1]}</span></p>`).join('')}</div>` }
   ];
 };
 })();
