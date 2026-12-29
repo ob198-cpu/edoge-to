@@ -780,18 +780,24 @@ function storyHTML() {
 }
 function sceneLines() { const c = TL.chapters[tale.ch]; return tale.part === 'open' ? TL.opening : tale.part === 'end' ? TL.ending : c[tale.part]; }
 const sceneBg = () => (tale.part === 'open' ? 't0' : tale.part === 'end' ? 't8' : 't' + (tale.ch + 1));
+const SAYW = /(「?千夜灯」?(?:ごときと|[のがはを])?[、。！？]*|「種火」[のがはを]?[、。！？]*|残っているはず[、。！？]*|もう一度|いざ出発[、。！？]*|なかったっけ[、。！？]*|取りもどす[、。！？]*|分けてよ[、。！？]*|おれが鳴かなきゃ)/;
+const sayHTML = (tx, one) => tx.split(SAYW).map((s, k) => { const h = one ? Array.from(s).map(c => `<i>${esc(c)}</i>`).join('') : esc(s); return k % 2 ? `<wbr><span class="sayk">${h}</span><wbr>` : h; }).join('');
+function sayFit() {
+  const p = document.getElementById('sayT'), n = p && p.parentNode.querySelector('.nexts'); if (!n) return; p.parentNode.classList.remove('long');
+  const q = n.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(p); if (Array.from(r.getClientRects()).some(c => c.width && c.bottom > q.top && c.right > q.left)) p.parentNode.classList.add('long');
+}
 function sceneHTML() {
   const L = sceneLines(), [who, tx] = L[tale.i], left = x => x === 'mina' || x === 'suzu', seen = L.slice(0, tale.i + 1).map(x => x[0]).filter(Boolean);
   const l = seen.filter(left).pop(), r = seen.filter(x => !left(x)).pop(), face = (id, side) => (id ? `<span class="face ${side}${id === who ? ' on' : ''}${E.BOSSES[id] ? ' boss' : ''}${id === who && (tale.i === 0 || L[tale.i - 1][0] !== who) ? ' in' : ''}" ${img(E.CAPTAINS[id] ? 'c' : 'u', id)}></span>` : '');
   return `<div class="scene" data-act="sceneNext"><div class="faces">${face(l, 'l')}${face(r, 'r')}</div><button class="btn skipb" data-act="sceneSkip">とばす</button>
-    <div class="tsay${who ? '' : ' tell'}">${who ? `<b class="who ${left(who) ? 'l' : 'r'}">${esc(E.capOf(who).name)}</b>` : ''}<p id="sayT" aria-live="polite">${esc(tx)}</p><button class="nexts" data-act="sceneNext" aria-label="次へ">${tale.i + 1 < L.length ? '次へ' : 'すすむ'}</button></div></div>`;
+    <div class="tsay${who ? '' : ' tell'}">${who ? `<b class="who ${left(who) ? 'l' : 'r'}">${esc(E.capOf(who).name)}</b>` : ''}<p id="sayT" aria-live="polite">${sayHTML(tx)}</p><button class="nexts" data-act="sceneNext" aria-label="次へ">${tale.i + 1 < L.length ? '次へ' : 'すすむ'}</button></div></div>`;
 }
 /* セリフを1文字ずつ出す。押すと全部出る */
 let typing = null;
 function typeOut() {
   const p = document.getElementById('sayT'); if (!p) return; clearInterval(typing); const C = Array.from(p.textContent); let n = 0;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { typing = null; return; }
-  p.innerHTML = C.map(c => `<i>${esc(c)}</i>`).join(''); const S = p.children;
+  p.innerHTML = sayHTML(C.join(''), 1); const S = p.querySelectorAll('i');
   typing = setInterval(() => { for (let k = 0; k < 2 && n < S.length; k++) S[n++].className = 'on'; if (n >= S.length) { clearInterval(typing); typing = null; } }, 50);
 }
 function sceneGo(ch, part) { tale = { ch: ch, part: part, i: 0 }; view = 'scene'; render(); typeOut(); }
@@ -1204,7 +1210,7 @@ function render() {
   else if (view === 'net') { const f = document.activeElement, k = f && f.id, v = f && f.value, wl = app.querySelector('.nwho'), y = wl ? wl.scrollTop : 0; app.innerHTML = netHTML(); if (k === 'netName' || k === 'netCode') { const n = document.getElementById(k); if (n && document.activeElement !== n) { n.value = v; n.focus({ preventScroll: true }); } } if (y) { const w = app.querySelector('.nwho'); if (w) w.scrollTop = y; } }
   else if (view === 'watch') app.innerHTML = watchHTML();
   else if (view === 'story') { app.innerHTML = storyHTML(); const n = app.querySelector('.chap.now'); if (n && isPort()) n.scrollIntoView({ block: 'nearest' }); }
-  else if (view === 'scene') app.innerHTML = sceneHTML();
+  else if (view === 'scene') { app.innerHTML = sceneHTML(); sayFit(); }
   else if (view === 'prep') app.innerHTML = prepHTML();
   else if (view === 'level') app.innerHTML = levelHTML();
   else if (view === 'stats') { const b = document.getElementById('stb'), y = b ? b.scrollTop : 0; app.innerHTML = statsHTML(); const n = document.getElementById('stb'); if (y && n) n.scrollTop = y; }
@@ -1748,7 +1754,7 @@ function act(name, ds) {
   }
   if (name === 'taleCh') { const ch = +ds.ch; if (ch > taleDone()) return; Sfx.play('go'); if (ch === 0 && !taleDone()) sceneGo(0, 'open'); else sceneGo(ch, 'before'); return; }
   if (name === 'sceneNext') {
-    if (view !== 'scene') return; if (typing) { clearInterval(typing); typing = null; const p = document.getElementById('sayT'); if (p) p.textContent = p.textContent; return; }
+    if (view !== 'scene') return; if (typing) { clearInterval(typing); typing = null; const p = document.getElementById('sayT'); if (p) p.innerHTML = sayHTML(p.textContent); return; }
     if (tale.i + 1 < sceneLines().length) { tale.i++; Sfx.play('page'); render(); typeOut(); } else sceneEnd(); return;
   }
   if (name === 'sceneSkip') { if (view !== 'scene') return; if (tale.part === 'open') tale.part = 'before'; sceneEnd(); return; }
@@ -2216,7 +2222,7 @@ function fit() {
   if (turned && g && (view === 'shop' || view === 'combat') && !ending) { if (drag) dropDrag(); render(); }
 }
 fit();
-let phoneWas = phone() + '/' + isPort(); window.addEventListener('resize', () => { fit(); moreMark(); fitMid(); const q = phone() + '/' + isPort(); if (q !== phoneWas) { phoneWas = q; if (view === 'title') render(); } });
+let phoneWas = phone() + '/' + isPort(); window.addEventListener('resize', () => { fit(); moreMark(); fitMid(); if (view === 'scene') sayFit(); const q = phone() + '/' + isPort(); if (q !== phoneWas) { phoneWas = q; if (view === 'title') render(); } });
 
 /* ---------- 起動（ページが更新されても続きから遊べるようにする） ---------- */
 function start(data) {
