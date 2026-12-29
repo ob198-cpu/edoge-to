@@ -21,7 +21,7 @@ const CLANS = {
 };
 
 const TRAITS = {
-  kiko:   '機巧にアイテムを使うと、舞台の機巧全員に同じ効果が働く。使った機巧に追加された分だけ、出店の機巧にもずっと追加する。機巧どうしは、重ねて合体できる。',
+  kiko:   '機巧にアイテムを使うと、舞台の機巧全員に同じ効果が働く。使った機巧に追加された分だけ、出店に並ぶ機巧にもずっと追加する（機巧強化）。機巧どうしは、重ねて合体できる。',
   mori:   'ターン終了時、攻撃力と体力が「1+年輪」ずつ増える。',
   ushio:  '「護符」が割れるたび、ずっと+3/+3。',
   homura: 'この団員にほかの団員を重ねると、くべる（1夜に何回でも）。くべるたび、さらに+2/+2。炭が7大きくなるごとに、+80/+80ずつ増える。',
@@ -57,7 +57,7 @@ TERMS.twin2 = { name: '超連撃', desc: '3回続けて攻撃します。1回目
 TERMS.cleave2 = { name: '超薙ぎ払い', desc: '攻撃が「全体攻撃」になり、敵全員に同じダメージを与えます。打ち返してくるのは攻撃した相手だけです。' };
 TERMS.wave = { name: '潮の力', desc: '「護符」が割れるたびに、その潮族の攻撃力と体力がずっと増える量です。はじめは3です。「網元の見習い」「渦潮の踊り子」「真珠商の女将」「海神の使い」「大店の番頭」「深淵の大だこ」の力で大きくなります。「しおまねき」は攻撃力だけを大きくします。' };
 TERMS.shade = { name: '影の力', desc: '影が倒れるたびに、その影の攻撃力と体力がずっと増える量です。はじめは4です。「こうもり見習い」「墓守りフクロウ」「影踏み童子」「提灯おばけ」「影縫い」「夜鷹」「泣き女」「影武者」の力で大きくなります。' };
-TERMS.mk = { name: '「出店の機巧」', desc: '舞台の機巧にアイテムを使うたびに、出店に並ぶ機巧が強くなる量です。' };
+TERMS.mk = { name: '「機巧強化」', desc: '舞台の機巧にアイテムを使うたびに、出店に並ぶ機巧が強くなる量です。' };
 TERMS.up = { name: 'アイテム強化', desc: 'アイテムで上がる攻撃力と体力が、この%の分だけ多くなります。' };
 const KW = ['guard', 'ward', 'venom', 'twin', 'cleave', 'revive'];
 /* 持っている技能がもう1度付くと「超」になる（ご指定 2026-12-28）。from: 技能を受けつぐときの、もとの団員 */
@@ -110,7 +110,7 @@ const noKw = u => D[u.id].clan === 'all' && !D[u.id].skilled, holds = u => !noKw
 const traitOf = d => (d.skilled ? 'どの種族としても数え、6種族の力をすべて持つ。全種族では「寄せ集め隊長」と「白銀の剣聖」だけが、技能を持てる。' : TRAITS[d.clan]);
 const isC = (u, c) => D[u.id].clan === c || (D[u.id].clan === 'all' && c !== 'none');
 const mates = (p, s, c) => p.board.filter(u => u !== s && isC(u, c));
-/* 機巧: 出店の機巧をずっと強くする */
+/* 機巧: 出店に並ぶ機巧をずっと強くする */
 const bondK = p => ({ 2: 1.2, 4: 1.5 }[bond(p, 'kiko')] || 1);   // 機巧の力は、4人で1.2倍、6人で1.5倍
 function addMk(p, a, h) { p.mkA = (p.mkA || 0) + a; p.mkH = (p.mkH || 0) + h; p.shop.forEach(u => { if (isC(u, 'kiko')) buff(u, a, h); }); }
 /* 星霊: アイテムの強化（p.itemUp %）。アイテムで上がる攻撃力と体力が、その分だけ大きくなる（端数は切り上げ） */
@@ -210,7 +210,7 @@ const RSTEP = 1, LEAF = 1, leafOf = p => LEAF + Math.floor(ringOf(p) / RSTEP);  
 const coalOf = p => 1 + COALUP * Math.floor((p.burnt || 0) / COAL);   // 今の「炭」の大きさ
 const flameOf = p => FLAME + FUP * Math.floor(coalOf(p) / FSTEP), FSTEP = 7, FUP = 80;   // 焔族の種族の力: 炭が FSTEP 大きくなるごとに FUP ずつ増える
 const waveOf = p => WAVE + (p.wUp || 0), waveA = p => waveOf(p) + (p.wA || 0), shadeOf = p => SHADE + (p.kUp || 0), shadeA = p => shadeOf(p) + (p.kA || 0);
-const mkA = p => halfOf(p.mkA || 0), mkH = p => halfOf(p.mkH || 0);   // 出店の機巧の半分
+const mkA = p => halfOf(p.mkA || 0), mkH = p => halfOf(p.mkH || 0);   // 出店に並ぶ機巧の半分
 const numsOf = p => ({ noTri: noTri(p, 'sumi'), coal: coalOf(p), wave: waveOf(p), waveA: waveA(p), shade: shadeOf(p), shadeA: shadeA(p), mkA: mkA(p), mkH: mkH(p), item: p.itemUp || 0, rank: p.rank });
 /* 説明に出す量。x がないとき（図鑑・相手の団員）は式で書く。t: 何倍か、b: 足す数、half: 半分だけ */
 const NAME = { coal: '炭の大きさ', wave: '潮の力', shade: '影の力', rank: '出店のランク' };
@@ -263,7 +263,7 @@ U('sumi', '炭', 'none', 1, 1, 1, {}, (g, u, r, x) => '焔族に重ねて、何�
 U('hitodama', '人魂', 'kage', 1, 1, 1, { venom: 1 }, null, { token: true }, { sp: 'flame', c: '#b9a6ee' });
 
 /* ランク1 */
-U('zenmai', 'ぜんまいネズミ', 'kiko', 1, 3, 4, {}, (g, u, r, x) => `名乗り: アイテム「握り飯」を${g}枚得る。形見: ${x ? 2 + x.mkA : 2}/${x ? 2 + x.mkH : 2}の「ねじくず」を${g}体出す。${x ? '' : '「出店の機巧」の強化も、半分付く。'}`, {
+U('zenmai', 'ぜんまいネズミ', 'kiko', 1, 3, 4, {}, (g, u, r, x) => `名乗り: アイテム「握り飯」を${g}枚得る。形見: ${x ? 2 + x.mkA : 2}/${x ? 2 + x.mkH : 2}の「ねじくず」を${g}体出す。${x ? '' : '「機巧強化」も、半分付く。'}`, {
   onPlay(g, p, s) { times(m(s), () => giveSpell(g, p, 'onigiri')); },
   onDeath(C, s) { times(m(s), () => C.summon(s.side, s.idx, 'neji', false)); } }, { sp: 'mouse', c: '#b9c6d3', mark: 'gear' });
 U('buriki', 'ブリキの盾番', 'kiko', 1, 3, 6, { guard: 1 }, () => 'コイン2枚で雇える。', { cost: 2 }, { sp: 'robot', c: '#c7b299', item: 'shield', a: '#3fa7d6' });
@@ -295,7 +295,7 @@ U('noraneko', 'のら猫', 'none', 1, 2, 3, {}, g => (g === 1 ? '名乗り: 左�
 /* ランク2 */
 U('haguruma', '歯車職人', 'kiko', 2, 3, 5, {}, g => `名乗り: アイテム「握り飯」を${3 * g}枚得る。`, {
   onPlay(g, p, s) { times(3 * m(s), () => giveSpell(g, p, 'onigiri')); } }, { sp: 'human', c: '#f0cba8', h: '#6b4a2b', item: 'wrench', hat: 'gearhat', outfit: 1, a: '#7f97ad' });
-U('haihin', '廃品ゴーレム', 'kiko', 2, 5, 6, { guard: 1 }, (g, u, r, x) => `形見: ${x ? 2 + x.mkA : 2}/${x ? 2 + x.mkH : 2}の「ねじくず」を${2 * g}体出す。${x ? '' : '「出店の機巧」の強化も、半分付く。'}`, {
+U('haihin', '廃品ゴーレム', 'kiko', 2, 5, 6, { guard: 1 }, (g, u, r, x) => `形見: ${x ? 2 + x.mkA : 2}/${x ? 2 + x.mkH : 2}の「ねじくず」を${2 * g}体出す。${x ? '' : '「機巧強化」も、半分付く。'}`, {
   onDeath(C, s) { times(2 * m(s), () => C.summon(s.side, s.idx, 'neji', false)); } }, { sp: 'golem', c: '#a58f7a' });
 U('nejimaki', 'ねじ巻き鳥', 'kiko', 2, 5, 5, {}, (g, u, r, x) => `この団員に機巧が合体するたび、その機巧の攻撃力と体力を、さらに${g > 1 ? `${g}倍` : ''}追加する。`, {
   onMerge(g, p, s, t, f) { if (s === t) buff(s, f.atk * m(s), f.hp * m(s)); } }, { sp: 'bird', c: '#c9d6e2', a: '#f6a93f', mark: 'gear' });
@@ -540,12 +540,12 @@ const SPELL_IDS = Object.keys(SPELLS);
 
 /* ---------- 禁止カード ---------- */
 /* 禁止カードの重さ。対戦で測って、どの1枚が入っても、いちばん難しい難易度で優勝できる数にした */
-const BAN_RANK = 5, BAN_BUY = 2, BAN_PAY = { item: 2, clan: 2, buy: 2, reroll: 1 };
+const BAN_RANK = 5, BAN_BUY = 2, BAN_ROLL = 2, BAN_PAY = { item: 2, clan: 2, buy: 2 };
 const banMore = k => `代わりに、毎晩のコインが${BAN_PAY[k]}枚多い。`;
 const BANS = {
   captain: { name: '団長の力', text: '団長の力が働かない。代わりに、体力50で始める。' },
   item:    { name: 'アイテム', text: 'アイテムが並ばず、得ることもできない。' + banMore('item') },
-  reroll:  { name: '入れ替え', text: `出店を入れ替えられない。代わりに、団員が1人多く並び、毎晩のコインが${BAN_PAY.reroll}枚多い。` },
+  reroll:  { name: '入れ替え', text: `出店を毎夜${BAN_ROLL}回までしか入れ替えられない。` },
   kiwami:  { name: '極', text: '同じ団員が3人そろっても「極」にならない。' },
   rank:    { name: '高いランク', text: `出店のランクは${BAN_RANK}までしか上がらない。` },
   seat:    { name: '大所帯', text: '舞台に置けるのは6人まで。' },
@@ -558,6 +558,7 @@ const BANS = {
 };
 const ban = (p, k) => !!(p.ban && p.ban[k]);
 const banPay = p => Object.keys(BAN_PAY).reduce((n, k) => n + (ban(p, k) ? BAN_PAY[k] : 0), 0);   // 禁止カードの代わりに、毎晩多くもらえるコイン
+const rollLeft = p => (ban(p, 'reroll') ? Math.max(0, BAN_ROLL - (p.rolled || 0)) : 99), rollFull = p => rollLeft(p) < 1;   // 今夜あと何回入れ替えられるか
 const buyFull = p => ban(p, 'buy') && (p.bought || 0) >= BAN_BUY;   // もう今夜は雇えない
 /* ---------- 物語 ---------- */
 const BOSSES = {   // 物語だけに出る相手。団長には選べない
@@ -676,7 +677,7 @@ function combat(boardA, boardB, rnd, log, opts) {
   let hits = [], buffs = [], strike = false, scorch = false, back = false;   // back: 自分から攻撃した団員が、反撃を受けるとき
   //   // strike: 攻撃（と打ち返し）のダメージ。力のダメージでは、腐食は働かない。scorch: 全体攻撃のあいだ
   const loot = [0, 0], rise = [0, 0], riseA = [0, 0], riseW = [0, 0], riseWA = [0, 0];
-  const info = [Object.assign({}, opts.A), Object.assign({}, opts.B)];   // その旅団の、出店の機巧の強化（mk）・くべた数（burnt）・今夜使ったアイテムの数（used）
+  const info = [Object.assign({}, opts.A), Object.assign({}, opts.B)];   // その旅団の、出店に並ぶ機巧の強化（mk）・くべた数（burnt）・今夜使ったアイテムの数（used）
   const sides = [{ units: [], grave: [], next: 0 }, { units: [], grave: [], next: 0 }];
   [boardA, boardB].forEach((b, si) => {
     b.forEach(u => {
@@ -723,7 +724,7 @@ function combat(boardA, boardB, rnd, log, opts) {
       const d = D[id], mult = golden ? 2 : 1;
       const u = { uid: 'c' + (n++), id: id, atk: d.atk * mult, hp: d.hp * mult, golden: !!golden, side: si, src: null, dead: false, killer: null };
       KW.forEach(k => { u[k] = !!d.kw[k]; }); SUPS.forEach(k => { if (d.kw[k] && !over) u[k] = true; });
-      if (d.clan === 'kiko' && !over) { u.atk += info[si].mkA || 0; u.hp += info[si].mkH || 0; }   // 戦いで出てくる機巧にも、出店の機巧の強化が半分付く
+      if (d.clan === 'kiko' && !over) { u.atk += info[si].mkA || 0; u.hp += info[si].mkH || 0; }   // 戦いで出てくる機巧にも、出店に並ぶ機巧の強化が半分付く
       Object.assign(u, over || {}); u.had = u.ward; u.had2 = u.ward2;
       idx = Math.min(idx, s.units.length);
       s.units.splice(idx, 0, u);
@@ -881,7 +882,7 @@ function makeUnit(g, id, golden) {
   KW.forEach(k => { u[k] = !!d.kw[k]; }); if (d.kw.rise2) u.rise2 = true;
   return u;
 }
-/* 出店・ごほうび・力で新しく手に入る団員。機巧には、出店の機巧の強化が付いている */
+/* 出店・ごほうび・力で新しく手に入る団員。機巧には、出店に並ぶ機巧の強化が付いている */
 function fresh(g, p, id) { const u = makeUnit(g, id); if (isC(u, 'kiko') && (p.mkA || p.mkH)) buff(u, p.mkA || 0, p.mkH || 0); return u; }
 function clearKw(g) { g.players.forEach(p => [p.board, p.hand, p.shop, p.shown, p.wait].forEach(L => (L || []).forEach(u => { if (isUnit(u) && noKw(u)) { KW.forEach(k => { u[k] = false; }); SUPS.concat('rise2').forEach(k => { delete u[k]; }); } else if (isUnit(u)) { KW.forEach(k => { if (D[u.id].kw[k]) u[k] = true; }); if (D[u.id].kw.rise2) u.rise2 = true; } }))); return g; }
 function toPool(g, u) { if (isUnit(u)) [u].concat(u.parts || []).forEach(x => { if (!D[x.id].token) g.pool[x.id] += x.golden ? 3 : 1; }); }
@@ -916,7 +917,7 @@ function drawId(g, maxTier, exactTier, exclude) {
   return c[c.length - 1];
 }
 
-function shopSize(p) { return SHOP_SIZE[p.rank] + (pw(p) === 'roku' ? 1 : 0) + (ban(p, 'reroll') ? 1 : 0); }
+function shopSize(p) { return SHOP_SIZE[p.rank] + (pw(p) === 'roku' ? 1 : 0); }
 function baseUpCost(p) { return p.rank >= rankMax(p) ? 0 : Math.max(0, UP_COST[p.rank] - (pw(p) === 'asa' ? 2 : 0)); }
 
 function mainClan(p) {   // 舞台でいちばん多い種族。同じ数なら、左にいるほう
@@ -1145,7 +1146,7 @@ function* brGen(g, p) {
     yield; out.sort((a, b) => b[0] - a[0]);
     const L = brActs(g, p, p.board.length < boardMax(p) ? [null] : out.slice(0, z.swap || 2).map(x => x[1]), far);
     for (let i = 0; i < L.length; i++) { see(L[i]); if (i % 10 === 9) yield; }
-    if (!ban(p, 'reroll') && (p.freeRerolls > 0 || p.gold >= COST_REROLL)) { let v = 0; for (let i = 0; i < roll; i++) v += look(['roll'], 0) / roll; if (v > bv) { bv = v; best = ['roll']; } }
+    if (!rollFull(p) && (p.freeRerolls > 0 || p.gold >= COST_REROLL)) { let v = 0; for (let i = 0; i < roll; i++) v += look(['roll'], 0) / roll; if (v > bv) { bv = v; best = ['roll']; } }
     for (let i = 0; i < now.length; i += 2) old.set(now[i], now[i + 1] - bv);
     const e1 = look(null, 1), e2 = p.shop.length ? look(null, 2) : -1e9;
     if (!best || Math.max(e1, e2) >= bv) { p.frozen = e2 > e1; break; }
@@ -1201,7 +1202,7 @@ function startTurn(g) {
   alivePlayers(g).forEach(p => {
     p.gold = Math.min(10, (p.purse || PURSE) - 1 + g.turn) + (pw(p) === 'zeni' && g.turn >= 2 ? 1 : 0) + (p.pay || 0) + (p.banGot = banPay(p)) + foeGold(g, p) + (g.tale ? taleGold(g, p) : 0) + p.nextGold;
     p.board.concat(p.hand).forEach(u => { freshUnit(u); if (u.upN) { u.upN = 0; u.up = (u.up || 0) + 1; } }); p.nextGold = 0; p.spellsCast = 0; p.twice = 0; p.lastTriple = null; p.kinds = {}; p.ended = false; p.skillUsed = false; p.fed = 0; p.freeBuy = 0; p.night = g.turn;
-    p.bought = 0; if (p.rank < rankMax(p)) p.upCost = Math.max(0, p.upCost - 1);
+    p.bought = 0; p.rolled = 0; if (p.rank < rankMax(p)) p.upCost = Math.max(0, p.upCost - 1);
     p.mari = p.mariUp || 0; p.mariUp = 0; const kept = p.frozen ? p.shop.slice() : []; rollShop(g, p, p.frozen);   // マリの力は、新しく並ぶ団員に shopFit で付く
     p.frozen = false;
     p.freeRerolls = (pw(p) === 'mina' ? 3 : 0) + (p.land === 'tide' ? 2 : 0) + (p.gift === 'kobin' ? 2 : 0);
@@ -1406,11 +1407,11 @@ function sellFrom(g, p, L, i) {
 }
 
 function reroll(g, p) {
-  if (ban(p, 'reroll')) return '「入れ替え 禁止」のため、入れ替えることはできません';
+  if (rollFull(p)) return '「入れ替え 禁止」のため、今夜はもう入れ替えることはできません';
   if (p.freeRerolls > 0) p.freeRerolls--;
   else if (p.gold >= COST_REROLL) p.gold -= COST_REROLL;
   else return 'コインが足りません';
-  p.frozen = false;
+  p.rolled = (p.rolled || 0) + 1; p.frozen = false;
   p.board.slice().forEach(b => fire(b, 'onReroll', g, p, b));   // 札が消える前に働く
   p.sorted = pw(p) === 'hina';   // ヒナの入れ替えは、いちばん多い種族を必ず含む
   rollShop(g, p, false); p.sorted = false;
@@ -1842,7 +1843,7 @@ function wiseTurn(g, p) {
     }
     if (p.spell && p.board.length && room && p.gold >= SPELLS[p.spell].cost && wiseItem(p, p.spell) >= SPELLS[p.spell].cost * (full ? w.itemFull : w.item)) { buySpell(g, p); botCastAll(g, p); continue; }
     if (p.freeRerolls <= 0 && bi >= 0 && bg >= w.hold && p.gold < buyCost(p, p.shop[bi])) { p.frozen = true; break; }   // 手が届かない、とても良い団員は取り置く
-    if (!ban(p, 'reroll') && (p.freeRerolls > 0 || p.gold >= COST_REROLL + w.roll - (p.itemUp >= 60 ? 2 : cap === 'roku' ? 1 : 0))) { reroll(g, p); continue; }
+    if (!rollFull(p) && (p.freeRerolls > 0 || p.gold >= COST_REROLL + w.roll - (p.itemUp >= 60 ? 2 : cap === 'roku' ? 1 : 0))) { reroll(g, p); continue; }
     break;
   }
   if (!p.frozen && ready()) levelUp(g, p);
@@ -1886,7 +1887,7 @@ function botTurn(g, p) {
       const spare = p.gold - s.cost;
       if (spare >= 0 && (p.board.length >= 5 || spare >= 3 || p.board.some(u => D[u.id].onSpell)) && s.rank >= Math.max(1, p.rank - 3)) { buySpell(g, p); botCastAll(g, p); continue; }
     }
-    if (!ban(p, 'reroll') && (p.freeRerolls > 0 || p.gold >= COST_REROLL + (p.itemUp >= 60 ? 1 : cap === 'roku' ? COST_BUY - 1 : COST_BUY))) { reroll(g, p); continue; }
+    if (!rollFull(p) && (p.freeRerolls > 0 || p.gold >= COST_REROLL + (p.itemUp >= 60 ? 1 : cap === 'roku' ? COST_BUY - 1 : COST_BUY))) { reroll(g, p); continue; }
     break;
   }
   botPlayHand(g, p);
@@ -2168,6 +2169,6 @@ root.Engine = {
   CLANS, TRAITS, KEYWORDS, TERMS, kinOf, alsoOf, SOLO, CAPTAINS, noKw, traitOf, lastKinds, clearKw, gated, gateDone, gateHeld, PEDDLER, settleHand, refuse, toss, noTri, buyCost, BOSSES, capOf, LANDS, GIFTS, TALES, CHEER_MAX, SPELLS, DEFS: D, KW,
   newGame, WISE, AIM, captainChoices, startTurn, prepFight, think, netThink, preview, forecast, endShopPhase, finishGame, simulate, combat, botTurn,
   buy, buySpell, buyCast, cast, play, merge, mergeBoard, canJoin, endTurn, compOf, has, infoOf, HAGANE, GISHI_X, DRAGON_T, STAR_PCT, COMP_X: X(COMP_MAX), DRAGON_X: X(DRAGON_MAX), STACK, twiceOf, TWICE, SAP, sapOf, castleOf, numsOf, SUP, SUPS, holds, kwOf, kwName, kwNew, skillsOf, SOKEN, TOPS, TOP_X: Object.keys(TOPS).map(k => [k, X(TOPS[k])]), coalOf, flameOf, FSTEP, FUP, FLAME, COAL, COALUP, waveOf, waveA, shadeOf, shadeA, COALERS, WAVERS, SHADERS, MKERS, ITEMERS, RANKERS, tryNight, FEEDS, feedsLeft, mayFeed, tryFeed, tryDrop, holdPlan, upOf, REST, restOf, GROW, GROW2, GROW3, KISHO, POLAR, EDGE, SAPS, RMULT, RBASE, RINGERS, HALFERS, RSTEP, LEAF, leafOf, halfOf, amt, amh, COMP_MAX, canBurn, burnPlan, feed, WAVE, SHADE, bellNight, starPlan, starUp, KIKO_ITEMS, upItem, itemText, sell, sellValue, sellHand, reroll, toggleFreeze, levelUp, move, pickDiscover, useSkill,
-  toHand, swapHand, handRoom, mainClan, isC, RACES, BANS, BAN_SHOP, banPay, buyFull, BOND, FAVOR, bondCount, bondOf: (n, c) => (c === 'kiko' ? { 2: 1.2, 4: 1.5 }[bondOf(n)] || 1 : bondOf(n)), LEVELS, CARDS, drawBans, ban, handMax, boardMax, rankMax, canPlay, alivePlayers, shopSize, makeUnit, rand, isUnit, dmgCap
+  toHand, swapHand, handRoom, mainClan, isC, RACES, BANS, BAN_SHOP, banPay, buyFull, rollFull, rollLeft, BAN_ROLL, BOND, FAVOR, bondCount, bondOf: (n, c) => (c === 'kiko' ? { 2: 1.2, 4: 1.5 }[bondOf(n)] || 1 : bondOf(n)), LEVELS, CARDS, drawBans, ban, handMax, boardMax, rankMax, canPlay, alivePlayers, shopSize, makeUnit, rand, isUnit, dmgCap
 };
 })(typeof window !== 'undefined' ? window : globalThis);

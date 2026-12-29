@@ -9,6 +9,7 @@ const tipEl = document.getElementById('tip'), fxLayer = document.getElementById(
 const KW_MARK = {}; E.KW.forEach(k => { KW_MARK[k] = E.KEYWORDS[k].name; });   // 札の右側に出す名札
 const kwHTML = x => (x.parts && x.parts.length ? `<i class="k-join">合体${x.parts.length + 1}</i>` : '') + E.KW.filter(k => x[k]).map(k => { const n = E.kwName(x, k); return `<i class="k-${k}${n !== KW_MARK[k] ? ' sup' : ''}">${n}</i>`; }).join('') + (x.up ? `<i class="k-up">強化${x.up}</i>` : '');
 /* 「+1/+2」は初めての人に読めないので、画面では言葉にする */
+const mkUp = (a, h) => [a ? `攻撃力が${kazu(a)}` : '', h ? `体力が${kazu(h)}` : ''].filter(Boolean).join('、');   // 機巧強化が、いま増えた分
 const say = t => String(t).replace(/\+(\d+)\/\+(\d+)/g, '攻撃力+$1・体力+$2').replace(/(\d+)\/(\d+)「([^」]+)」の/g, '攻撃力$1・体力$2で「$3」を持つ').replace(/(\d+)\/(\d+)の/g, '攻撃力$1・体力$2の');
 const WORDS = [['名乗り', '舞台に出したときに1度だけ働きます。'], ['形見', '戦闘で倒れたときに働きます。'], ['ターン開始時', '出店が開いたときに働きます。'], ['ターン終了時', '「戦闘開始」を押したあとに働きます。'], ['戦闘開始時', '最初の攻撃の前に働きます。'], ['「極」', '同じ団員が3人そろった2倍強い姿です。']];
 WORDS.unshift(...Object.values(E.TERMS).map(t => [t.name, t.desc]));   // このゲームだけの言葉を先に
@@ -107,7 +108,7 @@ const RULES = window.buildRules(E, { esc: esc, img: img, por: por, tokHTML: tokH
 let lastRule = 0;
 
 /* ---------- 説明の吹き出し ---------- */
-const banned = k => !!(me && E.ban(me, k));
+const banned = k => !!(me && E.ban(me, k)), freeRoll = () => Math.min(me.freeRerolls, E.rollLeft(me));   // 「入れ替え 禁止」のときは、残りの回数まで
 function partsTip(u) {   // 合体した機巧が持っている、他の機巧の力
   if (!u.parts || !u.parts.length) return '';
   const c = {}; u.parts.forEach(x => { const k = x.id + (x.golden ? '*' : ''); c[k] = (c[k] || 0) + 1; });
@@ -146,7 +147,7 @@ function srcNote(u) {
   if (i === 'kisho') return me.board.includes(u) ? '' : P(`今の炭は${x.coal}/${x.coal}です。${E.COAL}人くべるごとに${E.COALUP}ずつ大きくなります。`);
   if (i === 'gishi') return P(me.shop.includes(u) ? '舞台に出すと次の夜から働きます。' : me.bought ? '今夜はもう団員を雇ったので、次の夜にまた働きます。' : me.board.includes(u) ? '今夜最初に雇う団員に働きます。' : '舞台に出すと、今夜最初に雇う団員から働きます。');
   if (i === 'bakuretsu') return P('合体して攻撃力が上がると、ダメージも大きくなります。');
-  if (E.MKERS.includes(i)) return P(`「出店の機巧」の強化が半分付いています（今は+${x.mkA}/+${x.mkH}）。`);
+  if (E.MKERS.includes(i)) return P(`「機巧強化」が半分付いています（今は+${x.mkA}/+${x.mkH}）。`);
   if (E.ITEMERS.includes(i)) return P(`「アイテム強化」の分も入っています（今は+${x.item}%）。`);
   if (E.RANKERS.includes(i)) return P(`出店のランクが上がるほど数が増えます（今はランク${x.rank}）。`);
   return '';
@@ -237,7 +238,7 @@ const TIPS = {
   coin: `<h3>コイン</h3><p>団員を雇ったりアイテムを買ったりするときに使います。</p><p>団員は1人${E.COST_BUY}枚、入れ替えは${E.COST_REROLL}枚です。${CHEAP}</p><p>コインは毎晩もらえます。使い残しても次の夜に持ち越すことはできません。</p>`,
   hp: `<h3>体力</h3><p>戦闘に負けると減ります。0になると脱落です。</p><p>減る数は、相手の出店のランクと生き残った相手の団員のランクを足した数です。</p><p>1回に減る数には上限があります。第3夜までは${E.dmgCap(3)}、第7夜までは${E.dmgCap(7)}、第8夜からは${E.dmgCap(8)}です。</p>`,
   up: `<h3>出店のランク</h3><p>出店のランクを上げると、出てくる団員のランクも上がります。出店に並ぶ団員の人数も増えます。</p><p>ランクを上げるのに必要なコインは毎晩1枚ずつ減ります。</p><p>「出店のランク」で強さが決まる団員も強くなります。</p>`,
-  reroll: `<h3>入れ替え</h3><p>出店の札をすべて新しい札に入れ替えることができます。</p>`,
+  get reroll() { return `<h3>入れ替え</h3><p>出店の札をすべて新しい札に入れ替えることができます。</p>${banned('reroll') ? `<p>「入れ替え 禁止」のため、毎夜${E.BAN_ROLL}回までです。今夜はあと${E.rollLeft(me)}回です。</p>` : ''}`; },
   freeze: `<h3>取り置き</h3><p>出店の札を次の夜まで残しておくことができます。</p>`,
   go: `<h3>戦闘開始</h3><p>押すと戦闘画面へ進みます。</p>`,
   way: `<h3>自動とマニュアル</h3><p>自動を選ぶと攻撃する相手が自動で決まります。</p><p>マニュアルを選ぶと好きな相手を選んで攻撃できます。</p>`,
@@ -247,7 +248,7 @@ function spellTip(id, zone) {
   const s = S[id], keep = s.target && id !== 'utsushie';
   const how = s.target ? [zone === 'shop' ? `使いたい団員の上に引っ張ると、コイン${s.cost}枚で買ってすぐに使えます。` : '使いたい団員の上に引っ張って重ねてください。', keep ? '効果はその団員にずっと残ります。' : '']
     : [zone === 'shop' ? `舞台に引っ張ると、コイン${s.cost}枚で買ってすぐに使えます。` : '舞台に引っ張ると使えます。', id === 'shippo' ? '選んだアイテムは控えに入り、好きなときに使うことができます。' : ''].concat(s.gate ? [gateNote(id).replace(/<[^>]+>/g, '')] : []);
-  return `<h3>${esc(s.name)}</h3><div class="sub">アイテム・${s.gate ? '行商人からもらえます' : `ランク${s.rank}・コイン${s.cost}枚`}</div><p>${esc(say(E.itemText(id, me)))}</p>${view === 'shop' && me && !modal && E.twiceOf(me, id) > 1 ? `<p class='tritip'>「${D.futago.name}」の力で${E.twiceOf(me, id)}回働きます。</p>` : ''}${me && me.itemUp && E.itemText(id, me) !== s.text ? `<p class="trait"><b style="color:${E.CLANS.hoshi.col}">アイテム強化 +${me.itemUp}%</b>強化前の効果: ${esc(say(s.text))}</p>` : ''}${me && view === 'shop' && (E.KIKO_ITEMS.includes(id) || id === 'ozara' || id === 'senryo') && me.board.some(u => E.isC(u, 'kiko')) ? `<p class="trait"><b style="color:${E.CLANS.kiko.col}">機巧の力</b>${s.target ? '機巧に使うと、舞台の機巧全員に同じ効果が働きます。出店の機巧もずっと強くなります。' : '舞台に機巧がいるので、出店の機巧も1人分だけずっと強くなります。'}</p>` : ''}${gloss(s.text)}<div class="useit"><b>使い方</b>${how.join('')}</div>`;
+  return `<h3>${esc(s.name)}</h3><div class="sub">アイテム・${s.gate ? '行商人からもらえます' : `ランク${s.rank}・コイン${s.cost}枚`}</div><p>${esc(say(E.itemText(id, me)))}</p>${view === 'shop' && me && !modal && E.twiceOf(me, id) > 1 ? `<p class='tritip'>「${D.futago.name}」の力で${E.twiceOf(me, id)}回働きます。</p>` : ''}${me && me.itemUp && E.itemText(id, me) !== s.text ? `<p class="trait"><b style="color:${E.CLANS.hoshi.col}">アイテム強化 +${me.itemUp}%</b>強化前の効果: ${esc(say(s.text))}</p>` : ''}${me && view === 'shop' && (E.KIKO_ITEMS.includes(id) || id === 'ozara' || id === 'senryo') && me.board.some(u => E.isC(u, 'kiko')) ? `<p class="trait"><b style="color:${E.CLANS.kiko.col}">機巧の力</b>${s.target ? '機巧に使うと、舞台の機巧全員に同じ効果が働きます。出店に並ぶ機巧もずっと強くなります。' : '舞台に機巧がいるので、出店に並ぶ機巧も1人分だけずっと強くなります。'}</p>` : ''}${gloss(s.text)}<div class="useit"><b>使い方</b>${how.join('')}</div>`;
 }
 function tipHTML(key) {
   const k = key.slice(0, 1), v = key.slice(2);
@@ -344,7 +345,7 @@ const bondRule = () => `舞台に同じ種族が${E.BOND[0]}人そろうと、�
 const AFF = { homura: ['潮族・影', '大きい団員・機巧'], ushio: ['「腐食」を使って機巧', '焔族'], kage: ['「腐食」を使って機巧', '焔族'], kiko: ['焔族', '「腐食」を持つ相手'] };   // 得意・苦手
 const CHIP_TIP = {
   bond: () => { const b = topBond(); if (!b) return ''; const nm = E.CLANS[b.c].name, nx = E.BOND.find(x => x > b.n); return `<h3>${nm}の結束 ${b.n}人</h3><p>${b.k > 1 ? `今は${nm}の力が${b.k}倍になっています。` : ''}${nx ? `あと${nx - b.n}人そろうと${E.bondOf(nx, b.c)}倍になります。` : 'これが上限です。'}</p><p class="trait"><b style="color:${E.CLANS[b.c].col}">${nm}の力</b>${esc(say(traitNow(b.c)))}</p>${AFF[b.c] ? `<p>得意な相手は${AFF[b.c][0]}、苦手な相手は${AFF[b.c][1]}です。</p>` : ''}${banned('clan') ? '' : `<p>出店のランクが${E.FAVOR[0]}になると、舞台でいちばん多い種族の団員が必ず1人出店に並びます。ランク${E.FAVOR[1]}からは2人並びます。</p>`}`; },
-  mk: () => `<h3>出店の機巧 +${me.mkA || 0}/+${me.mkH || 0}</h3><p>出店に並ぶ機巧の攻撃力が${me.mkA || 0}、体力が${me.mkH || 0}増えています。舞台の機巧にアイテムを使うと、その機巧が強くなった分だけさらに増えます。</p><p>アイテムの効果は舞台の他の機巧にも働きます。</p><p>${['zenmai', 'haihin'].map(i => `「${D[i].name}」`).join('')}が戦闘で出す機巧にも、この半分が付きます。</p>`,
+  mk: () => `<h3>機巧強化 +${me.mkA || 0}/+${me.mkH || 0}</h3><p>出店に並ぶ機巧の攻撃力が${me.mkA || 0}、体力が${me.mkH || 0}増えています。舞台の機巧にアイテムを使うと、その機巧が強くなった分だけさらに増えます。</p><p>アイテムの効果は舞台の他の機巧にも働きます。</p><p>${['zenmai', 'haihin'].map(i => `「${D[i].name}」`).join('')}が戦闘で出す機巧にも、この半分が付きます。</p>`,
   pay: () => `<h3>毎晩のコイン +${me.pay}</h3><p>次の夜からもらえるコインが毎晩${me.pay}枚多くなります。「${E.CAPTAINS.hina.name}」の力で、団員が「極」になるたびに1枚ずつ増えます。</p>`,
   up: () => `<h3>出店の団員 ${shopNow()}</h3>${me.mari ? `<p>「${E.CAPTAINS.mari.name}」の力で、今夜出店に並ぶ団員の攻撃力と体力が${me.mari}ずつ増えています。入れ替えたあとに並ぶ団員も同じです。</p>` : ''}${me.shopUp || me.shopA ? `<p>出店に並ぶ団員全員の攻撃力が${(me.shopUp || 0) + (me.shopA || 0)}、体力が${me.shopUp || 0}増えています。これから並ぶ団員も同じです。</p>` : ''}`,
   burnt: () => { const n = E.coalOf(me), b = me.burnt || 0; return `<h3>炭 ${n}/${n}</h3><p>「炭」も他の団員も、1夜に何度でもくべることができます。</p><p>今出てくる「炭」の攻撃力と体力です。${E.COAL}人くべるごとに${E.COALUP}ずつ大きくなります。これまでに${b}人くべたので、あと${E.COAL - b % E.COAL}人くべると${n + E.COALUP}/${n + E.COALUP}になります。</p><p>炭が大きくなるほど次の団員の力も大きくなります。</p><p>${E.COALERS.map(i => D[i].name).join('・')}</p><p>焔族の種族の力は、炭が${E.FSTEP}大きくなるごとに+${E.FUP}/+${E.FUP}ずつ増えます。今は${say(`+${E.flameOf(me)}/+${E.flameOf(me)}`)}で、炭が${(Math.floor(n / E.FSTEP) + 1) * E.FSTEP}/${(Math.floor(n / E.FSTEP) + 1) * E.FSTEP}になると${say(`+${E.flameOf(me) + E.FUP}/+${E.flameOf(me) + E.FUP}`)}になります。</p>`; },
@@ -361,12 +362,12 @@ function starBtn() {
   const s = E.starPlan(g, me); if (!s) return '';
   return `<button class="btn starup" data-act="star" data-tip="b:star" aria-label="アイテム強化 +${s.pct}% ${s.cost ? 'コイン1枚' : '無料'}" ${me.gold < s.cost ? 'disabled' : ''}><i>アイテム強化</i><em${s.pct > 99 ? ' class="w"' : ''}>+${s.pct}%</em>${s.smith ? `<s>ハガネ+${s.smith}%</s>` : ''}<span>${s.cost ? '<b>1</b>' : '<q>無料</q>'}${s.left > 1 ? `<u>あと${s.left}回</u>` : ''}</span></button>`;
 }
-/* スマホの横木: 力の札が右へはみ出すとき、「出店の機巧」「出店の全員」を短くし、まだ入らなければ後ろの札からしまう */
+/* スマホの横木: 力の札が右へはみ出すとき、「機巧強化」「出店の全員」を短くし、まだ入らなければ後ろの札からしまう */
 function barFit() {
   const bar = isPort() && app.querySelector('.phase-shop .hbar'); if (!bar) return;
   const c = [...bar.querySelectorAll('.chip')], b = bar.querySelector('.banchip'), R = e => e.getBoundingClientRect(), gap = R(bar).width / 112;
   const over = () => c.length && (R(c[c.length - 1]).right > (b ? R(b).left : R(bar).right) - gap || (b && R(b).right > R(bar).right + 1));
-  if (over()) ['up', 'mk'].forEach(k => { const e = over() && bar.querySelector(`.chip[data-chip=${k}]`); if (e) e.querySelector('.sh1').textContent = e.querySelector('.lg').textContent; });
+  if (over()) ['up', 'mk'].forEach(k => { const e = over() && bar.querySelector(`.chip[data-chip=${k}]`); if (e) e.querySelector('.sh1').textContent = k === 'mk' ? '強化' : e.querySelector('.lg').textContent; });
   while (c.length > 1 && over()) c.pop().remove();
 }
 /* 力の札を、出店の左端の札にかからない幅に収める（パソコンと横向き）。長い物は2行にし、縦に入りきらなければつめる。w: 使える幅 */
@@ -382,7 +383,7 @@ function chipFit(L, w) {
 function chipsHTML(goods) {
   const L = [], tb = topBond();
   if (tb && tb.n >= 2) { const nx = E.BOND.find(x => x > tb.n), nm = E.CLANS[tb.c].name; L.push(['bond', tb.c, nm + 'の結束', nm, `${tb.n}${nx ? `<i class="sl">/${nx}</i>` : ''}${tb.k > 1 ? `<i class="x">${tb.k}倍</i>` : ''}`]); }
-  if (me.mkA || me.mkH) L.push(['mk', 'kiko', '機巧', '出店の機巧', me.mkA === me.mkH ? '+' + kazu(me.mkA) : `+${kazu(me.mkA || 0)}/${kazu(me.mkH || 0)}`]);
+  if (me.mkA || me.mkH) L.push(['mk', 'kiko', '機巧強化', '機巧強化', me.mkA === me.mkH ? '+' + kazu(me.mkA) : `+${kazu(me.mkA || 0)}/${kazu(me.mkH || 0)}`]);
   if (me.ring || me.board.concat(me.hand).some(u => !u.sp && (D[u.id].rest || RINGUP.includes(u.id)))) L.push(['ring', 'mori', '年輪', '年輪', me.ring || 0]);
   if (me.wUp || me.wA || me.board.concat(me.hand).some(u => E.WAVERS.includes(u.id))) L.push(['wave', 'ushio', '潮の力', '潮の力', me.wA ? waveNow() : '+' + plusNow('ushio')]);
   if (me.kUp || me.kA || me.board.concat(me.hand).some(u => E.SHADERS.includes(u.id))) L.push(['shade', 'kage', '影の力', '影の力', me.kA ? shadeNow() : '+' + plusNow('kage')]);
@@ -562,7 +563,7 @@ const banIds = () => Object.keys(E.BANS).filter(k => banned(k));
 function banNote(k) { const c = k === 'clan' && me && E.mainClan(me); return c ? `<em>今は「${E.CLANS[c].name}」が出店に並びません。</em>` : ''; }
 function banCard(k, i, flip) {
   const b = E.BANS[k];
-  return `<div class="bcard${flip ? ' flip' : ''}" style="--i:${i || 0}"><div class="bc-in"><div class="bc-front"><span class="bc-art" ${img('b', k)}><b class="bc-st">禁止</b></span><div class="bc-tx"><h3>${esc(b.name)}</h3><p>${esc(banSay(k))}${banNote(k)}</p></div></div>${flip ? `<div class="bc-back"><i>禁</i></div>` : ''}</div></div>`;
+  return `<div class="bcard${flip ? ' flip' : ''}" style="--i:${i || 0}"><div class="bc-in"><div class="bc-front"><span class="bc-art" ${img('b', k)}><b class="bc-st">禁止</b></span><div class="bc-tx"><h3>${esc(b.name)}</h3><p>${esc(banSay(k)).replace(`毎夜${E.BAN_ROLL}回までしか`, `<span class="nw">毎夜${E.BAN_ROLL}回まで</span>しか<wbr>`)}${banNote(k)}</p></div></div>${flip ? `<div class="bc-back"><i>禁</i></div>` : ''}</div></div>`;
 }
 function banTip() { return `<h3>禁止カード ${banIds().length}枚</h3>` + banIds().map(k => `<p><b>${esc(E.BANS[k].name)} 禁止</b><br>${esc(banSay(k))}${banNote(k)}</p>`).join(''); }
 const isMan = () => store.get('edogate-way') === 'manual' || (isMan.v && !store.get('edogate-way'));   // オートかマニュアルか。前に選んだほうを覚えておく
@@ -956,7 +957,7 @@ function actionBar0() {
 
 function deckHTML(interactive) {
   const c = E.CAPTAINS[me.cap], n = me.hand.length, hm = E.handMax(me);
-  const skill = banned('captain') ? `<span class="passive off" data-tip="c:${me.cap}">能力は禁止</span>` : c.skill ? `<button class="btn small${mode === 'skill' ? ' on' : ''}" data-act="skill" data-tip="c:${me.cap}" ${!interactive || me.skillUsed || me.gold < c.skill.cost ? 'disabled' : ''}>${me.skillUsed ? '使用済み' : `力を使う <b>${c.skill.cost}</b>`}</button>` : `<span class="passive" data-tip="c:${me.cap}">${me.cap === 'suzu' ? (E.bellNight(g) ? '今夜もらえる' : '次は明日の夜') : me.cap === 'mari' ? `次の夜 +${me.rank + 1}` : me.cap === 'mina' ? (me.freeRerolls > 0 ? `無料はあと${me.freeRerolls}回` : '無料は明日の夜') : 'いつも働く力'}</span>`;
+  const skill = banned('captain') ? `<span class="passive off" data-tip="c:${me.cap}">能力は禁止</span>` : c.skill ? `<button class="btn small${mode === 'skill' ? ' on' : ''}" data-act="skill" data-tip="c:${me.cap}" ${!interactive || me.skillUsed || me.gold < c.skill.cost ? 'disabled' : ''}>${me.skillUsed ? '使用済み' : `力を使う <b>${c.skill.cost}</b>`}</button>` : `<span class="passive" data-tip="c:${me.cap}">${me.cap === 'suzu' ? (E.bellNight(g) ? '今夜もらえる' : '次は明日の夜') : me.cap === 'mari' ? `次の夜 +${me.rank + 1}` : me.cap === 'mina' ? (freeRoll() > 0 ? `無料はあと${freeRoll()}回` : '無料は明日の夜') : 'いつも働く力'}</span>`;
   const s0 = interactive && mode === 'swap' ? selItem() : null, swapT = s0 && s0.zone === 'board' ? swapsOf(s0) : null;
   const hand = n ? me.hand.map((u, i) => tokHTML(u, { zone: interactive ? 'hand' : null, cls: swapT ? (swapT.includes(u.uid) ? 'target-ok' : 'cant') : '', tri: interactive ? triKey(u) : '', i: i, a: i - (n - 1) / 2, sel: sel === u.uid, enter: interactive && !seen[u.uid] })).join('') : '';
   return `<footer class="deck"><div class="capbox">${por(me.cap, 'capMe', true)}<span class="hpb hp">${Math.max(0, view === 'combat' && !combatDone && rosterData ? rosterData[ME].hp : me.hp)}</span><span class="hptag">体力</span><span class="hplab" data-tip="b:hp"><b>体力</b>0で脱落</span><span class="capnm">あなた</span>${skill}</div>
@@ -1085,7 +1086,7 @@ function guideStep0() {
     { k: 'coin', at: 'purse', t: 'コインは毎晩もらえます', p: '使い残しても次の夜に<span class="nw">持ち越す</span>ことはできません。' },
     { k: 'up', at: 'rank', t: '出店のランク', p: '出店にはランクがあります。コインを使って出店のランクを上げると、出てくる団員のランクも上がります。' }
   ];
-  if (g.turn >= 3 && !banned('reroll')) L.push({ k: 'reroll', at: 'reroll', t: '入れ替え', p: me.freeRerolls > 0 ? `出店の札をすべて新しい札に入れ替えることができます。今夜はあと${me.freeRerolls}回まで無料です。` : `コイン${E.COST_REROLL}枚で出店の札をすべて新しい札に入れ替えることができます。` });
+  if (g.turn >= 3 && !E.rollFull(me)) L.push({ k: 'reroll', at: 'reroll', t: '入れ替え', p: me.freeRerolls > 0 ? `出店の札をすべて新しい札に入れ替えることができます。今夜はあと${freeRoll()}回まで無料です。` : `コイン${E.COST_REROLL}枚で出店の札をすべて新しい札に入れ替えることができます。` });
   if (g.turn >= 3) L.push({ k: 'freeze', at: 'freeze', t: '取り置き', p: '出店の札を次の夜まで残しておくことができます。コインが足りないときに便利です。' });
   if (!guideOk.join && me.hand.some(u => !u.sp && joinsOf(u).length)) return held ? null : { k: 'join', at: 'hand', t: '機巧どうしは合体できます', p: '控えの機巧を舞台の機巧に重ねると、強さと力が合わさって1体になります。' };
   if (!guideOk.burn && me.hand.some(u => !u.sp && burnsOf(u).length && (u.id === 'sumi' || D[u.id].onBurned || me.board.length >= E.boardMax(me)))) return held ? null : { k: 'burn', at: 'hand', t: '焔族は炭や団員を「くべる」ことができます', p: 'くべる：くべられた側は<span class="nw">くべた側の</span>強さを得ます。' };
@@ -1122,7 +1123,7 @@ function shopHTML() {
     : `<span class="empty">${guideOn ? 'ここが舞台です。' : `ここが自分の舞台です。上の赤い札をここに引っ張ると、${payTip()}雇うことができます。`}</span>`;
   const html = `<div class="game phase-shop"><div class="tbl"></div><div class="plist">${rosterHTML()}</div>
     <section class="stall${me.frozen ? ' frozen' : ''}" id="stall"><div class="ctrl"><span class="rankbtn"><span class="rk">${me.rank}</span><button class="btn" data-act="up" data-tip="b:up" ${maxed || me.gold < me.upCost ? 'disabled' : ''}>${maxed ? (me.rank < E.MAX_RANK ? 'これより上は禁止' : 'ランク最大') : `ランクを上げる <b>${me.upCost}</b>`}</button></span><span class="sp"><em>出店</em>第${g.turn}夜</span>
-      <button class="btn" data-act="reroll" data-tip="b:reroll" ${banned('reroll') || (me.freeRerolls <= 0 && me.gold < E.COST_REROLL) ? 'disabled' : ''}>${banned('reroll') ? '入れ替え禁止' : `入れ替え <b>${me.freeRerolls > 0 ? 0 : E.COST_REROLL}</b>`}</button><button class="btn${me.frozen ? ' on' : ''}" data-act="freeze" data-tip="b:freeze" aria-pressed="${me.frozen}">${me.frozen ? '取り置き中' : '取り置き'}</button></div>
+      <button class="btn${banned('reroll') ? ' lim' : ''}" data-act="reroll" data-tip="b:reroll" ${E.rollFull(me) || (me.freeRerolls <= 0 && me.gold < E.COST_REROLL) ? 'disabled' : ''}>入れ替え <b>${me.freeRerolls > 0 ? 0 : E.COST_REROLL}</b>${banned('reroll') ? `<u>あと${E.rollLeft(me)}回</u>` : ''}</button><button class="btn${me.frozen ? ' on' : ''}" data-act="freeze" data-tip="b:freeze" aria-pressed="${me.frozen}">${me.frozen ? '取り置き中' : '取り置き'}</button></div>
       <div class="row" id="shopRow" style="--n:${Math.max(port ? 4 : 6, items)}">${shop || `<span class="empty">売り切れです。</span>`}</div><i class="zlb">出店</i>${port ? '' : chipsHTML(Math.max(6, items))}<div class="sellzone" id="sellzone">ここに置くと売れます</div></section>
     <section class="stage" id="stage"><i class="zlb">舞台</i><div class="row${me.board.length > 3 ? ' lanes' + (me.board.length < 5 ? ' one' : '') : ''}" id="boardRow" style="--n:7">${board}</div></section>
     ${port ? headHTML() + barHTML() + noteHTML() : `<div class="mid">${toast && !guideHit(guideStep()) ? `<span class="toast" role="status">${esc(toast)}</span>` : ''}${actionBar()}</div>`}
@@ -1691,7 +1692,7 @@ function doIt(fn, sound) {
   else if (sound) { const u = sound === 'place' && me.board.find(x => h0.includes(x.uid)); Sfx.play(u && (u.golden || D[u.id].tier > 3) ? 'place2' : sound, u ? sndAt(tokOf(u.uid)) : undefined); }
   if (!toast && sound === 'place' && !cry.length) toast = nearNote(old, h0);
   if (!toast && fired.length) toast = burnSay(fired, old);
-  if (!toast && ((me.mkA || 0) > m0[0] || (me.mkH || 0) > m0[1])) toast = me.kin ? `機巧の力で舞台の機巧${me.kin + 1}人全員に働きました。出店の機巧もずっと${say(`+${(me.mkA || 0) - m0[0]}/+${(me.mkH || 0) - m0[1]}`)}になりました。` : `機巧の力で出店の機巧もずっと${say(`+${(me.mkA || 0) - m0[0]}/+${(me.mkH || 0) - m0[1]}`)}になりました。`;
+  if (!toast && ((me.mkA || 0) > m0[0] || (me.mkH || 0) > m0[1])) toast = me.kin ? `機巧の力で舞台の機巧${me.kin + 1}人全員に働きました。「機巧強化」も${mkUp((me.mkA || 0) - m0[0], (me.mkH || 0) - m0[1])}増えました。` : `機巧の力で「機巧強化」も${mkUp((me.mkA || 0) - m0[0], (me.mkH || 0) - m0[1])}増えました。`;
   if (!toast && me.kin) toast = `機巧の力で舞台の機巧${me.kin + 1}人全員に働きました。`;
   if (cry.length && !me.lastTriple) toast = crySay(cry) + toast;
   if (!toast && !st0 && !starSaid && (E.starPlan(g, me) || {}).cost) { starSaid = true; toast = '星霊が舞台に出ました。「アイテム強化」を押すと、コイン1枚でアイテムを強くすることができます。'; }
