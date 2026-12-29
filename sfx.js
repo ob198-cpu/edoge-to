@@ -9,7 +9,7 @@ const RULE = {
   click: { gap: .03, vary: .03 }, pick: { gap: .03, vary: .04 }, page: { gap: .05, vary: .05 }, go: { gap: .15 }, doon: { gap: .4, top: 1 }, kenzan: { gap: .4, top: 1, long: 1, solo: 1 }, skill: { gap: 1.7, alt: 'spell' }, merchant: { gap: .3 }, night: { top: 1 }, star: { gap: .2 }, error: { gap: .12 }, stamp: { gap: .06, vary: .03 },
   buy: { gap: .04, vary: .02 }, coin: { gap: .04, vary: .02 }, sell: { gap: .04, vary: .03 }, place: { gap: .04, vary: .05 }, place2: { gap: .04, vary: .04 }, reroll: { gap: .08, vary: .05 }, freeze: { gap: .05, vary: .02 },
   swing: { gap: .06, vary: .1 }, kake: { gap: .3, one: 1 }, nani: { gap: 1.6, one: 1, over: 'kake' }, hit: { gap: .05, vary: .06 }, bighit: { gap: .09, vary: .04 }, ward: { gap: .07, vary: .03 }, zap: { gap: .09, vary: .07 }, blast: { gap: .12, vary: .04 }, venom: { gap: .1, vary: .06 }, death: { gap: .08, vary: .05 }, summon: { gap: .08, vary: .03 }, burn: { gap: .08, vary: .06 }, firework: { gap: .16, vary: .08 },
-  level: { top: 1 }, triple: { top: 1 }, battle: { top: 1, hush: 1 }, battle2: { top: 1, hush: 1 }, begin: { top: 1, hush: 1 }, unlock: { top: 1 }, champ: { top: 1, long: 1, hush: 1 }, over: { top: 1, long: 1, hush: 1 }, win: { top: 1 }, lose: { top: 1 }
+  level: { top: 1 }, triple: { top: 1 }, battle: { top: 1, hush: 1 }, battle2: { top: 1, hush: 1 }, begin: { top: 1, hush: 1 }, unlock: { top: 1 }, clear: { top: 1, long: 1, hush: 1 }, champ: { top: 1, long: 1, hush: 1 }, over: { top: 1, long: 1, hush: 1 }, win: { top: 1 }, lose: { top: 1 }
 };
 const RUN = .95, STEPS = 8;   // 続けて強くなったときは、小鼓の音が1段ずつ上がる
 let muted = false, ctx = null, bus = null, woke = false, tail = null, run = -1, runAt = -9, off = null, todo = 0, done = 0, fin = 0, got = 0, busy = 0; const PARTS = 3;
