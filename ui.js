@@ -780,11 +780,11 @@ function storyHTML() {
 }
 function sceneLines() { const c = TL.chapters[tale.ch]; return tale.part === 'open' ? TL.opening : tale.part === 'end' ? TL.ending : c[tale.part]; }
 const sceneBg = () => (tale.part === 'open' ? 't0' : tale.part === 'end' ? 't8' : 't' + (tale.ch + 1));
-const SAYW = /(「?千夜灯」?(?:ごときと|[のがはを])?[、。！？]*|「種火」[のがはを]?[、。！？]*|残っているはず[、。！？]*|もう一度|いざ出発[、。！？]*|なかったっけ[、。！？]*|取りもどす[、。！？]*|分けてよ[、。！？]*|おれが鳴かなきゃ)/;
+const SAYW = /(「?千夜灯」?(?:ごときと|[のがはを])?[、。！？]*|「種火」[のがはを]?[、。！？]*|残っているはず[、。！？]*|もう一度|いざ出発[、。！？]*|なかったっけ[、。！？]*|取りもどす[、。！？]*|分けてよ[、。！？]*|おれが鳴かなきゃ|晴れたわ[、。！？]*|しようかのう[、。！？]*|……せーのっ[、。！？]*)/;
 const sayHTML = (tx, one) => tx.split(SAYW).map((s, k) => { const h = one ? Array.from(s).map(c => `<i>${esc(c)}</i>`).join('') : esc(s); return k % 2 ? `<wbr><span class="sayk">${h}</span><wbr>` : h; }).join('');
 function sayFit() {
   const p = document.getElementById('sayT'), n = p && p.parentNode.querySelector('.nexts'); if (!n) return; p.parentNode.classList.remove('long');
-  const q = n.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(p); if (Array.from(r.getClientRects()).some(c => c.width && c.bottom > q.top && c.right > q.left)) p.parentNode.classList.add('long');
+  const q = n.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(p); if (p.getBoundingClientRect().bottom > p.parentNode.getBoundingClientRect().bottom || Array.from(r.getClientRects()).some(c => c.width && c.bottom > q.top && c.right > q.left)) p.parentNode.classList.add('long');   // 枠の下に出るか、「次へ」に重なるとき、枠を広げる
 }
 function sceneHTML() {
   const L = sceneLines(), [who, tx] = L[tale.i], left = x => x === 'mina' || x === 'suzu', seen = L.slice(0, tale.i + 1).map(x => x[0]).filter(Boolean);
@@ -1191,6 +1191,7 @@ let dropRect = null;   // 引っぱって離した札の位置。ここから置
 const sndBtn = () => `<button class="btn small sndbtn" data-act="sound">${(Sfx.muted ? ['音', 'なし'] : Sfx.tuneOn ? ['音と', '曲'] : ['音', 'だけ']).map(x => `<span>${x}</span>`).join('')}</button>`;
 const tuneNow = () => Sfx.tune(!g || !me ? '' : view === 'shop' ? 'shop' : view === 'combat' && !combatDone ? 'fight' : '');
 let fxView = '';
+const dlgNow = () => { const d = app.querySelector('.waitdlg, .menudlg'); return d ? d.getAttribute('aria-label') : ''; };   // 開いたまま中身だけ変わる窓
 function render() {
   tuneNow(); if (fxView !== view) { fxView = view; FX.fresh(); }
   if (fireT.length && view !== 'over' && view !== 'scene') firesOff();
@@ -1205,7 +1206,7 @@ function render() {
   const tbg = view === 'scene' ? sceneBg() : view === 'story' ? (taleDone() >= TALES.length ? 't8' : 't0') : view === 'prep' ? 't' + (talePick.ch + 1) : view === 'over' && g.tale ? 't' + (g.tale.ch + 1) : '';
   const bg = document.getElementById('bg'); bg.className = tbg ? (view === 'scene' ? 'full' : 'far') : view === 'title' ? 'full' : ['level', 'bans', 'select', 'over', 'net', 'watch', 'stats'].includes(view) ? 'hall' : '';
   bg.style.backgroundImage = `url(img/${tbg || view === 'title' ? tbg || (isPort() ? 'title_p' : 'title') : ['level', 'bans', 'select', 'over', 'net', 'watch', 'stats'].includes(view) ? 'hall' : 'board'}.webp?v=${V})`;
-  app.classList.remove('still');
+  app.classList.remove('still'); const dl0 = dlgNow(), dy0 = dl0 ? (app.querySelector('.waitdlg .items') || {}).scrollTop || 0 : 0;
   if (view === 'title') app.innerHTML = titleHTML();
   else if (view === 'net') { const f = document.activeElement, k = f && f.id, v = f && f.value, wl = app.querySelector('.nwho'), y = wl ? wl.scrollTop : 0; app.innerHTML = netHTML(); if (k === 'netName' || k === 'netCode') { const n = document.getElementById(k); if (n && document.activeElement !== n) { n.value = v; n.focus({ preventScroll: true }); } } if (y) { const w = app.querySelector('.nwho'); if (w) w.scrollTop = y; } }
   else if (view === 'watch') app.innerHTML = watchHTML();
@@ -1219,6 +1220,7 @@ function render() {
   else if (view === 'shop') app.innerHTML = shopHTML();
   else if (view === 'combat') { app.innerHTML = combatHTML(); if (lastBoards) syncRows(lastBoards, true); if (combatDone) finishCombatUI(false); else if (man && man.ask) showAsk(); }
   else app.innerHTML = overHTML();
+  if (dl0 && dlgNow() === dl0) { app.querySelectorAll('.veil').forEach(e => e.classList.add('still')); if (dy0) { const w = app.querySelector('.waitdlg .items'); if (w) w.scrollTop = dy0; } }   // 前と同じ窓なら、出直さない
   if (view === 'shop') app.querySelectorAll('.phase-shop .row .tok').forEach(el => {
     const b = old.get(el.dataset.uid); if (!b || !b.width) return;
     el.classList.remove('enter'); const a = el.getBoundingClientRect(), dx = b.left + b.width / 2 - a.left - a.width / 2, dy = b.top + b.height / 2 - a.top - a.height / 2, k = b.width / a.width;
