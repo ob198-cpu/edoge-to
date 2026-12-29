@@ -15,8 +15,8 @@ window.buildHowto = function (E, ui) {
 
   const gold = unit('hinoko', { x: { golden: true, atk: E.DEFS.hinoko.atk * 2, hp: E.DEFS.hinoko.hp * 2 } });
   return [
-    { t: 'お店で団員を雇う', p: '上のお店側にある赤い札が団員です。団員を自分の舞台である青いエリアに引っ張ってみましょう。<br>自分の舞台に入った団員は新しく使うことができるようになります。購入に必要なコインは札の下に表示されます。',
-      s: `<div class="hs hboard hbuy"><i class="hlb top">お店</i><i class="hlb bot">自分の舞台</i>
+    { t: '出店で団員を雇う', p: '上の出店側にある赤い札が団員です。団員を自分の舞台である青いエリアに引っ張ってみましょう。<br>自分の舞台に入った団員は新しく使うことができるようになります。購入に必要なコインは札の下に表示されます。',
+      s: `<div class="hs hboard hbuy"><i class="hlb top">出店</i><i class="hlb bot">自分の舞台</i>
         <div class="hrow top">${unit('noraneko', { price: E.costOf('noraneko') })}<span class="hslot"></span>${unit('kinoko', { price: E.costOf('kinoko') })}</div>
         <div class="hrow bot"><span class="hslot"></span></div>${arrow('down')}${coin(C)}
         <div class="hmove">${unit('hinoko', { price: E.costOf('hinoko') })}${finger}</div></div>` },
@@ -46,8 +46,8 @@ window.buildHowto = function (E, ui) {
     { t: '味方の団員を強くしよう！', p: '',
       s: `<div class="hs hpair hgrow"><section><h4>同じ団員を3人集める</h4><div><span class="hthree">${unit('hinoko')}${unit('hinoko')}${unit('hinoko')}</span>${arrow()}${gold}</div><p>${nw('「極」になることでパワーアップ！')}<br>${nw('1つの枠で2倍の働きができるよ！')}</p></section>
         <section><h4>出店のランクを上げる</h4><div><span class="hstar">1</span>${arrow()}<span class="hstar big">2</span></div><p>${nw('より強い団員が', '出店に並ぶようになる')}</p></section></div>` },
-    { t: '種族をそろえる', p: `舞台に同じ種族の団員が${E.BOND[0]}人、${E.BOND[1]}人とそろうと、その種族の力がどんどん強くなります。<br><button class="lnk" data-act="rules">詳しいルールを読む</button><button class="lnk gon" data-act="guideOn">チュートリアルをオンにする</button>`,
-      s: `<div class="hs hkin">${[['kiko', '合体とアイテムで強くなる'], ['mori', '夜が来るたびに強くなる'], ['ushio', '護符が割れるたびに強くなる'], ['homura', '炭や団員をくべて強くなる'], ['kage', '味方が倒れるたびに強くなる'], ['hoshi', 'アイテムの効果を高める']].map(x => `<p><b style="--c:${x[0] === 'kage' ? '#b99cff' : E.CLANS[x[0]].col}">${E.CLANS[x[0]].name}</b><span>${x[1]}</span></p>`).join('')}</div>` }
+    { t: '種族ごとの特徴', p: `同じ種族が${E.BOND[0]}人、${E.BOND[1]}人とそろうほど、その種族の力が強くなります。<br><button class="lnk" data-act="rules">詳しいルールを読む</button><button class="lnk gon" data-act="guideOn">チュートリアルをオンにする</button>`,
+      s: `<div class="hs hkin">${[['kiko', 'アイテムと「合体」を組み合わせて<span class="nw">巨大に成長</span>'], ['mori', '「土中育成」で<span class="nw">控えにいる時も</span>グングン育つ'], ['ushio', '割合ダメージの「腐食」と<span class="nw">ダメージ無効の「護符」</span>が得意な<span class="nw">トリッキーな種族</span>'], ['homura', '全体攻撃と「くべる」が得意な<span class="nw">パワフルな種族</span>'], ['kage', '倒れてもしつこいほど復活する<span class="nw">厄介な存在。</span>しかも毎回一回り大きくなっている'], ['hoshi', '唯一アイテムを強化できる貴重な種族。アイテム強化だけでなく<span class="nw">アイテムの生成も担っている</span>']].map(x => `<p><b style="--c:${x[0] === 'kage' ? '#b99cff' : E.CLANS[x[0]].col}">${E.CLANS[x[0]].name}</b><span>${x[1]}</span></p>`).join('')}</div>` }
   ];
 };
 })();
