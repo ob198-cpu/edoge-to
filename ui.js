@@ -269,7 +269,7 @@ function tipHTML(key) {
     const all = me ? me.shop.concat(me.board, me.hand) : [];
     const u = all.find(x => x.uid === v) || cmap[v];
     if (!u) return '';
-    return u.sp ? spellTip(u.sp, 'hand') : unitTip(u);
+    return u.sp ? spellTip(u.sp, 'hand') : (view === 'combat' && man && man.ask ? (v === man.ask.from ? '<p class="tritip">敵の団員まで引っ張ると攻撃します。</p>' : aimTip(v)) : '') + unitTip(u);
   }
   return '';
 }
@@ -277,7 +277,7 @@ let tipKey = '';
 function showTip(el) {
   if (ending) return;
   if (isPort() && !modal && !(me && me.discover) && document.getElementById('ntx')) { if (el.dataset.tip !== noteKey) { noteKey = el.dataset.tip || null; refreshNote(); } return; }
-  if (drag && drag.on) return;
+  if ((drag && drag.on) || (pull && pull.on)) return;
   const key = el.dataset.tip || '', h = tipHTML(key);
   if (!h) { hideTip(); return; }
   let x = null; const v = key.slice(2);
@@ -798,8 +798,8 @@ const cheerOf = ch => (taleDone() > ch ? 0 : Math.min(E.CHEER_MAX, (taleRec.lose
 const bgImg = n => `style="background-image:url(img/${n}.webp?v=${V})"`;
 function storyHTML() {
   const d = taleDone();
-  return `<div class="story"><div class="sthead"><h2>${TL.title}</h2><p class="fires" aria-label="集めた種火 ${Math.min(6, d)}個">種火 ${TALES.slice(0, 6).map((t, i) => `<i class="${i < d ? 'on' : ''}"></i>`).join('')}</p></div>
-    <ol class="chaps">${TL.chapters.map((c, i) => { const ok = i <= d, b = (taleRec.best || {})[i]; return `<li><button class="chap${i < d ? ' done' : i === d ? ' now' : ' lock'}" style="--i:${i}" data-act="taleCh" data-ch="${i}" ${ok ? '' : 'disabled'}><span class="cimg" ${bgImg('th' + (i + 1))}></span><span class="cno">${taleNo(i)}</span><span class="cnm">${ok ? c.name : '？？？'}</span>${i < d ? `<span class="cst">クリア${b ? `<small>体力${b}で優勝</small>` : ''}</span>` : i === d ? '<span class="cst go">ここへ進む</span>' : ''}${ok ? por(TALES[i].boss) : ''}</button></li>`; }).join('')}</ol>
+  return `<div class="story"><div class="taleh"><h2>${TL.title}</h2><p class="fires" aria-label="集めた種火 ${Math.min(6, d)}個">種火 ${TALES.slice(0, 6).map((t, i) => `<i class="${i < d ? 'on' : ''}"></i>`).join('')}</p></div>
+    <ol class="chaps"><li><button class="chap zero" style="--i:0" data-act="taleZero" aria-label="第0章 プロローグを見る"><span class="cimg" ${bgImg('t0')}></span><span class="cno">第0章</span><span class="cnm">プロローグ</span><span class="csee">見る</span></button></li>${TL.chapters.map((c, i) => { const ok = i <= d, b = (taleRec.best || {})[i]; return `<li><button class="chap${i < d ? ' done' : i === d ? ' now' : ' lock'}" style="--i:${i + 1}" data-act="taleCh" data-ch="${i}" ${ok ? '' : 'disabled'}><span class="cimg" ${bgImg('th' + (i + 1))}></span><span class="cno">${taleNo(i)}</span><span class="cnm">${ok ? c.name : '？？？'}</span>${i < d ? `<span class="cst">クリア${b ? `<small>体力${b}で優勝</small>` : ''}</span>` : i === d ? '<span class="cst go">ここへ進む</span>' : ''}${ok ? por(TALES[i].boss) : ''}</button></li>`; }).join('')}</ol>
     <div class="stfoot"><button class="btn" data-act="toTitle">もどる</button><button class="btn" data-act="taleCode">合言葉を入れる</button></div></div>${modalHTML()}`;
 }
 function sceneLines() { const c = TL.chapters[tale.ch]; return tale.part === 'open' ? TL.opening : tale.part === 'end' ? TL.ending : c[tale.part]; }
@@ -814,7 +814,7 @@ function sceneHTML() {
   const L = sceneLines(), [who, tx] = L[tale.i], left = x => x === 'mina' || x === 'suzu', seen = L.slice(0, tale.i + 1).map(x => x[0]).filter(Boolean);
   const l = seen.filter(left).pop(), r = seen.filter(x => !left(x)).pop(), face = (id, side) => (id ? `<span class="face ${side}${id === who ? ' on' : ''}${E.BOSSES[id] ? ' boss' : ''}${id === who && (tale.i === 0 || L[tale.i - 1][0] !== who) ? ' in' : ''}" ${img(E.CAPTAINS[id] ? 'c' : 'u', id)}></span>` : '');
   return `<div class="scene" data-act="sceneNext"><div class="faces">${face(l, 'l')}${face(r, 'r')}</div><button class="btn skipb" data-act="sceneSkip">とばす</button>
-    <div class="tsay${who ? '' : ' tell'}">${who ? `<b class="who ${left(who) ? 'l' : 'r'}">${esc(E.capOf(who).name)}</b>` : ''}<p id="sayT" aria-live="polite">${sayHTML(tx)}</p><button class="nexts" data-act="sceneNext" aria-label="次へ">${tale.i + 1 < L.length ? '次へ' : 'すすむ'}</button></div></div>`;
+    <div class="tsay${who ? '' : ' tell'}">${who ? `<b class="who ${left(who) ? 'l' : 'r'}">${esc(E.capOf(who).name)}</b>` : ''}<p id="sayT" aria-live="polite">${sayHTML(tx)}</p><button class="nexts${tale.back && tale.i + 1 === L.length ? ' last' : ''}" data-act="sceneNext" aria-label="次へ">${tale.i + 1 < L.length ? '次へ' : tale.back ? 'もどる' : 'すすむ'}</button></div></div>`;
 }
 /* セリフを1文字ずつ出す。押すと全部出る */
 let typing = null;
@@ -824,9 +824,10 @@ function typeOut() {
   p.innerHTML = sayHTML(C.join(''), 1); const S = p.querySelectorAll('i');
   typing = setInterval(() => { for (let k = 0; k < 2 && n < S.length; k++) S[n++].className = 'on'; if (n >= S.length) { clearInterval(typing); typing = null; } }, 50);
 }
-function sceneGo(ch, part) { tale = { ch: ch, part: part, i: 0 }; view = 'scene'; render(); typeOut(); }
+function sceneGo(ch, part, back) { tale = { ch: ch, part: part, i: 0, back: back }; view = 'scene'; render(); typeOut(); }
 function sceneEnd() {
   clearInterval(typing); typing = null; const t = tale;
+  if (t.back) { taleRec.zero = 1; taleSave(); act('story', { b: 1 }); return; }   // 「第0章」から見たときは、一覧へ戻る
   if (t.part === 'open') { Sfx.play('page'); sceneGo(0, 'before'); return; }
   if (t.part === 'before') { Sfx.play('go'); taleReady(t.ch); return; }
   if (t.part === 'after' && t.ch === TALES.length - 1) { Pics.need('dawn', () => { sceneGo(t.ch, 'end'); Sfx.play('champ'); fires(); }); return; }
@@ -976,7 +977,7 @@ function noteParts() {
   const say1 = t => `<p class="nt-msg">${esc(t)}</p>`;
   if (view === 'combat') {
     const t = noteKey ? tipHTML(noteKey) : '';
-    return { h: t || (combatDone && outNote ? say1(outNote) : '') + (t ? '' : man && man.ask ? `<p class="nt-hint">光っている相手を押すと、攻撃の結果の予想が表示されます。${man.ask.guard ? '「かばう」を持った団員がいると先にその団員を倒す必要があります。' : ''}</p>` : '<p class="nt-hint">団員を押すと、ここに説明が出ます。</p>'), btn: '' };
+    return { h: t || (combatDone && outNote ? say1(outNote) : '') + (t ? '' : man && man.ask ? `<p class="nt-hint">「${esc(askName())}」を敵の団員まで引っ張ると攻撃します。敵の団員を押すと攻撃の結果の予想が表示されます。${man.ask.guard ? '「かばう」を持った団員がいると先にその団員を倒す必要があります。' : ''}</p>` : '<p class="nt-hint">団員を押すと、ここに説明が出ます。</p>'), btn: '' };
   }
   const box = document.createElement('div'); box.innerHTML = actionBar();
   let btn = Array.from(box.querySelectorAll('.btn')).map(b => b.outerHTML).join(''), h = toast && !(noteKey && !selItem() && mode !== 'skill') ? `<p class="nt-toast" role="status">${esc(toast)}</p>` : '';
@@ -1030,11 +1031,11 @@ const barHTML = () => `<div class="hbar"><b class="cnt">舞台 ${me.board.length
 /* 攻撃する相手を選ぶ */
 const aimOf = uid => (man && man.ask ? man.ask.can.find(c => c.uid === uid) : null);
 const touchy = () => ptr !== 'mouse';
-function aimTip(uid) {
-  const c = aimOf(uid); if (!c) return ''; const a = cmap[man.ask.from], t = cmap[uid]; if (!a || !t) return '';
-  const g1 = c.ward ? '「護符」が割れるだけでダメージはありません' : `${c.half ? (a.venom ? '「かばう」で攻撃の分だけ半分になり、' : '「かばう」で半分の') : ''}${c.give}ダメージで${c.kill ? '倒せます' : `相手の体力は残り${c.left}になります`}`;
-  const k1 = man.ask.first ? `「${E.kwName(a, 'twin')}」の${man.ask.nth}回目なので打ち返しのダメージは受けません` : c.take ? `打ち返しの${c.take}ダメージで${c.lose ? '自分も倒れます' : `自分の体力は残り${a.hp - c.take}になります`}` : '打ち返しのダメージは受けません';
-  return `<p class="tritip"><b>「${esc(D[a.id].name)}」が攻撃すると</b><br>${g1}。${k1}。${man.ask.wide ? '全体攻撃なので敵全員に当たります。' : man.ask.cleave ? '両隣の敵にも当たります。' : ''}</p>`;
+function aimTip(uid) {   // 攻撃したときの結果の予想
+  const c = aimOf(uid), a = c && cmap[man.ask.from]; if (!a) return ''; const k = man.ask, nm = `「${esc(D[a.id].name)}」`, left = n => `の体力は<span class="nw">残り${kazu(n)}になります</span>`;
+  const g1 = c.ward ? '相手の「護符」が割れるだけでダメージはありません' : c.kill ? '相手を倒せます' : '相手' + left(c.left);
+  const k1 = k.first ? `「${E.kwName(a, 'twin')}」の${k.nth}回目なので打ち返しは受けません` : !c.take ? '打ち返しは受けません' : c.lose ? `${nm}は打ち返しで倒れます` : nm + left(a.hp - c.take);
+  return `<p class="tritip">${g1}。${k1}。${c.half ? `「かばう」で${a.venom ? '攻撃の分' : 'ダメージ'}は半分になります。` : ''}${k.wide ? '全体攻撃なので敵全員に当たります。' : k.cleave ? '両隣の敵にも当たります。' : ''}</p>`;
 }
 const aimWord = c => (c.lose ? (c.kill ? '相打ち' : '返り討ち') : c.ward ? '護符を割る' : c.kill ? '倒せる' : `残り${kazu(c.left)}`);
 const aimCls = c => (c.lose ? (c.kill ? 'even' : 'bad') : c.ward ? 'ward' : c.kill ? 'good' : 'part');
@@ -1042,31 +1043,115 @@ function ctlHTML() {
   if (!man || !man.ask) return speedHTML() + (isPort() ? sndBtn() : '');
   return `${man.sel ? '<button class="btn primary" data-act="hit">攻撃する</button>' : ''}<button class="btn small" data-act="toAuto">残りは自動</button>${man.sel && isPort() ? '' : '<button class="btn small" data-act="skip">結果へ</button>'}`;
 }
+const askName = () => { const c = man && man.ask && cmap[man.ask.from]; return c ? D[c.id].name : ''; };
+function askSay() {
+  const k = man.ask, d = pull && pull.on && !pull.no ? pull : null;
+  if (d) return d.over ? 'ここで離すと攻撃します' : d.ng ? '先に「かばう」を持った団員を倒す必要があります' : '敵の団員に重ねて離すと攻撃します';
+  if (man.kk) return kkSay();
+  return man.sel ? 'もう一度押すと攻撃します' : `「${askName()}」が${k.twin ? k.nth + '回目に' : ''}攻撃する相手を選んでください`;
+}
 function showAsk() {   // 攻撃する団員と、選べる相手を光らせる
   bannerEl.className = '';
-  const k = man.ask, gm = app.querySelector('.phase-combat'); if (!gm) return;
+  const k = man.ask, gm = fieldEl(); if (!gm) return;
   gm.classList.add('ask'); const a = cel(k.from); if (a) a.classList.add('asker');
   app.querySelectorAll('#rowB .tok').forEach(el => {
     const c = aimOf(el.dataset.uid); el.classList.toggle('aim', !!c); el.classList.toggle('noaim', !c); el.classList.toggle('aimed', !!c && man.sel === c.uid); const o = el.querySelector('.t-fc'); if (o) o.remove();
     if (c) { const s = document.createElement('b'); s.className = 't-fc ' + aimCls(c); s.textContent = aimWord(c); el.appendChild(s); }
   });
-  const nm = cmap[k.from] ? D[cmap[k.from].id].name : '';
-  setMsg(man.sel ? 'もう一度押すと攻撃します' : `「${nm}」が${k.twin ? k.nth + '回目に' : ''}攻撃する相手を選んでください`, 'askm'); const ctl = document.getElementById('ctl'); if (ctl) ctl.innerHTML = ctlHTML(); refreshNote();
+  setMsg(askSay(), 'askm'); if (man.kk) kkHint(); const ctl = document.getElementById('ctl'); if (ctl) ctl.innerHTML = ctlHTML(); refreshNote();
 }
 function hideAsk() {
-  const gm = app.querySelector('.phase-combat'); if (!gm) return; gm.classList.remove('ask');
-  app.querySelectorAll('.phase-combat .tok').forEach(el => { el.classList.remove('aim', 'aimed', 'noaim', 'asker'); const o = el.querySelector('.t-fc'); if (o) o.remove(); });
+  const gm = fieldEl(); if (!gm) return; gm.classList.remove('ask');
+  gm.querySelectorAll('.tok').forEach(el => { el.classList.remove('aim', 'aimed', 'noaim', 'asker'); const o = el.querySelector('.t-fc'); if (o) o.remove(); });
   setMsg(''); const ctl = document.getElementById('ctl'); if (ctl && !combatDone) ctl.innerHTML = ctlHTML();
 }
-const ask = need => new Promise(r => { man.ask = need; man.sel = null; man.done = x => { man.ask = null; man.sel = null; man.done = null; noteKey = null; hideTip(); hideAsk(); refreshNote(); r(x); }; Sfx.play('pick'); showAsk(); });
+const ask = need => new Promise(r => { man.ask = need; man.sel = null; man.done = x => { pullOff(); man.ask = null; man.sel = null; man.done = null; noteKey = null; hideTip(); hideAsk(); refreshNote(); r(x); }; Sfx.play('pick'); showAsk(); });
 function aimAt(uid) {
   if (!aimOf(uid)) return;
   if (touchy() && man.sel !== uid) { man.sel = uid; noteKey = 'u:' + uid; Sfx.play('pick'); showAsk(); return; }   // 指では、1回目で説明を見て、2回目で攻撃する
   man.done(uid);
 }
 let ptr = 'mouse'; document.addEventListener('pointerdown', e => { ptr = e.pointerType || 'mouse'; }, true);
-app.addEventListener('click', e => { if (view !== 'combat' || modal || !man || !man.ask) return; const t = e.target.closest && e.target.closest('#rowB .tok.aim'); if (t) aimAt(t.dataset.uid); });
-app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && view === 'combat' && !modal && man && man.ask) { const t = e.target.closest && e.target.closest('#rowB .tok.aim'); if (t) { e.preventDefault(); ptr = 'mouse'; aimAt(t.dataset.uid); } } });
+/* 札を引っ張って重ねる操作。本物の戦闘と「あそびかた」の2つの練習（雇う・戦闘）で同じ部品を使う
+   PULLS の1つずつが 使える時 live・つかむ札 grab・つかんだ時 start・動かした時 move・離した時 end・元の場所へ戻した時 home を持つ */
+const PULLS = []; let pull = null, pullFrom = null, sayT = 0;   // pull: 引っ張っている最中のこと。pullFrom: 離した場所。攻撃はそこから始まる
+function liftGhost(d, el, e) {   // 札をつかむ。写しが指やマウスについてくる
+  const r = el.getBoundingClientRect(), k = r.width / el.offsetWidth, gh = el.cloneNode(true);
+  Object.assign(d, { el: el, w: el.offsetWidth, h: el.offsetHeight, ox: (d.x0 - r.left) / k, oy: (d.y0 - r.top) / k, px: e.clientX, py: e.clientY, fx: e.clientX, vx: 0, ghost: gh });
+  gh.classList.remove('asker', 'enter', 'fx', 'safe', 'hitshake'); gh.removeAttribute('data-uid');
+  gh.style.cssText = `left:0;top:0;width:${d.w}px;height:${d.h}px;--u:${d.w}px;transform-origin:${d.ox}px ${d.oy}px`;   // つかんだ所を、いつも指やマウスの真下に置く
+  dragLayer.innerHTML = ''; dragLayer.append(gh); el.classList.add('lifted'); document.body.classList.add('pulling');
+  Sfx.play('pick'); requestAnimationFrame(pullSwing);
+}
+function pullSwing() { const d = pull; if (!d || !d.ghost) return; d.vx = d.vx * .8 + (d.px - d.fx) * .2; d.fx = d.px; paintGhost(d); requestAnimationFrame(pullSwing); }
+function pullHome(el, x, y) {   // 離した所から、元の場所へ戻す
+  const c = center(el), dx = x - c.x, dy = y - c.y; if (Math.abs(dx) + Math.abs(dy) < 2) return; el.style.zIndex = 8;
+  el.animate([{ transform: `translate(${dx}px,${dy}px) scale(${GROW})` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.3,.9,.3,1)' }).onfinish = () => { el.style.zIndex = ''; };
+}
+function pullOff(back) {   // 引っ張るのをやめる。back: 元の場所へ戻る動きを見せる
+  const d = pull; pull = null; if (!d || !d.on) return;
+  document.body.classList.remove('pulling'); dragLayer.innerHTML = ''; if (d.no) return;
+  d.el.classList.remove('lifted'); noteKey = null;
+  if (back && d.m.live() && d.el.isConnected) { pullHome(d.el, ghostX(d, d.px), ghostY(d, d.py)); d.m.home(d); }
+}
+app.addEventListener('pointerdown', e => {
+  if (pull && pull.on) { if (!e.isPrimary) return; pullOff(true); }
+  pull = null; if (e.button > 0 || !e.target.closest) return;
+  const m = PULLS.find(q => q.live()), got = m && m.grab(e.target); if (got) pull = Object.assign({ m: m, pid: e.pointerId, x0: e.clientX, y0: e.clientY, on: false }, got);
+});
+const pullTo = e => { pull.px = e.clientX; pull.py = e.clientY; paintGhost(pull); pull.m.move(pull); };
+window.addEventListener('pointermove', e => {
+  if (!pull || e.pointerId !== pull.pid) return;
+  if (!pull.m.live()) { pullOff(); return; }
+  if (e.pointerType === 'mouse' && !(e.buttons & 1)) { pullOff(true); return; }   // 画面の外で離していたら、元の場所へ戻す
+  if (!pull.on) {
+    if (Math.hypot(e.clientX - pull.x0, e.clientY - pull.y0) < 8) return; pull.on = true;
+    try { app.setPointerCapture(pull.pid); } catch (err) { /* 指が先に離れたとき */ }
+    hideTip(); pull.m.start(pull, e);
+  }
+  if (!pull.no) pullTo(e);
+});
+window.addEventListener('pointerup', e => { if (!pull || e.pointerId !== pull.pid) return; if (!pull.on || pull.no || !pull.m.live()) { pullOff(); return; } pullTo(e); pull.m.end(pull); });
+window.addEventListener('pointercancel', e => { if (pull && e.pointerId === pull.pid) pullOff(true); });
+app.addEventListener('lostpointercapture', e => { if (e.target === app && pull && pull.on && e.pointerId === pull.pid) pullOff(true); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pullOff(true); });
+/* 今が番の団員を敵まで引っ張って離すと攻撃する。敵のいない所で離すと元の場所へ戻る */
+function pullAim(d) {   // 重なっている敵。指やマウスの下にいる敵が先で、いなければいちばん大きく重なっている敵
+  const gx = ghostX(d, d.px), gy = ghostY(d, d.py), hw = d.w * GROW / 2, hh = d.h * GROW / 2; let b = null, m = .4;
+  app.querySelectorAll('#rowB .tok').forEach(el => {
+    const r = el.getBoundingClientRect(), on = d.px >= r.left - r.width * .08 && d.px <= r.right + r.width * .08 && d.py >= r.top - r.height * .06 && d.py <= r.bottom + r.height * .06;
+    const w = Math.min(gx + hw, r.right) - Math.max(gx - hw, r.left), h = Math.min(gy + hh, r.bottom) - Math.max(gy - hh, r.top);
+    const v = on ? 9 - Math.hypot(d.px - (r.left + r.right) / 2, d.py - (r.top + r.bottom) / 2) / r.width : w > 0 && h > 0 ? w * h / (r.width * r.height) : 0;
+    if (v > m) { m = v; b = el; }
+  });
+  return b;
+}
+PULLS.push({
+  live: () => inAsk(), home: () => showAsk(),
+  grab: t => { const el = t.closest('#rowA .tok'); return el && { uid: el.dataset.uid }; },
+  start(d, e) {
+    const el = cel(d.uid); man.sel = null; noteKey = null;
+    if (!el || d.uid !== man.ask.from) { d.no = 1; showAsk(); Sfx.play('error'); saySoon(`今は「${askName()}」が攻撃する番です`); return; }
+    d.over = d.ng = null; liftGhost(d, el, e); showAsk();
+    d.tip = document.createElement('b'); d.tip.className = 'pulltip'; d.tip.hidden = true; dragLayer.append(d.tip);
+  },
+  move(d) {
+    const el = pullAim(d), id = el ? el.dataset.uid : null, c = id && aimOf(id), over = c ? id : null, ng = el && !c ? id : null;
+    if (over === d.over && ng === d.ng) return;
+    d.over = over; d.ng = ng; noteKey = over ? 'u:' + over : null;
+    app.querySelectorAll('#rowB .tok').forEach(x => x.classList.toggle('aimed', x.dataset.uid === over));
+    d.tip.hidden = !c;
+    if (c) { const q = center(el); d.tip.className = 'pulltip ' + aimCls(c); d.tip.textContent = aimWord(c); d.tip.style.left = q.x + 'px'; d.tip.style.fontSize = Math.max(13, el.offsetWidth * .26) + 'px'; d.tip.style.top = Math.max(d.tip.offsetHeight + 4, q.y - el.offsetHeight * .43) + 'px'; }
+    setMsg(askSay(), 'askm'); refreshNote();
+  },
+  end(d) {
+    if (!d.over) { pullOff(true); if (d.ng) saySoon('先に「かばう」を持った団員を倒す必要があります'); return; }
+    pullFrom = { uid: d.uid, x: ghostX(d, d.px), y: ghostY(d, d.py), t: performance.now() }; man.done(d.over);
+  }
+});
+function saySoon(t) { const k = man.ask; setMsg(t, 'askm'); clearTimeout(sayT); sayT = setTimeout(() => { if (inAsk() && man.ask === k && !pull) setMsg(askSay(), 'askm'); }, 2200); }
+app.addEventListener('click', e => { if (!inAsk()) return; const t = e.target.closest && e.target.closest('#rowB .tok.aim'); if (t) aimAt(t.dataset.uid); });
+app.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && inAsk()) { const t = e.target.closest && e.target.closest('#rowB .tok.aim'); if (t) { e.preventDefault(); ptr = 'mouse'; aimAt(t.dataset.uid); } } });
 const speedHTML = () => [1, 2, 4].map(v => `<button class="btn small${speed === v ? ' on' : ''}" data-act="speed" data-v="${v}">×${v}</button>`).join('') + '<button class="btn small" data-act="skip">結果へ</button>';
 
 /* ---------- はじめての人への案内（3夜目まで。読んだら次へ進む） ---------- */
@@ -1100,17 +1185,127 @@ function guideStep0() {
 }
 function guideHTML() {
   const s = guideStep(); app.dataset.guide = s ? s.at : ''; if (!s) return '';
-  return `<div class="guide at-${s.at}" role="status"><b>${s.t}</b><p>${s.p.split(/(?<=。(?:<\/span>)?)(?!<\/span>)/).map(x => `<span class="sen">${x}</span>`).join('')}</p><span class="gb">${g.turn > 1 ? `<button class="btn small primary" data-act="guideOk" data-k="${s.k}">つぎへ</button>` : ''}<button class="btn small" data-act="guideOff">終了</button></span></div>`;
+  return `<div class="guide at-${s.at}" role="status"><b>${s.t}</b><p>${sens(s.p).map(x => `<span class="sen">${x}</span>`).join('')}</p><span class="gb">${g.turn > 1 ? `<button class="btn small primary" data-act="guideOk" data-k="${s.k}">つぎへ</button>` : ''}<button class="btn small" data-act="guideOff">終了</button></span></div>`;
 }
 function guideEnd() { guideOn = false; tut.done = true; store.set('edogate-guide', 'done'); }
 
 let pressBy = ''; addEventListener('pointerdown', e => { pressBy = e.pointerType; app.classList.toggle('tap', pressBy !== 'mouse'); }, { capture: true, passive: true });
 const byTouch = () => (pressBy ? pressBy !== 'mouse' : isPort() || matchMedia('(hover: none)').matches);
-const HOW = window.buildHowto(E, { tokHTML: tokHTML, proto: proto, por: por, touch: byTouch });
+const HOW = window.buildHowto(E, { tokHTML: tokHTML, proto: proto, por: por, touch: byTouch, tip: k => spellTip(k, 'shop') });
+/* 「あそびかた」の戦闘画面の練習。攻撃の動き・音・引っ張る操作は、本物の戦闘と同じ関数を使う */
+const KK = { page: HOW.findIndex(p => p.kk), with: ['nakagai', 'mebuki'], seed: 19479595, foes: { noraneko: ['tsukimi', 'gakushi', 'komori'], hinoko: ['tsukimi', 'gakushi', 'kafun'], kinoko: ['haguruma', 'gakushi', 'tsukimi'] } };   // foes: 選んだ団員ごとの相手
+let kk = null;   // { st: 'set'→'fight'→'end', m: マニュアルか, now: 今の並び, n: 相手を選んだ回数, say: 案内, speed: 元の速さ }
+const kkOn = () => !!modal && modal.how === KK.page;
+const kkRun = picks => { let s = KK.seed; const c = kk ? kk.id : ytMine || 'kinoko'; return E.combat([c].concat(KK.with).map(proto), KK.foes[c].map(proto), () => (s = s * 16807 % 2147483647) / 2147483647, true, { capA: null, capB: null, rankA: 1, rankB: 1, A: {}, B: {}, picks: picks }); };
+/* 「あそびかた」の「出店で団員を雇う」の練習。好きな団員を舞台まで引っ張ると雇える。選んだ団員は、次の「戦闘画面」の練習で左端に立つ */
+const YT = { page: HOW.findIndex(p => p.yt), ids: ['noraneko', 'hinoko', 'kinoko'], say: { set: ['好きな団員を選んで', '自分の舞台まで', '引っ張ってみましょう。'], ok: ['成功です！', '選んだ団員を', '使えるようになりました！'], next: ['次は選んだ団員で', '戦闘の練習を', 'してみましょう。'] } };   // ユーザーの文。行はこの切れ目でだけ折る
+let yt = null, ytMine = null;   // yt: { st: 'set'→'ok'→'next', id: 雇った団員, hot: 指や見本で動かす団員, t・hint: 時計 }  ytMine: 最後に選んだ団員
+const ytOn = () => !!modal && modal.how === YT.page, ytBoard = () => app.querySelector('.hbuy');
+function ytStop() { const K = yt; yt = null; if (!K) return; clearTimeout(K.t); clearTimeout(K.hint); pullOff(); }
+function ytShow() {   // 画面を描き直しても、続きから
+  const b = ytBoard(); if (!b) return; if (!yt) yt = { st: 'set', id: null, hot: YT.ids[1], t: 0, hint: 0 };
+  b.querySelector('.hrow.top').innerHTML = YT.ids.map(k => k === yt.id ? '<span class="hslot"></span>' : tokHTML(proto(k), { price: E.costOf(k), tip: 'n:0' }).replace('<div ', `<div data-yt="${k}" `)).join('');
+  b.querySelector('.hrow.bot').innerHTML = yt.id ? tokHTML(proto(yt.id), { tip: 'n:0' }) : '<span class="hslot"></span>'; ytDraw();
+}
+function ytDraw() {
+  const b = ytBoard(); if (!b || !yt) return; b.dataset.st = yt.st; b.classList.remove('hot');
+  b.querySelector('.hcoin').textContent = `コイン${E.COST_BUY - (yt.id ? E.costOf(yt.id) : 0)}枚`; b.querySelector('.msg').innerHTML = YT.say[yt.st].map(x => `<span class="nw">${x}</span>`).join('<wbr>');
+  callNext(yt.st !== 'set', yt.st === 'next'); ytHint();
+}
+function ytHint() {   // 指の絵で、引っ張り方を見せる
+  const b = ytBoard(), h = b && b.querySelector('.kkh'), K = yt; if (!h || !K) return; clearTimeout(K.hint); h.className = 'kkh'; h.innerHTML = ''; b.classList.remove('hot');
+  if (K.st !== 'set' || (pull && pull.on)) return;
+  K.hint = setTimeout(() => {
+    if (yt !== K || K.st !== 'set' || (pull && pull.on) || !h.isConnected) return; const a = b.querySelector(`[data-yt="${K.hot}"]`), t = b.querySelector('.hrow.bot .hslot'); if (a && t) pointGo(b, h, a, t, tokHTML(proto(K.hot), { tip: 'n:0' }));
+  }, 500);
+}
+function ytHire(id, x, y) {   // 舞台で離した。雇って舞台に置く
+  const K = yt; ytMine = K.id = id; K.st = 'ok'; ytShow(); Sfx.play('buy'); Sfx.play('place');
+  const el = app.querySelector('.hbuy .hrow.bot .tok'), later = (f, ms) => setTimeout(() => { if (yt === K && el && el.isConnected) { const q = center(el); f(q.x, q.y, q.r.width); } }, ms); if (el) pullHome(el, x, y);
+  later((a, b, w) => FX.land(a, b, w), 240); later((a, b, w) => { FX.gold(a, b, w * .8); Sfx.play('star'); }, 460);
+  K.t = setTimeout(() => { if (yt === K && ytOn()) { K.st = 'next'; ytDraw(); } }, 4000);
+}
+const HIRE = {
+  live: () => ytOn() && !!yt && yt.st === 'set', home: () => ytHint(),
+  grab: t => { const el = t.closest('.hbuy .hrow.top .tok'); return el && { el: el, id: el.dataset.yt }; },
+  start(d, e) { yt.hot = d.id; liftGhost(d, d.el, e); ytHint(); },
+  move(d) { const b = ytBoard(), r = b.getBoundingClientRect(), x = ghostX(d, d.px), y = ghostY(d, d.py); d.over = x > r.left && x < r.right && y > r.top + r.height / 2 && y < r.bottom + d.h * .3; b.classList.toggle('hot', d.over); },
+  end(d) { if (!d.over) { pullOff(true); return; } const x = ghostX(d, d.px), y = ghostY(d, d.py); pullOff(); ytHire(d.id, x, y); }
+}; PULLS.push(HIRE);
+app.addEventListener('click', e => {   // 押しただけのときは、その団員で引っ張り方を見せる
+  const t = HIRE.live() && !pull && e.target.closest && e.target.closest('.hbuy .hrow.top .tok'); if (!t) return;
+  yt.hot = t.dataset.yt; Sfx.play('pick'); t.animate([{ transform: 'none' }, { transform: 'translateY(16%)' }, { transform: 'none' }], { duration: 420, easing: 'ease-in-out' }); ytHint();
+});
+window.addEventListener('keydown', e => { const t = (e.key === 'Enter' || e.key === ' ') && HIRE.live() && e.target.closest && e.target.closest('.hbuy .hrow.top .tok'); if (t) { e.preventDefault(); const c = center(t); ytHire(t.dataset.yt, c.x, c.y); } });
+function kkNew() { kkStop(); cmap = {}; cmax = {}; kk = { st: 'set', id: ytMine || 'kinoko', m: false, now: kkRun([]).boards, n: 0, say: '', speed: null, hint: 0 }; }
+function kkStop() {
+  const K = kk; kk = null; if (!K) return; clearTimeout(K.hint); pullOff(); if (man && man.kk) man = null; if (K.speed != null) speed = K.speed;
+  noteKey = null; fxLayer.innerHTML = ''; FX.clear();
+}
+function kkShow() { if (!app.querySelector('.hfight')) return; if (!kk) kkNew(); syncRows(kk.now, true); kkDraw(); if (man && man.kk && man.ask) showAsk(); }   // 画面を描き直しても、続きから
+function kkDraw() {   // 案内・スイッチ・ボタンを、今の段階に合わせる
+  const b = app.querySelector('.hfight'); if (!b || !kk) return; const w = b.querySelector('.waysw'), g0 = b.querySelector('.gong');
+  b.dataset.st = kk.st; w.classList.toggle('man', kk.m); w.setAttribute('aria-checked', kk.m); w.disabled = kk.st !== 'set'; g0.disabled = kk.st === 'fight'; g0.innerHTML = kk.st === 'end' ? 'もう<br>一度' : '戦闘<br>開始';
+  const me1 = cel(kk.now[0][0] && kk.now[0][0].uid), tag = ytMine && kk.st === 'set'; app.querySelectorAll('.hfight .t-mine').forEach(x => x.remove()); if (tag && me1) me1.insertAdjacentHTML('beforeend', '<b class="t-fc t-mine">選んだ団員</b>');   // 出店の練習で選んだ札が、どれか分かるように
+  callNext(kk.st === 'end' && kk.m); setMsg(kkSay()); kkHint();
+}
+const sens = t => t.match(/[^。]*。(?:<\/span>)*|[^。]+$/g) || [t];   // 「。」のあとで分ける
+function callNext(on, finger) {   // 「つぎへ」を光らせて、次に押す所を知らせる
+  const n = document.getElementById('hnext'); if (!n) return; n.classList.toggle('callme', on); const f = n.querySelector('.kkh'); if (f) f.remove();
+  if (on && finger) n.insertAdjacentHTML('beforeend', `<span class="kkh tap">${HOW.finger}</span>`);
+}
+const kkSay = () => kkText().replace(/」(?=[をのが])/g, '」\u2060').replace(/もう一度/g, 'もう\u2060一度').replace(/敵の団員/g, '敵の\u2060団員');   // 「○○」とすぐ後ろの字の間や、ひとまとまりの言葉の中で行を分けない
+const kkEnd = t => (t && !/[。！]$/.test(t) ? t + '。' : t);
+function kkHTML(t) { const L = kkEnd(t).match(/[^。！]+[。！]?/g) || [], cut = kk.st === 'fight' && L.length > 1 && L.every(x => x.replace(/\u2060/g, '').length < 18); return cut ? L.map(x => `<span class="nw">${esc(x)}</span>`).join('<wbr>') : esc(kkEnd(t)); }   // 短い文は、文の切れ目でだけ行を分ける
+function kkText() {
+  if (kk.st === 'set') return kk.m ? '次は「戦闘開始」を押してみましょう' : 'まず「マニュアル」を押してみましょう';
+  if (kk.st === 'end') return kk.m ? '勝ちました！本番の戦闘でも同じように攻撃できます' : '勝ちました！マニュアルも試してみましょう';
+  if (!man || !man.ask) return kk.say; const c = man.sel && aimOf(man.sel);
+  if (c) return `${c.lose ? (c.kill ? '相打ちになります' : '返り討ちにあいます') : c.kill ? `${c.give}ダメージで倒せます` : `${c.give}ダメージで残り${c.left}になります`}。もう一度押すと攻撃します`;
+  return kk.n > 1 ? `「${askName()}」の番です。好きな敵まで引っ張ってみましょう` : `${ytMine ? '選んだ' : ''}「${askName()}」を敵の団員まで引っ張ってみましょう`;
+}
+const inBoard = (el, b) => { let x = el.offsetWidth / 2, y = el.offsetHeight / 2; while (el && el !== b) { x += el.offsetLeft; y += el.offsetTop; el = el.offsetParent; } return { x: x, y: y }; };   // 盤の中での真ん中
+function pointAt(h, p, cls, html) { h.style.left = p.x + 'px'; h.style.top = p.y + 'px'; h.innerHTML = html + HOW.finger; h.className = 'kkh ' + cls; }
+function pointGo(b, h, a, t, html) { const p = inBoard(a, b), q = inBoard(t, b); h.style.setProperty('--dx', q.x - p.x + 'px'); h.style.setProperty('--dy', q.y - p.y + 'px'); pointAt(h, p, 'go', html); }   // 札 a を t まで引っ張って見せる
+function kkHint() {   // 指の絵で、押す所や引っ張り方を見せる
+  const b = app.querySelector('.hfight'), h = b && b.querySelector('.kkh'); if (!h || !kk) return; clearTimeout(kk.hint); h.className = 'kkh'; h.innerHTML = '';
+  if (kk.st === 'set') { const q = b.querySelector(kk.m ? '.gong' : '.waysw span:nth-of-type(2)'), p = inBoard(q, b); if (kk.m) { p.x += q.offsetWidth * .2; p.y += q.offsetHeight * .3; } pointAt(h, p, 'tap', ''); return; }   // 指で文字を隠さない
+  if (!man || !man.ask || man.sel || pull) return;
+  const K = kk, k = man.ask; K.hint = setTimeout(() => {
+    if (kk !== K || !man || man.ask !== k || man.sel || pull || !h.isConnected) return; const a = cel(k.from), t = cel((k.can.find(c => c.kill && !c.lose) || k.can[0]).uid); if (!a || !t) return;
+    pointGo(b, h, a, t, tokHTML(cmap[k.from], { tip: 'n:0' }));
+  }, kk.n > 1 ? 3000 : 500);
+}
+async function kkFight() {
+  const K = kk, M = K.m ? { kk: 1, picks: [], pv: kkRun([]), ask: null, sel: null } : null, live = () => kk === K && kkOn();
+  man = M; K.speed = speed; speed = 1; skip = false; hitTop = 0; K.st = 'fight'; K.say = M ? '' : '攻撃する相手が自動で決まります'; let evs = (M ? M.pv : kkRun(null)).events, i = 0, cur = null;
+  kkDraw(); await wait(700);
+  for (;;) {
+    for (; i < evs.length; i++) {
+      const e = evs[i]; if (!live()) return; if (e.boards) K.now = e.boards;
+      if (e.t === 'attack') {
+        syncRows(e.boards); cur = { from: e.from, to: e.to }; const el = cel(e.from), foe = !!(el && el.closest('#rowB'));
+        if (M && foe) { K.say = '相手の番です。相手は自動で攻撃します'; setMsg(K.say); await wait(1500); if (!live()) return; } else if (!M) { await wait(500); if (!live()) return; }
+        await lunge(e.from, e.to, e.safe);
+      } else if (e.t === 'hit') { await showHit(e, cur); cur = null; }
+      else if (e.t === 'sync') { syncRows(e.boards); await wait(500); }
+    }
+    if (!live()) return; if (!M || !M.pv.need) break;
+    K.now = M.pv.boards; syncRows(K.now); K.n++; const x = await ask(M.pv.need); if (!live()) return;
+    K.say = ''; setMsg(''); M.picks.push(x); M.pv = kkRun(M.picks); evs = M.pv.events;
+  }
+  man = null; speed = K.speed; K.speed = null; K.st = 'end'; kkDraw(); Sfx.play('win');
+  app.querySelectorAll('#rowA .tok').forEach(el => { const q = center(el); FX.gold(q.x, q.y, q.r.width * .8); });
+}
+function kkAct(name) {
+  if (!kk || !kkOn()) return;
+  if (name === 'kkWay') { if (kk.st !== 'set') return; kk.m = !kk.m; Sfx.play('click'); kkDraw(); return; }
+  if (kk.st === 'set') { Sfx.play('go'); kkFight(); } else if (kk.st === 'end') { Sfx.play('click'); kkNew(); kkShow(); }
+}
 function howtoHTML() {
   const i = modal.how, p = HOW[i], last = i === HOW.length - 1;
   return `<div class="veil${modal.still ? ' still' : ''}" data-act="close"><div class="dialog wide how" role="dialog" aria-label="あそびかた"><div class="dhead"><span>あそびかた</span><button class="btn" data-act="close">閉じる</button></div>
-    <h2>${p.t}</h2>${p.s}<div${p.p ? '' : ' hidden'} class="say${tutOn() ? ' g-on' : ''}"><span>${(typeof p.p === 'function' ? p.p() : p.p).split('<br>').map(x => `<span class="pg">${x.startsWith('<') ? x : x.split(/(?<=。)/).map(y => `<span class="sen">${y}</span>`).join('')}</span>`).join('')}</span></div>
+    <h2>${p.t}</h2>${typeof p.s === 'function' ? p.s(modal) : p.s}<div${p.p ? '' : ' hidden'} class="say${tutOn() ? ' g-on' : ''}"><span>${(typeof p.p === 'function' ? p.p() : p.p).split('<br>').map(x => `<span class="pg">${x.startsWith('<') ? x : sens(x).map(y => `<span class="sen">${y}</span>`).join('')}</span>`).join('')}</span></div>
     <div class="hnav">${i ? `<button class="btn" data-act="howto" data-i="${i - 1}">もどる</button>` : '<span></span>'}<span class="hdots">${HOW.map((x, k) => `<button data-act="howto" data-i="${k}" aria-label="${k + 1}ページ目 ${x.t}"${k === i ? ' aria-current="page"' : ''}></button>`).join('')}</span>${last ? '<button class="btn primary" id="hnext" data-act="howStart">はじめる</button>' : `<button class="btn primary" id="hnext" data-act="howto" data-i="${i + 1}">つぎへ</button>`}</div></div></div>`;
 }
 
@@ -1239,7 +1434,8 @@ function render() {
   if (netOn && N.C) N.save();
   if (ending) return;   // ターン終了時の力を見せている間も描き直さない
   if (drag && drag.on) return;   // 引っぱっている間は描き直さない。離したときに必ず描き直す
-  hideTip();
+  pullOff();
+  hideTip(); if (kk && !kkOn()) kkStop(); if (yt && !ytOn()) ytStop();
   if (sel && !selItem()) sel = null;
   document.body.classList.remove('drag-back', 'drag-board', 'drag-place', 'drag-target', 'drag-sell', 'drag-still');
   const old = new Map(); if (view === 'shop') app.querySelectorAll('.phase-shop .row .tok').forEach(el => old.set(el.dataset.uid, el.getBoundingClientRect()));
@@ -1280,6 +1476,7 @@ function render() {
     const now = me.shop.filter(u => triKey(u) === 'now' && !triSeen[u.uid]); now.forEach(u => { triSeen[u.uid] = 1; });
     if (now.length) setTimeout(() => { let n = 0; now.forEach(u => { const el = view === 'shop' && app.querySelector(`#shopRow .tok[data-uid="${u.uid}"]`); if (el) { const q = center(el); FX.gold(q.x, q.y, q.r.width * .8); n++; } }); if (n) Sfx.play('buff'); }, 520);
   }
+  if (kkOn()) kkShow(); if (ytOn()) ytShow();
   moreMark(); fitMid();
   if (view === 'shop' && sel && !isPort()) { const el = app.querySelector(`.tok[data-uid="${sel}"]`); if (el && mode !== 'burn' && mode !== 'join' && (byTouch() || el.matches(':hover') || (selItem() && !selItem().item.sp && D[selItem().item.id].text && D[selItem().item.id].text(1, selItem().item).includes(IMP)))) showTip(el); }
 }
@@ -1290,8 +1487,10 @@ function banner(t, cls) { bannerAt = performance.now(); bannerEl.className = '';
 
 /* ---------- 戦闘の再生 ---------- */
 const wait = ms => (skip ? Promise.resolve() : new Promise(r => { const t = setTimeout(r, ms / speed); wake = () => { clearTimeout(t); r(); }; }));
-const cel = uid => app.querySelector(`.phase-combat .row .tok[data-uid="${uid}"]`);
-function mkTok(u) { const t = document.createElement('template'); t.innerHTML = tokHTML(u, {}).trim(); return t.content.firstChild; }
+const cel = uid => app.querySelector(`.phase-combat .row .tok[data-uid="${uid}"], .hfight .hrow .tok[data-uid="${uid}"]`);   // 本物の戦闘か、「あそびかた」の練習の札
+const fieldEl = () => app.querySelector('.phase-combat, .hfight');
+const inAsk = () => !!(man && man.ask) && (man.kk ? kkOn() : view === 'combat' && !modal);   // 攻撃する相手を選ぶところか
+function mkTok(u) { const t = document.createElement('template'); t.innerHTML = tokHTML(u, kk ? { tip: 'n:0' } : {}).trim(); return t.content.firstChild; }
 function kazu(n) { if (n < 1e5) return String(n); const [d, k] = n < 1e8 ? [1e4, '万'] : n < 1e12 ? [1e8, '億'] : n < 1e16 ? [1e12, '兆'] : n < 1e20 ? [1e16, '京'] : n < 1e24 ? [1e20, '垓'] : [1e24, '秭'], v = n / d; return (v < 100 ? Math.floor(v * 10) / 10 : Math.floor(v)) + k; }
 function numLen(n) { const s = kazu(Math.max(0, n)); return s.replace('.', '').length + (n >= 1e5 ? 1 : 0); }
 function numCls(n) { const l = numLen(n); return l > 1 ? ' d' + Math.min(6, l) : ''; }   // 桁が増えたら字を縮めて札の中に収める
@@ -1367,11 +1566,11 @@ function kake(a, x, ms) {   // ms: 当たるまでのミリ秒
 async function lunge(from, to, safe) {
   const a = cel(from), t = cel(to);
   if (!a || !t) { await wait(200); return; }
-  const ca = center(a), ct = center(t), dx = ct.x - ca.x, dy = ct.y - ca.y, dur = 680, tilt = Math.max(-14, Math.min(14, dx / 40));
+  const ca = center(a), ct = center(t), dx = ct.x - ca.x, dy = ct.y - ca.y, dur = 680, tilt = Math.max(-14, Math.min(14, dx / 40)), p = pullFrom && pullFrom.uid === from && performance.now() - pullFrom.t < 500 ? pullFrom : null; pullFrom = null;
   a.style.zIndex = 9; a.classList.add('fx'); if (safe) { a.classList.add('safe'); setTimeout(() => a.classList.remove('safe'), 1150 / speed); }
   const an = a.animate([
-    { transform: 'none', easing: 'ease-out' },
-    { transform: `translate(${-dx * .07}px,${-dy * .16}px) scale(1.17) rotate(${-tilt * .5}deg)`, offset: .36, easing: 'cubic-bezier(.8,0,1,.6)' },
+    { transform: p ? `translate(${p.x - ca.x}px,${p.y - ca.y}px) scale(${GROW})` : 'none', easing: 'ease-out' },
+    { transform: p ? `translate(${dx * .36}px,${dy * .36}px) scale(1.22) rotate(${-tilt * .5}deg)` : `translate(${-dx * .07}px,${-dy * .16}px) scale(1.17) rotate(${-tilt * .5}deg)`, offset: .36, easing: 'cubic-bezier(.8,0,1,.6)' },
     { transform: `translate(${dx * .74}px,${dy * .74}px) scale(1.12) rotate(${tilt}deg)`, offset: .52 },
     { transform: `translate(${dx * .7}px,${dy * .7}px) scale(1.08) rotate(${tilt * .7}deg)`, offset: .62, easing: 'cubic-bezier(.3,0,.2,1)' },
     { transform: 'none' }], { duration: dur / speed });
@@ -1399,7 +1598,7 @@ async function showHit(e, cur) {
   Object.keys(sum).forEach(uid => { const el = cel(uid); if (!el) return; total += sum[uid]; const q = center(el), big = sum[uid] >= 8; FX.hit(q.x, q.y, q.r.width, big); worst = Math.max(worst, sum[uid]); pop(el, '-' + kazu(sum[uid])); if (bit[uid]) pop(el, bit[uid] > 1 ? E.TERMS.venom2.name : '腐食', 'venom', -Math.max(44, q.r.width * .42)); if (half[uid]) pop(el, bit[uid] ? '攻撃だけ半分' : 'かばうで半分', 'half', q.r.width * .4); el.classList.remove('hitshake'); void el.offsetWidth; el.classList.add('hitshake'); const ar = el.querySelector('.t-art'); if (ar) ar.animate([{ filter: 'brightness(2.4) saturate(.3)' }, { filter: 'none' }], { duration: 200 }); });
   Object.keys(blocked).forEach(uid => { const el = cel(uid); if (el) { const q = center(el); FX.ward(q.x, q.y, q.r.width); pop(el, blocked[uid] === 2 ? '護符 あと1回' : '護符', 'block', -10); } });
   Object.keys(safe).forEach(uid => { const el = cel(uid); if (el) { const q = center(el); FX.ward(q.x, q.y, q.r.width); pop(el, '無敵', 'safe', -10); } });
-  if (total > 0) quake(worst >= 8);
+  if (total > 0 && !kk) quake(worst >= 8);
   { const w = Object.keys(blocked)[0], t = Object.keys(sum).sort((a, b) => sum[b] - sum[a])[0]; if (w) Sfx.play('ward', sndAt(cel(w)));
     if (total > 0) { const down = e.boards.reduce((n, L) => n + L.filter(u => sum[u.uid] && u.hp <= 0).length, 0), big = down > 2 || (worst > hitTop && worst > 4); Sfx.play(big ? 'bighit' : 'hit', sndAt(cel(t))); hitTop = Math.max(hitTop, worst); if (Object.keys(bit).length) Sfx.play('venom', sndAt(cel(Object.keys(bit)[0]))); const hurt = cel(cur && sum[cur.to] ? cur.to : t); if (hurt) nani(hurt); } }   // 重い音は、この戦いでいちばん大きな一撃と、3人以上が倒れたとき
   const bsum = {};
@@ -1467,7 +1666,7 @@ async function playCombat() {
   combatDone = true;
   finishCombatUI(true);
 }
-function setMsg(t, c) { const m = document.getElementById('msg'); if (m) { m.textContent = t; m.className = 'msg' + (c ? ' ' + c : ''); } }
+function setMsg(t, c) { const m = document.getElementById('msg'); if (m) { if (kk) m.innerHTML = kkHTML(t); else m.textContent = t; m.className = 'msg' + (c ? ' ' + c : ''); } }
 function strike(win) {   // 決着: 生き残りから負けた団長へ光が飛び、ぶつかる
   const t = document.getElementById(win ? 'foePic' : 'capMe'); if (!t) return; const b = center(t);
   app.querySelectorAll(win ? '#rowA .tok' : '#rowB .tok').forEach((el, i) => setTimeout(() => { if (t.isConnected) orb(el, t); }, i * 60));
@@ -1738,6 +1937,8 @@ function act(name, ds) {
     const n = document.getElementById('hnext'); if (from && n) n.focus({ preventScroll: true });
     return;
   }
+  if (name === 'kkWay' || name === 'kkGo') { kkAct(name); return; }
+  if (name === 'hx') { modal.hx = modal.hx === ds.id ? '' : ds.id; Sfx.play('pick'); app.querySelectorAll('.hxs').forEach(b => b.classList.remove('yet')); app.querySelectorAll('.hxw').forEach(b => { const on = b.dataset.hx === modal.hx; b.classList.toggle('on', on); b.querySelector('.hxb').setAttribute('aria-expanded', on); }); return; }   // 「アイテムの使い方」のアイテムを押すと効果が出る
   if (name === 'taleKey') return;
   if (name === 'howStart') { modal = null; act('toSelect'); return; }
   if (name === 'guideOn') { tutPut(true); pickLv = 'easy'; store.set('edogate-level', pickLv); modal = null; act('toSelect'); return; }
@@ -1801,12 +2002,13 @@ function act(name, ds) {
     if (k < 0) { const m = document.getElementById('codeMsg'); if (m) m.textContent = w ? 'この合言葉は見つかりませんでした。もう一度確認してください。' : '合言葉を入れてください。'; Sfx.play('error'); if (n) n.focus({ preventScroll: true }); return; }
     if (k + 1 > taleDone()) { taleRec.done = k + 1; taleSave(); } modal = null; Sfx.play('unlock'); render(); return;
   }
-  if (name === 'taleCh') { const ch = +ds.ch; if (ch > taleDone()) return; Sfx.play('go'); if (ch === 0 && !taleDone()) sceneGo(0, 'open'); else sceneGo(ch, 'before'); return; }
+  if (name === 'taleZero') { Sfx.play('go'); sceneGo(0, 'open', 1); return; }
+  if (name === 'taleCh') { const ch = +ds.ch; if (ch > taleDone()) return; Sfx.play('go'); if (ch === 0 && !taleDone() && !taleRec.zero) sceneGo(0, 'open'); else sceneGo(ch, 'before'); return; }
   if (name === 'sceneNext') {
     if (view !== 'scene') return; if (typing) { clearInterval(typing); typing = null; const p = document.getElementById('sayT'); if (p) p.innerHTML = sayHTML(p.textContent); return; }
     if (tale.i + 1 < sceneLines().length) { tale.i++; Sfx.play('page'); render(); typeOut(); } else sceneEnd(); return;
   }
-  if (name === 'sceneSkip') { if (view !== 'scene') return; if (tale.part === 'open') tale.part = 'before'; sceneEnd(); return; }
+  if (name === 'sceneSkip') { if (view !== 'scene') return; if (tale.part === 'open' && !tale.back) tale.part = 'before'; sceneEnd(); return; }
   if (name === 'taleCap') { talePick.cap = taleRec.cap = ds.cap; taleSave(); Sfx.play('pick'); render(); return; }
   if (name === 'taleGift') { talePick.gift = taleRec.gift = ds.k; taleSave(); Sfx.play('pick'); render(); return; }
   if (name === 'taleRetry') { const c = g.tale.ch; g = null; me = null; taleReady(c); Sfx.play('go'); return; }
@@ -2235,7 +2437,7 @@ app.addEventListener('click', e => {
 });
 document.addEventListener('focusin', e => { if (e.target.classList && e.target.classList.contains('nm')) showTip(e.target); });
 let swipe = null;                // 「あそびかた」は指ではらってもめくれる
-document.addEventListener('pointerdown', e => { swipe = modal && modal.how != null && e.pointerType !== 'mouse' ? { x: e.clientX, y: e.clientY } : null; });
+document.addEventListener('pointerdown', e => { swipe = modal && modal.how != null && e.pointerType !== 'mouse' && !(e.target.closest && e.target.closest('.hfight[data-st=fight], .hbuy[data-st=set] .hrow.top .tok')) ? { x: e.clientX, y: e.clientY } : null; });
 document.addEventListener('pointerup', e => {
   if (!swipe || !modal || modal.how == null) return;
   const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y, to = modal.how + (dx < 0 ? 1 : -1); swipe = null;
@@ -2296,7 +2498,7 @@ const Pics = (() => {
   const L = { boot: [isPort() ? 'title_p' : 'title', 'logo'].concat(phone() ? ['m_story'].concat(N && N.ok ? 'm_net' : []) : [], [ 'ui_go', 'ui_plank', 'ui_plank_red', '@0']), level: ['hall', 'ui_panel', 'ui_plank', 'ui_plank_red'].concat(Object.keys(LV_ART).map(k => LV_ART[k].join('_'))), caps: ['hall', 'ui_panel', 'ui_portrait', 'ui_go'].concat(Object.keys(E.CAPTAINS).map(x => 'c_' + x)) };
   L.bans = L.level.concat('ui_go', Object.keys(E.BANS).map(x => 'b_' + x)); L.door = L.bans.concat(ui);
   L.first = L.door.concat(L.caps, 'board', units([1]), Object.keys(S).map(x => 's_' + x)); L.game = L.first.concat(units([2]), 'peddler'); L.all = L.boot.concat(L.game, units([3]), units([4]), units([5, 6, 7]));
-  L.story = ui.concat('t0', TALES.map((t, i) => 'th' + (i + 1)), TALES.map(t => 'u_' + t.boss)); L.dawn = ['t8'];
+  L.story = ui.concat('t0', TALES.map((t, i) => 'th' + (i + 1)), TALES.map(t => 'u_' + t.boss)); L.dawn = ['t8']; L.zero = L.story.concat('c_mina', 'c_suzu');
   TALES.forEach((t, i) => { L['ch' + i] = L.story.concat('t' + (i + 1), L.caps, TALES.slice(0, i + 1).map(x => 'g_' + x.gift)); }); L.all = L.all.concat(L.story, TALES.map((t, i) => 't' + (i + 1)), TALES.map(t => 'g_' + t.gift), 't8');
   Object.keys(L).forEach(k => { L[k] = [...new Set(L[k])]; });
   let fontOk = false;
@@ -2337,7 +2539,7 @@ const Pics = (() => {
   const boot = f => { fonts.then(() => { fontOk = true; show(); }); need('boot', () => { f(); ['@1'].concat(L.level, L.bans, L.caps, L.first, '@2', '@3', L.game, L.all).forEach(n => { if (!st[n]) { st[n] = 'q'; queue.push(n); } }); pump(); }); };
   return { need: need, have: have, boot: boot };
 })();
-const GATE = { story: () => (taleDone() >= TALES.length && !Pics.have('dawn') ? 'dawn' : 'story'), taleCh: ds => 'ch' + ds.ch, taleGo: () => 'game', toSelect: () => 'level', net: () => 'door', netMake: () => 'door', netJoin: () => 'door', lvNext: () => (pickN ? 'bans' : 'caps'), toCaps: () => 'caps', start: () => 'first' };
+const GATE = { story: () => (taleDone() >= TALES.length && !Pics.have('dawn') ? 'dawn' : 'story'), taleZero: () => 'zero', taleCh: ds => 'ch' + ds.ch, taleGo: () => 'game', toSelect: () => 'level', net: () => 'door', netMake: () => 'door', netJoin: () => 'door', lvNext: () => (pickN ? 'bans' : 'caps'), toCaps: () => 'caps', start: () => 'first' };
 Pics.boot(() => { const go = d => d && d.g ? Pics.need('all', () => start(d)) : start(d || {}); if (hot && hot.ready) { hot.ready(go); return; } if (hot && hot.data) { go(hot.data); return; }
   const code = N && N.ok ? (/[?&]room=(\d{5})(&|$)/.exec(location.search) || [])[1] : ''; if (code) { try { history.replaceState(null, '', location.pathname + (location.search.replace(/([?&])room=\d{5}&?/, '$1').replace(/[?&]$/, ''))); } catch (e) { /* ファイルで開いているとき */ } }
   if (N && N.ok && netResume(false)) return;
