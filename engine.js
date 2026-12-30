@@ -225,6 +225,8 @@ const blastT = (x, g, o) => `「全体攻撃」で${amx(x, g, 'coal', o)}${x ? '
 const RMULT = { tsuta: 4, kumanushi: 4, wakagi: 3, ootsuno: 3 }, RBASE = { kumanushi: 5, wakagi: 2 };   // 年輪の何倍か（書いていない団員は1倍）
 const RINGERS = ['mebuki', 'kafun', 'kinoko', 'koke', 'kataribe', 'ibara', 'kumanushi', 'tsuta', 'ootsuno', 'wakagi'], HALFERS = ['donguri'];   // 追加する量が、年輪の数だけ・年輪の半分だけ増える団員
 const isUnit = x => !!x && !x.sp;
+/* 朝飯前の相手（p.top）の団員は、攻撃力も体力も上限まで */
+const tame = p => { if (p.top) [p.board, p.hand, p.shop, p.wait].forEach(L => (L || []).forEach(u => { if (isUnit(u)) { u.atk = Math.min(u.atk, p.top); u.hp = Math.min(u.hp, p.top); } })); };
 /* 種族の結束: 舞台の同じ種族が4人で種族の力が2倍、6人で4倍。合体した機巧は、1体と数える */
 const BOND = [4, 6], BONDX = 4, FAVOR = [3, 5];
 const bondCount = (p, c) => p.board.reduce((n, u) => n + (isC(u, c) ? 1 : 0), 0);
@@ -698,6 +700,7 @@ function combat(boardA, boardB, rnd, log, opts) {
   /* 超かばう: 敵全員へのダメージを打ち消して、1人で受ける。2人いるときは、左の団員 */
   const cover = L => { const c = L.find(t => t.guard2); if (!c) return L; if (log) buffs.push({ uid: c.uid, kw: 'guard2', cover: 1 }); return [c]; };
 
+  const cut = (u, v, n) => { const t = info[u.side].top; return t && n > 0 ? Math.max(0, Math.min(n, t - v)) : n; };   // 上限のある相手は、上限までの分だけ増える
   const C = {
     cover: L => cover(L),   // 超かばうの団員がいれば、その1人だけ
     rnd: arr => (arr.length ? arr[Math.floor(rnd() * arr.length)] : null),
@@ -716,8 +719,8 @@ function combat(boardA, boardB, rnd, log, opts) {
     shade(u, a, h = a) { const i = info[u.side]; i.ku = (i.ku || 0) + h; i.ka = (i.ka || 0) + a - h; rise[u.side] += h; riseA[u.side] += a - h; if (log) buffs.push({ uid: u.uid, say: h ? `影の力 +${h}` : `影の力 攻撃+${a}` }); },   // 影の力で増える量が、ずっと大きくなる
     fell(u) { u.hp = 0; },
     loot(u, top) { if ((u.loot || 0) < (top || 2) * m(u)) { u.loot = (u.loot || 0) + 1; loot[u.side]++; } },
-    buff(u, a, h) { if (!a && !h) return; u.atk += a; u.hp += h; if (log) buffs.push({ uid: u.uid, a: a, h: h, by: actBy() }); },
-    grow(u, a, h) { u.atk += a; u.hp += h; if (u.src) { u.src.atk += a; u.src.hp += h; } if (log) buffs.push({ uid: u.uid, a: a, h: h, keep: !!u.src, by: actBy() }); },   // 戦いが終わっても残る
+    buff(u, a, h) { a = cut(u, u.atk, a); h = cut(u, u.hp, h); if (!a && !h) return; u.atk += a; u.hp += h; if (log) buffs.push({ uid: u.uid, a: a, h: h, by: actBy() }); },
+    grow(u, a, h) { const b = u.src; if (b) { b.atk += cut(u, b.atk, a); b.hp += cut(u, b.hp, h); } if (info[u.side].top) { a = cut(u, u.atk, a); h = cut(u, u.hp, h); if (!a && !h) return; } u.atk += a; u.hp += h; if (log) buffs.push({ uid: u.uid, a: a, h: h, keep: !!u.src, by: actBy() }); },   // 戦いが終わっても残る
     swell(u, r, lo, id) { const b = u.src || u; r = room(b, r, id); if (!r) { if (log && !u.full) { u.full = true; buffs.push({ uid: u.uid, say: FULL_SAY, full: 1 }); } return; } C.grow(u, pct(b.atk, r, lo), pct(b.hp, r, lo)); },   // 複利で、ずっと増える
     rise2(u) { u.rise2 = true; if (log) buffs.push({ uid: u.uid, kw: 'rise2', by: actBy() }); },   // 超怨恨: 怨恨の復活が、もう1回増える
     give(u, k) { if (!holds(u, k)) return; if (kwUp(u, k)) { u[SUP[k]] = true; if (k === 'ward') u.had2 = true; if (log) buffs.push({ uid: u.uid, kw: SUP[k], by: actBy() }); return; } if (!u[k]) { u[k] = true; if (k === 'ward') u.had = true; if (log) buffs.push({ uid: u.uid, kw: k, by: actBy() }); } },
@@ -728,7 +731,7 @@ function combat(boardA, boardB, rnd, log, opts) {
       const u = { uid: 'c' + (n++), id: id, atk: d.atk * mult, hp: d.hp * mult, golden: !!golden, side: si, src: null, dead: false, killer: null };
       KW.forEach(k => { u[k] = !!d.kw[k]; }); SUPS.forEach(k => { if (d.kw[k] && !over) u[k] = true; });
       if (d.clan === 'kiko' && !over) { u.atk += info[si].mkA || 0; u.hp += info[si].mkH || 0; }   // 戦いで出てくる機巧にも、出店に並ぶ機巧の強化が半分付く
-      Object.assign(u, over || {}); u.had = u.ward; u.had2 = u.ward2;
+      Object.assign(u, over || {}); u.had = u.ward; u.had2 = u.ward2; const top = info[si].top; if (top) { u.atk = Math.min(u.atk, top); u.hp = Math.min(u.hp, top); }
       idx = Math.min(idx, s.units.length);
       s.units.splice(idx, 0, u);
       if (idx < s.next) s.next++;
@@ -846,7 +849,7 @@ function combat(boardA, boardB, rnd, log, opts) {
       if (att.dead || att.hp <= 0 || !foes.length) break;
       const guards = foes.filter(u => u.guard);
       const wall = att.cleave2 && guards.find(u => u.guard2), can = wall ? [wall] : guards.length ? guards : foes, safe = k < swings - 1; let tgt = null;   // 超薙ぎ払いは全体攻撃なので、超かばうの団員が1人で受ける
-      if (!auto && turn === 0 && can.length > 1) {
+      if (!auto && turn === 0) {
         const x = P[pi++];
         if (x === undefined) { need = { from: att.uid, first: safe, twin: swings > 1, nth: k + 1, cleave: att.cleave, wide: !!att.cleave2, guard: guards.length > 0, can: can.map(u => Object.assign({ uid: u.uid }, forecast(att, u, safe))) }; break; }
         if (x === 'auto') auto = true; else tgt = can.find(u => u.uid === x) || null;
@@ -975,6 +978,7 @@ function newGame(seed, humanCap, opts) {
   g.level = opts.level || null; if (opts.tale) taleSetup(g, opts.tale);
   else g.players.forEach((p, i) => {   // 人の団長の体力と、第1夜のコイン（opts.purse = [人, 相手]）
     const man = i < (seats ? seats.length : 1), n = opts.purse && Math.floor(+opts.purse[man ? 0 : 1]); p.hp = p.maxHp = man ? hpFor(p.cap, g.level, !!ban(p, 'captain')) : hpFoe(p.cap, g.level);
+    if (!man && g.level && LEVELS[g.level].top) p.top = LEVELS[g.level].top;
     if (n > PURSE) p.purse = Math.min(PURSE_MAX, n);
   });
   if (g.level && !opts.tale && LEVELS[g.level].wise) { const R = shuffle(g, RACES.slice()); g.players.slice(seats ? seats.length : 1).forEach((p, i) => { p.plan = R[i % R.length]; }); }
@@ -1159,8 +1163,8 @@ function* brGen(g, p) {
 }
 /* 難易度: 相手の賢さを決める。朝飯前だけは、人の団長の体力も多い */
 const CARDS = [0, 1, 2, 3];   // えらべる禁止カードの枚数。難易度とは別にえらぶ
-const LEVELS = {   // hp: 人の団長の、はじめの体力（60なら、それより少ない団長は60で始まる）。hps: 団長ごとの、はじめの体力。wise: かしこい相手。mind: 対戦から学んだ頭を使う（slip: 読みちがい、roll: 引き直しを試す回数、swap: 入れ替えを試す人数、love: 受け持ちの種族を集める気持ち、pace: 夜が進むほど、たくさん集める）。foe: 第3夜から、相手がもらうコインの増減。each: 何夜ごとか
-  easy:    { name: '朝飯前', hp: 60, hps: { gon: 100 }, wise: 0, foe: -1, each: 1, say: 'はじめての方でも<br>楽しめる難易度です。', rec: '最初はここから' },
+const LEVELS = {   // top: コンピューターの団員の、攻撃力と体力の上限。hp: 人の団長の、はじめの体力（60なら、それより少ない団長は60で始まる）。hps: 団長ごとの、はじめの体力。wise: かしこい相手。mind: 対戦から学んだ頭を使う（slip: 読みちがい、roll: 引き直しを試す回数、swap: 入れ替えを試す人数、love: 受け持ちの種族を集める気持ち、pace: 夜が進むほど、たくさん集める）。foe: 第3夜から、相手がもらうコインの増減。each: 何夜ごとか
+  easy:    { name: '朝飯前', hp: 60, hps: { gon: 100 }, top: 10000, wise: 0, foe: -1, each: 1, say: 'はじめての方でも<br>楽しめる難易度です。', rec: '最初はここから' },
   normal:  { name: '腕だめし', wise: 1, foe: -1, each: 1, say: 'ここから相手の<br class="w">強さが<br class="n">手ごわく<br class="w">なってきます。' },
   hard:    { name: '真剣勝負', wise: 1, mind: { slip: .025, roll: 1, swap: 1, love: .8, pace: 1 }, foe: -1, each: 1, say: '腕に覚えのある方に<br>向けた難易度です。' },
   super:   { name: '百鬼夜行', wise: 1, mind: { slip: .016, roll: 1, swap: 2, love: .8, pace: 1 }, foe: -1, each: 1, say: '少しの油断が<br>命取りになります。' },
@@ -1213,7 +1217,7 @@ function startTurn(g) {
     p.board.slice().forEach(u => { fire(u, 'onTurnStart', g, p, u); });
     if (p.isHuman) p.morn = { m: p.mari, s: p.mari ? p.shop.filter(u => !kept.includes(u)).map(u => u.uid) : [], w: (p.wUp || 0) - m1, u: p.board.filter(u => u.ward && !m0.includes(u.uid)).map(u => u.uid) };
     if (g.tale) taleNight(g, p);
-    settleHand(g, p);
+    settleHand(g, p); tame(p);
     if (PEDDLER.nights.includes(g.turn) && !ban(p, 'item')) { p.discover = PEDDLER.goods.slice(); p.peddler = 1; }
   });
   makePairs(g);
@@ -1967,10 +1971,10 @@ function endTurn(g, p, steps) {
   if (pw(p) === 'tsumugi' && p.board[0]) step(p, steps, null, () => buff(p.board[0], p.rank * 3, 0));
   if (pw(p) === 'mari') { const n = p.mariUp = p.rank + 1, L = p.frozen ? p.shop : []; L.forEach(u => buff(u, n, n)); if (steps) steps.push({ up: 0, by: null, fire: [], ch: [], mari: n, shop: L.map(u => u.uid) }); }   // 次の夜に並ぶ団員に付ける。取り置いた団員には、今すぐ付く
   if (pw(p) === 'suzu' && bellNight(g)) { const sid = randomSpell(g, p.rank, p); if (p.isHuman && !ban(p, 'item') && p.hand.length < handMax(p)) p.bell = SPELLS[sid].name; giveSpell(g, p, sid); }
-  p.shown = cloneBoard(p.board); p.shownTurn = g.turn;
+  tame(p); p.shown = cloneBoard(p.board); p.shownTurn = g.turn;
 }
 const tide = (p, res, i) => { p.wUp = (p.wUp || 0) + res.riseW[i]; p.wA = (p.wA || 0) + res.riseWA[i]; };   // 戦いで大きくなった潮の力は、ずっと残る
-const infoOf = p => ({ rank: p.rank, mkA: mkA(p), mkH: mkH(p), ring: p.ended ? p.ringF || 0 : ringOf(p), wu: p.wUp || 0, wa: p.wA || 0, ku: p.kUp || 0, ka: p.kA || 0, bu: bond(p, 'ushio'), bk: bond(p, 'kage'), first: ban(p, 'first') ? 1 : p.land === 'shade' ? 2 : 0, land: p.land, burnt: p.burnt || 0, used: p.spellsCast || 0, itemUp: p.itemUp || 0, bh: bond(p, 'homura') });
+const infoOf = p => ({ top: p.top || 0, rank: p.rank, mkA: mkA(p), mkH: mkH(p), ring: p.ended ? p.ringF || 0 : ringOf(p), wu: p.wUp || 0, wa: p.wA || 0, ku: p.kUp || 0, ka: p.kA || 0, bu: bond(p, 'ushio'), bk: bond(p, 'kage'), first: ban(p, 'first') ? 1 : p.land === 'shade' ? 2 : 0, land: p.land, burnt: p.burnt || 0, used: p.spellsCast || 0, itemUp: p.itemUp || 0, bh: bond(p, 'homura') });
 
 /* 相手たちの夜。画面が止まらないように、少しずつ進められる。途中でも、続きから終わらせられる */
 const NIGHT = new WeakMap();
@@ -2021,6 +2025,7 @@ function endShopPhase(g, picks) {
   const rnd = () => rand(g);
   const cap = dmgCap(g.turn);
   const hurt = (p, dmg) => { dmg = Math.min(dmg, cap); if (pw(p) === 'kiri') dmg = Math.max(1, Math.floor(dmg / 2)); p.hp -= dmg; return dmg; };
+  const whyOf = (r, ra, rb) => (r.winner < 0 ? null : { tiers: r.tiers, rank: r.winner === 0 ? ra : rb });   // ダメージの内訳
   g.pairs.forEach(pr => {
     let a = g.players[pr[0]], b = pr[1] >= 0 ? g.players[pr[1]] : null;
     if (b && b.isHuman && !a.isHuman) { const t = a; a = b; b = t; }   // 人間は side 0。人間どうしなら、組の順のまま
@@ -2035,8 +2040,8 @@ function endShopPhase(g, picks) {
       else if (res.winner === 1) { dmg = hurt(a, b.rank + res.tiers); b.streak = Math.max(1, b.streak + 1); a.streak = Math.min(-1, a.streak - 1); }
       else { a.streak = 0; b.streak = 0; }
       pair = { a: a.idx, b: b.idx, ghost: false, winner: res.winner < 0 ? -1 : (res.winner === 0 ? a.idx : b.idx), dmg: dmg };
-      if (a.isHuman) report.of[a.idx] = { opp: b.idx, oppName: b.name, oppCap: b.cap, ghost: false, events: res.events, winner: res.winner, dmg: dmg };
-      if (b.isHuman) report.of[b.idx] = { opp: a.idx, oppName: a.name, oppCap: a.cap, ghost: false, events: flipEvents(res.events), winner: res.winner < 0 ? -1 : 1 - res.winner, dmg: dmg };
+      if (a.isHuman) report.of[a.idx] = { opp: b.idx, oppName: b.name, oppCap: b.cap, ghost: false, events: res.events, winner: res.winner, dmg: dmg, why: whyOf(res, a.rank, b.rank) };
+      if (b.isHuman) report.of[b.idx] = { opp: a.idx, oppName: a.name, oppCap: a.cap, ghost: false, events: flipEvents(res.events), winner: res.winner < 0 ? -1 : 1 - res.winner, dmg: dmg, why: whyOf(res, a.rank, b.rank) };
     } else {
       const gh = g.ghost || NOBODY;
       res = bout(g, a, null, humanIn ? ownRnd(g) : rnd, humanIn, humanIn ? picks : null);
@@ -2045,7 +2050,7 @@ function endShopPhase(g, picks) {
       else if (res.winner === 0) { dmg = Math.min(cap, a.rank + res.tiers); a.streak = Math.max(1, a.streak + 1); }
       else a.streak = 0;
       pair = { a: a.idx, b: gh.idx, ghost: true, ghostName: gh.name, winner: res.winner < 0 ? -1 : (res.winner === 0 ? a.idx : -2), dmg: dmg };
-      if (a.isHuman) report.of[a.idx] = { opp: gh.idx, oppName: gh.name + 'の幻', oppCap: gh.cap, ghost: true, events: res.events, winner: res.winner, dmg: dmg };
+      if (a.isHuman) report.of[a.idx] = { opp: gh.idx, oppName: gh.name + 'の幻', oppCap: gh.cap, ghost: true, events: res.events, winner: res.winner, dmg: dmg, why: whyOf(res, a.rank, gh.rank) };
     }
     report.pairs.push(pair);
   });

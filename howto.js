@@ -16,14 +16,14 @@ window.buildHowto = function (E, ui) {
 
   const gold = unit('hinoko', { x: { golden: true, atk: E.DEFS.hinoko.atk * 2, hp: E.DEFS.hinoko.hp * 2 } });
   const pages = [
-    { t: 'ゲームの流れ', p: '8人の団長が毎晩、体力がなくなるまで出店での買い物と戦闘に明け暮れています。あなたは相手の団員を倒しながら自分の団員を残して<span class="nw">相手の団長に</span>ダメージを与えます。最後まで生き残っていた団長が優勝です。',   // 詳しいルールの「ゲームの流れ」と同じ文（ユーザーの文）
+    { t: 'ゲームの流れ', p: nw('8人の', '団長が', '戦う', 'バトルロワイヤル', 'ゲームです。', '各夜には', '出店で', '買い物や', '戦闘の', '準備を', '行い、', 'ランダムに', '選ばれた', '団長との', '戦闘が', 'あります。', '戦闘が', '終わると', 'また', '次の', '団長が', '選ばれて', '出店での', '買い物や', '準備に', '進みます。', '戦闘を', '繰り返して', '相手の', '団長を', '倒し', '最後の', '1人まで', '残れば', '優勝です！'),   // 詳しいルールの「ゲームの流れ」と同じ文（ユーザーの文）
       s: `<div class="hs hflow"><section class="hfa"><h4>出店</h4><div>${unit('noraneko')}${unit('hinoko')}</div><p>${nw('コインで', '団員を雇う')}</p></section>
         <div class="hfm">${arrow()}<b>毎晩</b>${arrow('rev')}</div>
         <section class="hfb"><h4>戦闘</h4><div>${unit('hinoko')}${clash}${unit('haguruma')}</div><p>${nw('相手の団員を', '倒す')}</p></section>
         <section class="hfc"><h4>8人の団長</h4><div>${['asa', 'kiri', 'dai', 'mina', 'raiden', 'suzu', 'gon', 'yami'].map((c, k) => `<span>${por(c)}${k ? '' : '<em>あなた</em><b>優勝</b>'}</span>`).join('')}</div></section></div>` },
     { t: '出店で団員を雇う', yt: 1, p: '上の出店側にある赤い札が団員です。団員を自分の舞台である青いエリアに引っ張ってみましょう。<br>自分の舞台に入った団員は新しく使うことができるようになります。購入に必要なコインは札の下に表示されます。',
       s: `<div class="hs hboard hbuy" data-st="set"><i class="hlb top">出店</i><i class="hlb bot">自分の舞台</i><div class="hrow top"></div><div class="hrow bot"></div>${arrow('down')}${coin(C)}<p class="msg" aria-live="polite"></p><span class="kkh"></span></div>` },   // 中身は ui.js の ytShow が入れる
-    { t: '戦闘画面', kk: 1, p: '戦闘開始を押すと戦闘画面へ進みます。戦闘画面には自動とマニュアルがあり、マニュアルを選ぶと好きな相手を選んで攻撃できます。相手に「かばう」を持った団員がいると先にその団員を倒す必要があります。',
+    { t: '戦闘画面', kk: 1, p: '戦闘開始を押すと戦闘画面へ進みます。団員は左から順番に攻撃します。戦闘画面には自動とマニュアルがあり、マニュアルを選ぶと好きな相手を選んで攻撃できます。相手に「かばう」を持った団員がいると先にその団員を倒す必要があります。',
       s: `<div class="hs hboard hfight" data-st="set"><i class="hlb top">相手</i><i class="hlb bot">自分</i>
         <div class="hrow top" id="rowB"></div><div class="hrow bot" id="rowA"></div><p class="msg" id="msg" aria-live="polite"></p>
         <button class="gong ready" data-act="kkGo">戦闘<br>開始</button><button class="waysw" data-act="kkWay" role="switch" aria-checked="false" aria-label="マニュアルで戦う"><i></i><span>自動</span><span>マニュアル</span></button><span class="kkh"></span></div>` },   // 中身は ui.js の kkShow が入れる
@@ -48,8 +48,8 @@ window.buildHowto = function (E, ui) {
     { t: '味方の団員を強くしよう！', p: '',
       s: `<div class="hs hpair hgrow"><section><h4>同じ団員を3人集める</h4><div><span class="hthree">${unit('hinoko')}${unit('hinoko')}${unit('hinoko')}</span>${arrow()}${gold}</div><p>${nw('「極」になることでパワーアップ！')}<br>${nw('1つの枠で2倍の働きができるよ！')}</p></section>
         <section><h4>出店のランクを上げる</h4><div><span class="hstar">1</span>${arrow()}<span class="hstar big">2</span></div><p>${nw('より強い団員が', '出店に並ぶようになる')}</p></section></div>` },
-    { t: '種族ごとの特徴', p: `同じ種族が${E.BOND[0]}人、${E.BOND[1]}人とそろうほど、その種族の力が強くなります。<br><button class="lnk" data-act="rules">詳しいルールを読む</button><button class="lnk gon" data-act="guideOn">チュートリアルをオンにする</button>`,
-      s: `<div class="hs hkin">${[['kiko', 'アイテムと「合体」を組み合わせて<span class="nw">巨大に成長</span>'], ['mori', '「土中育成」で<span class="nw">控えにいる時も</span>グングン育つ'], ['ushio', '割合ダメージの「腐食」と<span class="nw">ダメージ無効の「護符」</span>が得意な<span class="nw">トリッキーな種族</span>'], ['homura', '全体攻撃と「くべる」が得意な<span class="nw">パワフルな種族</span>'], ['kage', '倒れてもしつこいほど復活する<span class="nw">厄介な存在。</span>しかも毎回一回り大きくなっている'], ['hoshi', '唯一アイテムを強化できる貴重な種族。アイテム強化だけでなく<span class="nw">アイテムの生成も担っている</span>']].map(x => `<p><b style="--c:${x[0] === 'kage' ? '#b99cff' : E.CLANS[x[0]].col}">${E.CLANS[x[0]].name}</b><span>${x[1]}</span></p>`).join('')}</div>` }
+    { t: '種族ごとの特徴', p: `<button class="lnk" data-act="rules">詳しいルールを読む</button><button class="lnk gon" data-act="guideOn">チュートリアルをオンにする</button>`,
+      s: `<div class="hs hkin">${[['kiko', 'アイテムと「合体」を組み合わせて<span class="nw">巨大に成長</span>'], ['mori', '「土中育成」で<span class="nw">控えにいる時も</span>グングン育つ'], ['ushio', '割合ダメージの「腐食」と<span class="nw">ダメージ無効の「護符」</span>が得意な<span class="nw">トリッキーな種族</span>'], ['homura', '全体攻撃と「くべる」が得意な<span class="nw">パワフルな種族</span>'], ['kage', nw('倒しても倒しても', 'しつこいほど', '復活する', '厄介な存在。', 'しかも', '毎回一回り', '大きくなっている')], ['hoshi', '唯一アイテムを強化できる貴重な種族。アイテム強化だけでなく<span class="nw">アイテムの生成も担っている</span>']].map(x => `<p><b style="--c:${x[0] === 'kage' ? '#b99cff' : E.CLANS[x[0]].col}">${E.CLANS[x[0]].name}</b><span>${x[1]}</span></p>`).join('')}</div>` }
   ];
   pages.finger = finger; return pages;
 };

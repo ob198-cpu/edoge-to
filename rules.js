@@ -22,11 +22,11 @@ window.buildRules = function (E, ui) {
 
   const FOREVER = Object.keys(D).filter(id => !D[id].token && /ずっと/.test(D[id].text ? D[id].text(1) : '') && id !== 'noraneko');
   const pg = (t, to) => `<span class="nw">「<button type="button" class="rgo" data-act="rules" data-nx="1" data-hop="${t}"${to ? ` data-to="${to}"` : ''}>${t}</button>」</span>`;   // ほかのページへのリンク
-  const kin = c => `<span style="color:${KIN[c].col}">${KIN[c].name}</span>`, trait = c => esc(ui.say(E.TRAITS[c]));
+  const kin = c => `<span style="color:${KIN[c].col}">${KIN[c].name}</span>`;
 
   return [
     { t: 'ゲームの流れ', h: () => `
-      <p class="lead">8人の団長が毎晩、体力がなくなるまで出店での買い物と戦闘に明け暮れています。あなたは相手の団員を倒しながら自分の団員を残して相手の団長にダメージを与えます。最後まで生き残っていた団長が優勝です。</p>
+      <p class="lead"><span class="nw">8人の</span><wbr><span class="nw">団長が</span><wbr><span class="nw">戦う</span><wbr><span class="nw">バトルロワイヤル</span><wbr><span class="nw">ゲームです。</span><wbr><span class="nw">各夜には</span><wbr><span class="nw">出店で</span><wbr><span class="nw">買い物や</span><wbr><span class="nw">戦闘の</span><wbr><span class="nw">準備を</span><wbr><span class="nw">行い、</span><wbr><span class="nw">ランダムに</span><wbr><span class="nw">選ばれた</span><wbr><span class="nw">団長との</span><wbr><span class="nw">戦闘が</span><wbr><span class="nw">あります。</span><wbr><span class="nw">戦闘が</span><wbr><span class="nw">終わると</span><wbr><span class="nw">また</span><wbr><span class="nw">次の</span><wbr><span class="nw">団長が</span><wbr><span class="nw">選ばれて</span><wbr><span class="nw">出店での</span><wbr><span class="nw">買い物や</span><wbr><span class="nw">準備に</span><wbr><span class="nw">進みます。</span><wbr><span class="nw">戦闘を</span><wbr><span class="nw">繰り返して</span><wbr><span class="nw">相手の</span><wbr><span class="nw">団長を</span><wbr><span class="nw">倒し</span><wbr><span class="nw">最後の</span><wbr><span class="nw">1人まで</span><wbr><span class="nw">残れば</span><wbr><span class="nw">優勝です！</span></p>
       <ol class="flow"><li><b>出店</b>コインを使用して<wbr>団員を雇用したり<wbr>アイテムを<wbr>購入したりします。</li><li><b>戦闘</b>自動かマニュアルを<wbr>選んで<wbr>戦闘画面に<wbr>移動します。<wbr>敵の団員を<wbr>全員倒せば<wbr>その夜の<wbr>勝者です。</li><li><b>決着</b>戦闘に<wbr>負けた団長は<wbr>団員のランクと<wbr>出店のランクの<wbr>合計分の<wbr>ダメージを<wbr>負います<wbr>（${E.dmgCap(8)}点まで）。</li></ol>
       <h3>はじめに</h3>
       <ol><li>難易度、「禁止カード」の枚数、自分と相手の開始コインをそれぞれ選びます。</li><li>「禁止カード」は選んだ枚数分くじ引きでランダムに与えられます。</li><li>団長はくじ引きで選ばれた3人から好きなものを選びます。<span class="nw">各団長は</span>全員が個性的で力強い特性を持っています。</li></ol>
@@ -147,7 +147,7 @@ window.buildRules = function (E, ui) {
 
     { t: '種族の力', h: () => `
       <p class="lead">札に書かれている力とは別に、種族ごとの力がいつも働いています。</p>
-      ${defs(E.RACES.map(c => [kin(c), trait(c)]))}
+      ${defs(E.RACES.map(c => [kin(c), ui.kinText(c)]))}
       <p>「年輪」は舞台全体で1つだけたまる数です。舞台や控えに森霊を置くと増えます。「炭」はくべるための団員です。どちらも次の${pg('年輪・炭など')}のページで詳しく説明します。</p>
       <p>「極」の団員はこの力も2倍になります。ただし、機巧の力は変わりません。</p>
       <h3>結束</h3>
@@ -279,7 +279,7 @@ window.buildRules = function (E, ui) {
 
     { t: '難易度と禁止カード', h: () => `
       <p class="lead">下の難易度ほど相手が手ごわくなります。「禁止カード」の枚数と「開始コイン」は難易度とは別に選ぶことができます。</p>
-      ${table(['難易度', '内容'], Object.keys(E.LEVELS).map(k => { const l = E.LEVELS[k]; return ['<span class="nw">' + l.name + '</span>', l.say.replace(/<br[^>]*>/g, '') + (l.hp ? `<br>あなたの体力は${l.hp}で始まります（もともと多い団長はそのままです）。相手の体力は${E.START_HP}です（「${E.CAPTAINS.gon.name}」だけは${E.CAPTAINS.gon.hp}です）。` : '')]; }))}
+      ${table(['難易度', '内容'], Object.keys(E.LEVELS).map(k => { const l = E.LEVELS[k]; return ['<span class="nw">' + l.name + '</span>', l.say.replace(/<br[^>]*>/g, '') + (l.hp ? `<br>あなたの体力は${l.hp}で始まります（もともと多い団長はそのままです）。相手の体力は${E.START_HP}です（「${E.CAPTAINS.gon.name}」だけは${E.CAPTAINS.gon.hp}です）。` : '') + (l.top ? `<br>相手の団員の攻撃力と体力の上限は${l.top / 10000}万です。` : '')]; }))}
       <h3>難易度の開き方</h3>
       <p>はじめに選ぶことができるのは「${LV0.name}」だけです。開いている中でいちばん難しい難易度で優勝すると、次の難易度が開きます。禁止カードの枚数や開始コインは関係ありません。</p>
       <ul><li>開いた難易度はいつでも選ぶことができます。</li><li>記録は遊んだスマホやパソコンごとに残ります。</li><li>友達とあそぶときは、部屋を作った人が自分の開いた難易度から選びます。コンピューターが1人でも入っていれば、優勝した人の次の難易度が開きます。</li></ul>
