@@ -1278,7 +1278,7 @@ const lnKind = u => u.sp || u.id;
 const lnMark = () => { ln.h0 = me.hand.map(u => u.uid); ln.hk = me.hand.map(lnKind); ln.b0 = me.board.map(u => u.uid); ln.did = 0; };
 function lnStep(k) {   // 段 k を始める
   const s = ln.S[k]; clearTimeout(ln.t); Object.assign(ln, { k: k, ok: false, hot: null, foe: false, t0: performance.now(), wait: s.slow || 600, min: 0, no: 0 }); if (s.on) s.on(); lnMark();
-  if (view === 'shop') ln.hist = ln.hist.filter(q => q.k < k).concat({ k: k, g: JSON.stringify(g), man: ln.man });
+  if (view === 'shop' && !(s.done && s.done())) ln.hist = ln.hist.filter(q => q.k < k).concat({ k: k, g: JSON.stringify(g), man: ln.man });
   if (s.on) render(); else lnAfter();
 }
 function lnGoOn() { if (ln.k + 1 < ln.S.length) lnStep(ln.k + 1); else if (ln.c) { lnOk[ln.c] = 1; lnPage(ln.p); } else lnPage(ln.p + 1); }
@@ -1287,7 +1287,10 @@ function lnNext() {   // 「つぎへ」
   if (view === 'combat' && !combatDone) { if (inAsk()) { const c = lnBest(); if (man.sel) man.done(man.sel); else man.done(c.uid); } else if (!man) act('skip'); return; }
   if (ln.ok) { if (s.lag !== 0) { clearTimeout(ln.t); lnGoOn(); } return; }
   if (s.leave) { lnSleep(); return; }
-  if (s.done) { ln.pass = true; try { s.go(); } finally { if (ln) ln.pass = false; } return; }   // まだ操作していないときは、代わりに動かして見せる
+  if (s.done) {   // まだ操作していないときは、代わりに動かして見せる。2.5秒たっても進んでいなければ、次の段へ進む
+    const now = performance.now(), L = ln, k = ln.k; if (ln.no && now - ln.no > 2500 && view === 'shop') { lnGoOn(); return; } if (!ln.no) ln.no = now;
+    ln.pass = true; try { s.go(); } catch (err) { console.error(err); if (ln === L && ln.k === k && !ln.ok) lnGoOn(); } finally { if (ln) ln.pass = false; } return;
+  }
   if (ln.k + 1 < ln.S.length && !ln.S[ln.k + 1].on) Sfx.play('go'); if (ln.k + 1 < ln.S.length || ln.c) { if (ln.k + 1 < ln.S.length && ln.S[ln.k + 1].on) Sfx.play('go'); lnGoOn(); } else lnGoOn();
 }
 function lnSleep() {   // ターン終了時の力を見せて、次の夜へ進む
@@ -1323,7 +1326,7 @@ function lnTok(z, uid) {   // 札を押しただけのとき
 function lnGrab(t) { const s = lnS(), z = t.dataset.zone, u = lnUnit(z, t.dataset.uid); if (u && !ln.ok && ((s.grab && s.grab(z, u)) || (s.tok && s.tok(z, u)))) return true; lnNo(); return false; }
 function lnDrop(d, q) {   // 札を離したとき。今の段で置く所でなければ、元の場所へ戻す
   const s = lnS(), u = lnUnit(d.zone, d.uid), home = { shop: 'stall', spell: 'stall', hand: 'deck', board: 'stage' }[d.zone]; ln.hot = d.uid; ln.t0 = performance.now() - ln.wait + 500;
-  if (!u || ln.ok) return false; if (s.drop ? s.drop(q, d.zone, u) : q.z === 'stage' && d.zone !== 'board') return true; if (q.z && q.z !== home) lnNo(); return false;
+  if (!u || ln.ok || !(s.grab && s.grab(d.zone, u))) { if (u && !ln.ok) lnNo(); return false; } if (s.drop ? s.drop(q, d.zone, u) : q.z === 'stage' && d.zone !== 'board') return true; if (q.z && q.z !== home) lnNo(); return false;
 }
 function lnDid() { const s = lnS(); ln.did++; if (s && s.did) s.did(); }
 
@@ -1473,11 +1476,11 @@ const LN = {
     ];
   },
   6: () => {   // アイテムの使い方
-    const use = () => { const b = app.querySelector('[data-act=castSel]'); return b ? b.textContent : 'これを使う'; };
+    const use = () => { const b = app.querySelector('[data-act=castSel]'); return b ? b.textContent : 'これを使う'; }, hes = () => me.hand.find(u => u.sp === 'hesokuri'), on = () => { const h = hes(); return !!h && sel === h.uid; }, isH = (z, u) => u.sp === 'hesokuri', atH = lnAt('hand', 'hesokuri');   // on: 「へそくり」を選んでいるか
     return [
       { on: () => lnSet({ turn: 4, rank: 2, gold: 6, shop: ['donguri', 'hoshiuri', 'mekiki', 'buriki'], board: ['gyosho', 'nakagai', 'monban'], hand: ['onigiri', 'hesokuri'] }), say: 'アイテムを|選択したり、|引っ張って|自分の|団員に|重ねると|アイテムを|使用することが|できます。', ask: '「握り飯」を|自分の団員に|重ねてみましょう。', yes: '攻撃力と|体力が|2ずつ|増えました！', lit: [LN_TOK.hand], glow: [LN_TOK.board], ...lnTie('onigiri', 'nakagai'), glow: [LN_TOK.board], nice: () => ln.up && tokOf(ln.up), did: () => { const u = me.board.find(x => x.atk > D[x.id].atk); ln.up = u && u.uid; }, go: () => { useSpell(me.hand.findIndex(u => u.sp === 'onigiri'), me.board[1].uid); sel = null; render(); } },
-      { say: 'アイテムの|効果は|アイテムを|選択すると|みることが|できます。', ask: '「へそくり」を|押してみましょう。', glow: [lnAt('hand', 'hesokuri')], tap: lnAt('hand', 'hesokuri'), grab: () => false, tok: (z, u) => u.sp === 'hesokuri', done: () => !!sel, lag: 0, go: () => clickToken('hand', me.hand[0].uid) },
-      { say: 'アイテムの|効果は|アイテムを|選択すると|みることが|できます。', ask: () => `「${use()}」を|押してみましょう。`, glow: ['[data-act=castSel]', '#note', '#tip'], lit: [lnAt('hand', 'hesokuri')], tap: '[data-act=castSel]', can: ['castSel'], grab: (z, u) => u.sp === 'hesokuri', drop: q => q.z === 'stage', done: () => !me.hand.length, yes: '次の夜に|もらえる|コインが|2枚|増えました！', go: () => act('castSel') },
+      { say: 'アイテムの|効果は|アイテムを|選択すると|みることが|できます。', ask: '「へそくり」を|押してみましょう。', glow: [atH], tap: atH, grab: isH, tok: isH, drop: q => q.z === 'stage', done: () => on() || !hes(), lag: 0, go: () => clickToken('hand', hes().uid) },
+      { say: 'アイテムの|効果は|アイテムを|選択すると|みることが|できます。', ask: () => (on() ? `「${use()}」を|押してみましょう。` : '「へそくり」を|押してみましょう。'), glow: () => (on() ? ['[data-act=castSel]', '#note', '#tip'] : [atH]), lit: [atH], tap: () => (on() ? '[data-act=castSel]' : atH()), can: ['castSel'], grab: isH, tok: (z, u) => isH(z, u) && !on(), drop: q => q.z === 'stage', done: () => !hes(), yes: '次の夜に|もらえる|コインが|2枚|増えました！', go: () => { useSpell(me.hand.findIndex(u => u.sp === 'hesokuri'), null); sel = null; render(); } },
       { ask: '次の夜へ|進んで|みましょう。', btn: '次の夜へ', lit: ['.purse'] },
       { on: () => lnNight({}), say: 'へそくりの|分だけ|コインが|2枚|増えています！', glow: ['.purse'] }
     ];
