@@ -1537,7 +1537,7 @@ function howtoHTML() {
   const i = modal.how, p = HOW[i], last = i === HOW.length - 1;
   const body = (typeof p.s === 'function' ? p.s(modal) : p.s).replace(/data-c="(\w+)"/g, (m, c) => m + (lnOk[c] ? ' data-ok="1"' : ''));
   return `<div class="veil${modal.still ? ' still' : ''}" data-act="close"><div class="dialog wide how" role="dialog" aria-label="あそびかた"><div class="dhead"><span>あそびかた</span><button class="btn" data-act="close">閉じる</button></div>
-    <h2>${p.t}</h2>${body}<div${p.p ? '' : ' hidden'} class="say${tutOn() ? ' g-on' : ''}"><span>${(typeof p.p === 'function' ? p.p() : p.p).split('<br>').map(x => `<span class="pg">${x.startsWith('<') ? x : sens(x).map(y => `<span class="sen">${y}</span>`).join('')}</span>`).join('')}</span></div>
+    <h2>${p.t}</h2>${body}<div${p.p ? '' : ' hidden'} class="say"><span>${(typeof p.p === 'function' ? p.p() : p.p).split('<br>').map(x => `<span class="pg">${x.startsWith('<') ? x : sens(x).map(y => `<span class="sen">${y}</span>`).join('')}</span>`).join('')}</span></div>
     <div class="hnav">${i ? `<button class="btn" data-act="howto" data-i="${i - 1}">もどる</button>` : '<span></span>'}<span class="hdots">${HOW.map((x, k) => `<button data-act="howto" data-i="${k}" aria-label="${k + 1}ページ目 ${x.t}"${k === i ? ' aria-current="page"' : ''}></button>`).join('')}</span>${last ? (g ? '<button class="btn primary" id="hnext" data-act="close">ゲームへ戻る</button>' : '<button class="btn primary" id="hnext" data-act="howStart">はじめる</button>') : `<button class="btn primary" id="hnext" data-act="howto" data-i="${i + 1}">つぎへ</button>`}</div></div></div>`;
 }
 
@@ -2204,7 +2204,6 @@ function act(name, ds) {
   }
   if (name === 'taleKey') return;
   if (name === 'howStart') { modal = null; if (lvOn) act('lvNext', { y: 1 }); else act('toSelect'); return; }
-  if (name === 'guideOn') { tutPut(true); pickLv = 'easy'; store.set('edogate-level', pickLv); modal = null; if (lvOn) act('lvNext', { y: 1 }); else act('toSelect'); return; }
   if (name === 'rules') {
     const from = modal && modal.rules != null, rp = () => document.getElementById('rpage'), bk = from && ds.ret ? modal.back : null;
     const i = ds.hop ? RULES.findIndex(x => x.t === ds.hop) : bk ? bk.i : ds.i != null ? +ds.i : lastRule;
