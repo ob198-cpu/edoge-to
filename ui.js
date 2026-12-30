@@ -671,7 +671,7 @@ function stHeat(v) { const a = [47, 106, 168], m = [70, 58, 61], b = [181, 72, 4
 const stCell = (q, tip) => (q && stSum3(q) ? `<td style="background:${stHeat(stRate(q[0], stSum3(q)))}"${stTip(`<h3>${tip}</h3><p>勝った割合は${stNum(stRate(q[0], stSum3(q)))}%です（${stSum3(q)}戦）。</p>`)}>${Math.round(stRate(q[0], stSum3(q)))}</td>` : '<td class="no">—</td>');
 
 /* ---- 自分の成績 ---- */
-const ST_AGAINST = { kiko: '「腐食」を持つ団員なら、どんなに大きい機巧にも今の体力の半分のダメージを与えることができます。', ushio: '「全体攻撃」で「護符」を割ると潮族は育ちません。', kage: '「怨恨」で復活した影は体力が1です。「薙ぎ払い」や「全体攻撃」でまとめて倒すことができます。', homura: '「全体攻撃」に耐えられる体力の高い団員を増やしてみましょう。' };
+const ST_AGAINST = { kiko: '「腐食」を持つ団員なら、どんなに大きい機巧にも今の体力の半分のダメージを与えることができます。', ushio: '「連撃」や「全体攻撃」で「護符」を先に割ると、次の攻撃からダメージを与えることができます。', kage: '「怨恨」で復活した影は体力が1です。「薙ぎ払い」や「全体攻撃」でまとめて倒すことができます。', homura: '「全体攻撃」に耐えられる体力の高い団員を増やしてみましょう。' };
 function stHints(T) {   // 数がそろったものだけ、直すと効く順に3つまで
   const H = [], best = Object.keys(T.cl).filter(c => T.cl[c][0] >= 3).sort((a, b) => T.cl[a][3] / T.cl[a][0] - T.cl[b][3] / T.cl[b][0])[0];
   const bad = Object.keys(T.vs).filter(c => stSum3(T.vs[c]) >= 6).map(c => [c, stRate(T.vs[c][0], stSum3(T.vs[c]))]).sort((a, b) => a[1] - b[1])[0];
@@ -1746,6 +1746,7 @@ function pop(el, text, cls, dy) {
   s.className = 'pop' + (cls ? ' ' + cls : ''); s.textContent = text;
   s.style.left = c.x + 'px'; s.style.top = (c.y + (dy || 0)) + 'px';
   fxLayer.appendChild(s); if (cls === 'half') { const w = s.offsetWidth / 2 + 4; s.style.left = Math.max(w, Math.min(innerWidth - w, c.x)) + 'px'; } setTimeout(() => s.remove(), /kpt/.test(cls) ? 3200 : /sum/.test(cls) ? 1300 : 900);
+  return s;
 }
 const buffPops = {};
 function popBuff(el, uid, x, dy, cls) {
@@ -1830,7 +1831,7 @@ async function showHit(e, cur) {
   // 数字と揺れ
   let total = 0, worst = 0;
   Object.keys(sum).forEach(uid => { const el = cel(uid); if (!el) return; total += sum[uid]; const q = center(el), big = sum[uid] >= 8; FX.hit(q.x, q.y, q.r.width, big); worst = Math.max(worst, sum[uid]); pop(el, '-' + kazu(sum[uid])); if (bit[uid]) pop(el, bit[uid] > 1 ? E.TERMS.venom2.name : '腐食', 'venom', -Math.max(44, q.r.width * .42)); if (half[uid]) pop(el, bit[uid] ? '攻撃だけ半分' : 'かばうで半分', 'half', q.r.width * .4); el.classList.remove('hitshake'); void el.offsetWidth; el.classList.add('hitshake'); const ar = el.querySelector('.t-art'); if (ar) ar.animate([{ filter: 'brightness(2.4) saturate(.3)' }, { filter: 'none' }], { duration: 200 }); });
-  Object.keys(blocked).forEach(uid => { const el = cel(uid); if (el) { const q = center(el); FX.ward(q.x, q.y, q.r.width); pop(el, blocked[uid] === 2 ? '護符 あと1回' : '護符', 'block', -10); } });
+  const broke = {}; Object.keys(blocked).forEach(uid => { const el = cel(uid); if (el) { const q = center(el); FX.ward(q.x, q.y, q.r.width); broke[uid] = pop(el, blocked[uid] === 2 ? '護符 あと1回' : '護符', 'block', -10); } });
   Object.keys(safe).forEach(uid => { const el = cel(uid); if (el) { const q = center(el); FX.ward(q.x, q.y, q.r.width); pop(el, '無敵', 'safe', -10); } });
   if (total > 0) quake(worst >= 8);
   { const w = Object.keys(blocked)[0], t = Object.keys(sum).sort((a, b) => sum[b] - sum[a])[0]; if (w) Sfx.play('ward', sndAt(cel(w)));
@@ -1838,7 +1839,10 @@ async function showHit(e, cur) {
   const bsum = {};
   (e.buffs || []).forEach(b => { const x = bsum[b.uid] || (bsum[b.uid] = { a: 0, h: 0, kw: [] }); if (b.keep) x.keep = 1; if (b.say) { x.kw.push(b.say); if (!b.full) x.keep = 1; } else if (b.kw) x.kw.push((E.KEYWORDS[b.kw] || E.TERMS[b.kw]).name); else { x.a += b.a; x.h += b.h; } });
   if (app.querySelector('.phase-combat.big') && Object.keys(bsum).some(uid => sum[uid])) await wait(520);
-  Object.keys(bsum).forEach(uid => { const el = cel(uid), x = bsum[uid]; if (!el) return; const q = center(el); FX.buff(q.x, q.y, q.r.width); popBuff(el, uid, x, sum[uid] ? 26 : 0, x.keep ? 'keep' : ''); });
+  Object.keys(bsum).forEach(uid => { const el = cel(uid), x = bsum[uid]; if (!el) return;
+    const go = () => { if (!el.isConnected) return; if (broke[uid]) broke[uid].remove(); const q = center(el); FX.buff(q.x, q.y, q.r.width); popBuff(el, uid, x, sum[uid] ? 26 : 0, x.keep ? 'keep' : ''); };
+    if (broke[uid]) setTimeout(go, 340 / speed); else go();   // 「護符」と重ねない
+  });
   if (Object.keys(bsum).length && !total) Sfx.play('buff');
   const whoN = whoShow(e.buffs || []);
   // 数値の更新（倒れた団員はまだ消さない）

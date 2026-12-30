@@ -203,7 +203,7 @@ window.buildRules = function (E, ui) {
       ${table(['くべた人数', '炭', '噴火獣', '爆竹', '種族'], [0, 1, 2, 3].map(k => k && E.COAL * Math.ceil((k * E.FSTEP - 1) / E.COALUP)).map(n => { const c = E.coalOf({ burnt: n }); return [n + '人', c + '/' + c, String(3 * c), '+' + (2 + c), '+' + E.flameOf({ burnt: n })]; }))}
       <h4>全体攻撃</h4>
       <p>敵全員に同時にダメージを与えます。「超薙ぎ払い」の攻撃も全体攻撃です。</p>
-      <p>全体攻撃で「護符」が割れても、「護符が割れるたび」の力は働きません。「怨恨」「形見」「倒れるたび」の力は働きます。相手に「超かばう」を持った団員がいると、その団員だけがダメージを受けます。</p>
+      <p>全体攻撃でも「護符が割れるたび」「怨恨」「形見」「倒れるたび」の力は働きます。相手に「超かばう」を持った団員がいると、その団員だけがダメージを受けます。</p>
       <h3 class="kinh" id="kin-kage">影の力（影）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <p>影が倒れるたびに、その影の攻撃力と体力がずっと増える量です。はじめは${ui.say(`+${E.SHADE}/+${E.SHADE}`)}です。</p>
       <ul><li><b>増やす団員</b>: ${names(['kagefumi', 'chochin', 'kagenui', 'yotaka', 'nakime', 'kagemusha'])}</li><li><b>攻撃力だけを増やす団員</b>: ${names(['komori', 'hakamori'])}</li><li><b>一緒に大きくなる力</b>: ${names(E.SHADERS)}</li></ul>

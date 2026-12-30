@@ -41,7 +41,7 @@ const KEYWORDS = {
 };
 const TERMS = {   // 技能ではない言葉の説明
   join: { name: '合体',   desc: '出店か控えの機巧を舞台の機巧に重ねると、合体して1体になります。重ねたほう（素材）の攻撃力と体力、技能、力がすべて加わります。' },
-  blast: { name: '全体攻撃', desc: '敵全員に同時にダメージを与えます。「護符」が割れても「護符が割れるたび」の力は働きません。相手に「超かばう」を持った団員がいると、その団員だけがダメージを受けます。' },
+  blast: { name: '全体攻撃', desc: '敵全員に同時にダメージを与えます。「護符」が割れると「護符が割れるたび」の力が働きます。相手に「超かばう」を持った団員がいると、その団員だけがダメージを受けます。' },
   burn: { name: 'くべる', desc: '団員を1人燃やして、その攻撃力と体力、技能（「かばう」以外）をすべて自分に加えます。1夜に何度でもできます。' },
   sumi: { name: '炭', desc: '焔族にくべるための団員です。3人くべるごとに、次に出てくる炭の攻撃力と体力が1ずつ大きくなります。' },
   bond: { name: '結束', desc: '舞台に同じ種族が4人そろうと、その種族の力が2倍になります。6人そろうと4倍です。機巧だけは1.2倍と1.5倍になります。' },
@@ -745,8 +745,8 @@ function combat(boardA, boardB, rnd, log, opts) {
     if (t.ward) {
       const two = !!t.ward2; if (two) t.ward2 = false; else t.ward = false;   // 超護符: 1回目は「護符」が残る
       hits.push({ uid: t.uid, ward: two ? 2 : true, src: src ? src.uid : null });
-      if (isC(t, 'ushio') && !scorch) { const q = C.nums(t), k = m(t) * (info[t.side].bu || 1); noAct(() => C.grow(t, k * q.waveA, k * q.wave)); }   // 潮族の力
-      if (depth < 40 && !scorch) {
+      if (isC(t, 'ushio')) { const q = C.nums(t), k = m(t) * (info[t.side].bu || 1); noAct(() => C.grow(t, k * q.waveA, k * q.wave)); }   // 潮族の力
+      if (depth < 40) {
         depth++;
         sides[t.side].units.slice().forEach(a => { if (live(a)) fire(a, 'onAllyWardLost', C, a, t); });
         depth--;
@@ -861,7 +861,7 @@ function combat(boardA, boardB, rnd, log, opts) {
       const ti = foes.indexOf(tgt);
       const wide = !!att.cleave2, nb = wide ? (wall ? [] : foes.filter(u => u !== tgt)) : att.cleave ? [foes[ti - 1], foes[ti + 1]].filter(Boolean) : [];
       const aAtk = att.atk, tAtk = tgt.atk;
-      strike = true; if (wide) scorch = true;   // 全体攻撃なので、護符が割れるたびの力を働かせない
+      strike = true; if (wide) scorch = true;   // 全体攻撃のあいだは、「かばう」を持つ団員が自分で受けても半分になる
       deal(tgt, aAtk, att);
       nb.forEach(x => deal(x, aAtk, att));
       if (wide) scorch = false;
