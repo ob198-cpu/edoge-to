@@ -41,6 +41,7 @@ const tut = { set: store.get('edogate-tut') || '', done: store.get('edogate-guid
 const tutNew = () => tut.set !== '0' && !tut.done, tutOn = () => tut.set === '1' || tutNew();   // tutNew: はじめての人。物語と友達との対戦では、この1回だけ出す
 const tutPut = on => { tut.set = on ? '1' : '0'; store.set('edogate-tut', tut.set); };
 let guideOn = false, guideOk = {};
+let lvOn = false;   // 難易度を選ぶ画面の「あそびかたを見ますか？」から開いた。あそびかたを閉じると、次の画面へ進む
 const tutGo = on => { guideOn = !!on; guideOk = {}; };   // ゲームを始めるとき
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -1241,7 +1242,7 @@ function lnClear() {   // 動いている途中の物を、すべて止める
 function lnStop() {   // 練習を終えて、元の画面に戻す。窓を出すか閉じるかは、呼んだ側が決めて描き直す
   if (!ln) return; const k = ln.keep; lnClear(); cancelAnimationFrame(ln.raf); ln = null; lnPut(k); modal = null; lnBox.hidden = true; lnFx.innerHTML = '';
 }
-function lnShut() { lnStop(); Sfx.play('click'); render(); if (newV) setTimeout(toNew, 0); }
+function lnShut() { lnStop(); if (lvOn) { act('lvNext', { y: 1, b: 1 }); return; } Sfx.play('click'); render(); if (newV) setTimeout(toNew, 0); }
 
 /* ----- 練習用の対戦 ----- */
 const lnU = x => { const a = [].concat(x), u = E.makeUnit(g, a[0]); return Object.assign(u, lnF(a[1])); };   // 'id' か ['id', {違う所}]
@@ -1600,6 +1601,8 @@ function modalHTML() {
     return `<div class="veil" data-act="close"><div class="dialog wide book" role="dialog" aria-label="団員図鑑"><div class="dhead"><h2>団員図鑑</h2><button class="btn" data-act="close">閉じる</button></div>
       <div class="scroll">${h}</div></div></div>`;
   }
+  if (modal.kiku) return `<div class="veil" data-act="close"><div class="dialog homedlg kikudlg" role="alertdialog" aria-label="あそびかたを見る確認"><h2>あそびかたを見ますか？</h2>
+      <div class="homebtns"><span class="osusu"><button class="btn primary" data-act="kikuHow" id="kikuHow">あそびかたを見る</button><b>オススメ！</b></span><button class="btn" data-act="lvNext" data-y="1">見ないで進む</button></div></div></div>`;
   if (modal.how != null) return howtoHTML();
   if (modal.netHelp) {
     const c = RULES.find(x => x.net); return `<div class="veil" data-act="close"><div class="dialog wide rules nhelp" role="dialog" aria-label="友達とあそぶ 詳しい説明"><div class="dhead"><h2>友達とあそぶ</h2><button class="btn" data-act="close">閉じる</button></div><div class="rpage" tabindex="0">${c.h(true)}</div></div></div>`;
@@ -1926,12 +1929,16 @@ function endWhy() {
   const cap = E.dmgCap(report.turn), sum = w.tiers + w.rank, who = win ? h.oppCap : me.cap, my = win ? '' : '相手の', L = [`${my}生き残った団員のランクの合計<b>${w.tiers}</b>`, `＋${my}出店のランク<b>${w.rank}</b>`, `＝<b>${sum}</b>ダメージ`];
   return { win: win, t: t, p: sp(...L) + (sum > cap ? `<br>${sp('この夜のダメージは', `<b>${cap}</b>までです。`)}` : '') + (h.dmg < Math.min(sum, cap) && who ? `<br>${sp(`「${esc(E.capOf(who).name)}」の力で`, `ダメージが半分の<b>${h.dmg}</b>になりました。`)}` : '') };
 }
+function rankOn(first) {   // 生き残った団員のランクの星を光らせる（内訳が出ない引き分け・幻の相手への勝ちのほか）
+  const h = report.human, w = h.winner, gm = app.querySelector('.phase-combat'), row = w >= 0 && h.why && !(w === 0 && h.ghost) && document.getElementById(w ? 'rowB' : 'rowA'); if (!row) return; if (gm) gm.classList.toggle('rkw', !w);
+  Array.from(row.children).forEach((e, i) => { const t = e.querySelector('.t-tier'); if (!t) return; e.classList.add('rkon'); e.classList.toggle('rkin', !!first); e.style.setProperty('--ri', i); if (!e.querySelector('.rkg')) t.insertAdjacentHTML('beforebegin', '<i class="rkg"></i>'); });
+}
 function finishCombatUI(first) {
   tuneNow();
   const h = report.human, msg = setMsg, why = endWhy(), wb = why && document.getElementById(why.win ? 'stall' : 'stage'); app.querySelectorAll('.endwhy').forEach(x => x.remove());
   const outs = report.eliminated.filter(i => i !== ME).map(i => g.players[i].name);
   if (wb) wb.insertAdjacentHTML('beforeend', `<div class="endwhy${why.win ? ' win' : h.winner === 1 ? ' lose' : ''}${first ? ' in' : ''}" role="status"><p class="t">${why.t}</p><p>${why.p}</p>${outs.length && !isPort() ? `<p class="o">${esc(outs.join('、'))}が脱落しました。</p>` : ''}</div>`);
-  const gm0 = app.querySelector('.phase-combat'); if (gm0) gm0.classList.add('done'); if (first) [900, 2300].forEach(t => setTimeout(FX.fresh, t));
+  rankOn(first); const gm0 = app.querySelector('.phase-combat'); if (gm0) gm0.classList.add('done'); if (first) [900, 2300].forEach(t => setTimeout(FX.fresh, t));
   if (h.winner === 0) { msg(h.ghost ? '勝ち！' : `勝ち！相手の体力を${h.dmg}減らしました`, 'win'); if (first) { Sfx.play('win'); strike(true); } }
   else if (h.winner === 1) { msg(`負け…体力が${h.dmg}減りました`, 'lose'); if (first) { Sfx.play('lose'); strike(false); } }
   else { msg('引き分け！体力は減りません', 'draw'); if (first) Sfx.play('draw'); }
@@ -2190,14 +2197,14 @@ function act(name, ds) {
   if (name === 'sound') { if (Sfx.muted) { if (!Sfx.tuneOn) Sfx.toggleTune(); Sfx.toggle(); } else if (Sfx.tuneOn) Sfx.toggleTune(); else Sfx.toggle(); Sfx.play('click'); if (view === 'combat') { app.querySelectorAll('.sndbtn').forEach(b => { b.outerHTML = sndBtn(); }); } else render(); return; }
   if (name === 'book') { modal = 'book'; Sfx.play('go'); render(); return; }
   if (name === 'howto') {
-    const i = ds.i != null ? +ds.i : 0, from = !!modal && modal.how != null, was = from ? modal.how : -1; if (HOW[i].ln || ds.c) { lnOpen(i, ds.c, from && i < was); return; }   // 実際の画面で練習するページ
+    const i = ds.i != null ? +ds.i : 0, from = !!modal && modal.how != null, was = from ? modal.how : -1; if (!from) { tutPut(false); guideOn = false; } if (HOW[i].ln || ds.c) { lnOpen(i, ds.c, from && i < was); return; }   // 実際の画面で練習するページ
     modal = { how: i, still: from }; Sfx.play(ds.b || (from && i < was) ? 'click' : 'go'); render(); Pics.ahead('how'); Pics.ahead('how1');
     const n = document.getElementById('hnext'); if (from && n) n.focus({ preventScroll: true });
     return;
   }
   if (name === 'taleKey') return;
-  if (name === 'howStart') { modal = null; act('toSelect'); return; }
-  if (name === 'guideOn') { tutPut(true); pickLv = 'easy'; store.set('edogate-level', pickLv); modal = null; act('toSelect'); return; }
+  if (name === 'howStart') { modal = null; if (lvOn) act('lvNext', { y: 1 }); else act('toSelect'); return; }
+  if (name === 'guideOn') { tutPut(true); pickLv = 'easy'; store.set('edogate-level', pickLv); modal = null; if (lvOn) act('lvNext', { y: 1 }); else act('toSelect'); return; }
   if (name === 'rules') {
     const from = modal && modal.rules != null, rp = () => document.getElementById('rpage'), bk = from && ds.ret ? modal.back : null;
     const i = ds.hop ? RULES.findIndex(x => x.t === ds.hop) : bk ? bk.i : ds.i != null ? +ds.i : lastRule;
@@ -2222,12 +2229,14 @@ function act(name, ds) {
   if (name === 'cards') { pickN = +ds.n; store.set('edogate-cards', String(pickN)); Sfx.play('pick'); lvMark(); return; }
   if (name === 'tut') { tutPut(!tutOn()); if (tutOn() && pickLv !== 'easy') act('level', { k: 'easy' }); else Sfx.play('pick'); tutMark(); return; }   // オンにしたら、「朝飯前」もえらぶ
   if (name === 'coinSet') { const i = ds.i === '1' ? 1 : 0, n = purseFit(pickC[i] + +ds.d); if (n === pickC[i]) return; pickC[i] = n; store.set('edogate-purse', pickC.join('-')); Sfx.play('pick'); purseMark(i); return; }
-  if (name === 'lvNext') {
+  if (name === 'lvNext') {   // ds.y: 「あそびかたを見ますか？」に答えたあと
     if (!lvOpen(pickLv)) pickLv = LVS[lvRec]; lvNew = '';
-    level = pickLv; bans = E.drawBans(seed, pickN); view = bans.length ? 'bans' : 'select'; Sfx.play('go'); render();
+    if (pickLv === 'easy' && !ds.y) { modal = { kiku: 1 }; Sfx.play('go'); render(); const n = document.getElementById('kikuHow'); if (n) n.focus({ preventScroll: true }); Pics.ahead('how0'); Pics.ahead(pickN ? 'bans' : 'caps'); return; }
+    lvOn = false; modal = null; level = pickLv; bans = E.drawBans(seed, pickN); view = bans.length ? 'bans' : 'select'; Sfx.play(ds.b ? 'click' : 'go'); render();
     banDrop();
     return;
   }
+  if (name === 'kikuHow') { lvOn = true; act('howto', { i: 0 }); return; }
   if (netWait() && !['home', 'homeYes', 'close', 'netLend', 'netSolo', 'netQuit'].includes(name)) return;
   if (name === 'net') { view = 'net'; netv = 'door'; netMsg = ''; netInv = false; Sfx.play('go'); render(); return; }
   if (name === 'netMake') { const n = netName(); N.make(n); netv = 'room'; netMsg = netNote = ''; Sfx.play('go'); render(); return; }
@@ -2278,7 +2287,7 @@ function act(name, ds) {
   if (name === 'toCaps') { view = 'select'; Sfx.play('go'); render(); return; }
   if (name === 'bans') { modal = { bans: 1 }; Sfx.play('go'); render(); return; }
   if (name === 'peek') { modal = { peek: +ds.i }; Sfx.play('go'); render(); return; }
-  if (name === 'close') { if (modal) Sfx.play('click'); modal = null; render(); if (newV) setTimeout(toNew, 0); return; }
+  if (name === 'close') { if (lvOn && modal && !modal.kiku) { modal = null; act('lvNext', { y: 1, b: 1 }); return; } if (modal) Sfx.play('click'); modal = null; render(); if (newV) setTimeout(toNew, 0); return; }
   if (name === 'kin') { Sfx.play('pick'); kinTo(ds.kin); return; }
   if (name === 'menu') { hideTip(); sel = null; mode = null; modal = { menu: 1 }; Sfx.play('go'); render(); return; }
   if (name === 'home') { if (!g) return; hideTip(); sel = null; mode = null; modal = { home: 1 }; Sfx.play('click'); render(); const n = document.getElementById('homeNo'); if (n) n.focus({ preventScroll: true }); return; }
@@ -2804,7 +2813,7 @@ const Pics = (() => {
   const boot = f => { fonts.then(() => { fontOk = true; show(); }); need('boot', () => { f(); ['@1'].concat(L.level, L.how0, L.how1, L.bans, L.caps, L.first, '@2', '@3', L.game, L.all).forEach(n => { if (!st[n]) { st[n] = 'q'; queue.push(n); } }); pump(); }); };
   return { need: need, have: have, boot: boot, ahead: k => { if (!have(k)) want(L[k]); } };
 })();
-const GATE = { howto: ds => (ds.c || +ds.i > 1 ? 'how' : 'how' + (+ds.i || 0)), story: () => (taleDone() >= TALES.length && !Pics.have('dawn') ? 'dawn' : 'story'), taleZero: () => 'zero', taleCh: ds => 'ch' + ds.ch, taleGo: () => 'game', toSelect: () => 'level', net: () => 'door', netMake: () => 'door', netJoin: () => 'door', lvNext: () => (pickN ? 'bans' : 'caps'), toCaps: () => 'caps', start: () => 'first' };
+const GATE = { howto: ds => (ds.c || +ds.i > 1 ? 'how' : 'how' + (+ds.i || 0)), story: () => (taleDone() >= TALES.length && !Pics.have('dawn') ? 'dawn' : 'story'), taleZero: () => 'zero', taleCh: ds => 'ch' + ds.ch, taleGo: () => 'game', toSelect: () => 'level', net: () => 'door', netMake: () => 'door', netJoin: () => 'door', lvNext: ds => (pickLv === 'easy' && !ds.y ? 'level' : pickN ? 'bans' : 'caps'), toCaps: () => 'caps', start: () => 'first' };
 Pics.boot(() => { const go = d => d && d.g ? Pics.need('all', () => start(d)) : start(d || {}); if (hot && hot.ready) { hot.ready(go); return; } if (hot && hot.data) { go(hot.data); return; }
   const code = N && N.ok ? (/[?&]room=(\d{5})(&|$)/.exec(location.search) || [])[1] : ''; if (code) { try { history.replaceState(null, '', location.pathname + (location.search.replace(/([?&])room=\d{5}&?/, '$1').replace(/[?&]$/, ''))); } catch (e) { /* ファイルで開いているとき */ } }
   if (N && N.ok && netResume(false)) return;
