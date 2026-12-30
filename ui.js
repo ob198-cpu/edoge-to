@@ -1392,10 +1392,15 @@ function lnFing(s, now, u) {   // 指の絵で、引っ張り方や押す所を�
       else if (t) { a = lnEls(t)[0]; if (a) key = 't' + (a.dataset.uid || a.dataset.act || a.className); }
     }
   }
-  if (!key || !a) { if (ln.k3) { ln.k3 = ''; h.className = 'kkh'; h.innerHTML = ''; } return; }
+  if (!key || !a) { if (ln.k3) { ln.k3 = ''; lnMove(h); h.className = 'kkh'; h.innerHTML = ''; } return; }
   const mid = e => { if (e.x != null && !e.getBoundingClientRect) return e; const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height }; }, q = mid(a), z = b && mid(b);
-  if (key !== ln.k3) { ln.k3 = key; h.innerHTML = html + HOW.finger; h.className = 'kkh ' + (z ? 'go' : 'tap'); }
-  const pos = z ? [q.x, q.y, z.x - q.x, z.y - q.y] : [q.x + q.w * .22, q.y + q.h * .26, 0, 0], st = pos.map(n => Math.round(n)).join(); if (st !== ln.k4) { ln.k4 = st; h.style.cssText = `left:${pos[0]}px;top:${pos[1]}px;--dx:${pos[2]}px;--dy:${pos[3]}px;--u:${z ? a.offsetWidth : 0}px`; }
+  const pos = z ? [q.x, q.y, z.x - q.x, z.y - q.y] : [q.x + q.w * .22, q.y + q.h * .26, 0, 0], same = key === ln.k3; if (same && pos.every((n, i) => Math.abs(n - ln.k4[i]) < 2)) return;
+  ln.k3 = key; ln.k4 = pos; h.style.cssText = `left:${pos[0]}px;top:${pos[1]}px;--dx:${pos[2]}px;--dy:${pos[3]}px;--u:${z ? a.offsetWidth : 0}px`;
+  if (!same) { h.innerHTML = html + HOW.finger; h.className = 'kkh ' + (z ? 'go' : 'tap'); } lnMove(h, z && pos);
+}
+function lnMove(h, p) {   // 引っ張る見本の動き。行き先が変わるたびに、新しい行き先で動きを始め直す（動きの途中で行き先だけを変えると、前の向きのまま動く）
+  if (ln.mv) ln.mv.cancel(); ln.mv = null; if (!p) return; const to = `translate(${p[2]}px, ${p[3]}px)`, k = (offset, transform, opacity) => ({ offset: offset, transform: transform, opacity: opacity, easing: 'ease-in-out' });
+  ln.mv = h.animate([k(0, 'none', 0), k(.14, 'scale(1.06)', 1), k(.22, 'scale(1.06)', 1), k(.66, to + ' scale(1.06)', 1), k(.82, to + ' scale(1.06)', 1), k(.94, to, 0), k(1, to, 0)], { duration: 2600, iterations: Infinity });
 }
 lnBox.addEventListener('click', e => {
   const b = e.target.closest('[data-ln]'); if (!b || !ln) return; const k = b.dataset.ln;
@@ -1404,7 +1409,7 @@ lnBox.addEventListener('click', e => {
 window.addEventListener('resize', () => { if (ln) lnDraw(true); });
 
 /* 練習で出る絵（団員、アイテム）。ここにない絵を使うと、読み込む前に出てしまう。lnsee.js が確かめる */
-const LN_PIC = ['buriki deshi dokutoge donguri gakushi gyosho haguruma haikaburi hibana hifuki hinoko hoshikuzu hoshiuri ibara jouki kageboshi kinoko koke komori mebuki mekiki monban nakagai nejimaki noraneko shiomaneki sumi taimatsu tsukimi tsurishi yojinbo yotaka zenmai', 'hesokuri omamori onigiri'];
+const LN_PIC = ['buriki deshi dokutoge donguri gakushi gyosho haguruma haikaburi hibana hinoko hoshikuzu hoshiuri jouki kageboshi kinoko koke komori mebuki mekiki monban nakagai nejimaki noraneko shiomaneki sumi taimatsu tsukimi tsurishi yojinbo zenmai', 'hesokuri omamori onigiri'];
 
 /* ----- 練習の中身 -----
    say: 説明、ask: してみること（「|」は行を分けてよい所、「/」は段落）、lit・glow: 明るく残す所・光らせる所、pull・tap: 指の絵、grab・tok・drop・can: 使ってよい操作、done: できたか、go: 「つぎへ」で代わりに動かす、on: 始まりの用意 */
@@ -1432,7 +1437,7 @@ const LN = {
   2: () => {   // 戦闘画面
     const X = lnMine || 'haikaburi', war = { foe: [['mebuki', { hp: D.mebuki.hp + 1, guard: true }], 'hibana', 'hoshiuri'], fs: 104729, rank: 2 }, sh = ['yojinbo', 'gyosho', 'kinoko', 'buriki'], first = id => (lnMine === id ? '選んだ' : '');
     return [
-      lnGo({ on: () => { ln.man = false; lnSet({ turn: 3, rank: 2, gold: 5, shop: sh, board: [X, 'nakagai', 'monban'] }); }, say: '戦闘開始を|押すと|戦闘画面へ|進みます。/団員は|左から|順番に|攻撃します。', ask: '「戦闘開始」を|押してみましょう。', nums: lnNo1, war: war }),
+      lnGo({ on: () => { ln.man = false; lnSet({ turn: 3, rank: 2, gold: 5, shop: sh, board: [X, 'nakagai', 'monban'] }); }, say: '戦闘開始を|押すと|戦闘画面へ|進みます。', ask: '「戦闘開始」を|押してみましょう。', nums: lnNo1, war: war }),
       lnFight({ say: '自動では|左の団員から|順番に|攻撃します。', nums: lnNo1 }),
       { say: '勝ちました！/マニュアルも|試してみましょう。', btn: '次の夜へ' },
       { on: () => { ln.man = false; lnNight({ gold: 6 }); me.hand = []; }, say: '戦闘画面には|自動と|マニュアルがあり、|マニュアルを|選ぶと|好きな相手を|選んで|攻撃できます。', ask: '「マニュアル」を|押してみましょう。', can: ['way'], glow: ['.waysw'], lit: ['#stage'], tap: '.waysw span:nth-of-type(2)', done: () => ln.man, lag: 800, go: () => act('way') },
@@ -1486,9 +1491,7 @@ const LN = {
   8: () => [   // 味方の団員を強くしよう！
     { on: () => lnSet({ turn: 7, rank: 2, gold: 10, up: 6, shop: ['kinoko', 'buriki', 'gyosho', 'hibana'], board: ['buriki', 'buriki', 'nakagai'] }), at: lnUp, h: '同じ団員を3人集める', ask: '3人目の|「ブリキの盾番」を|雇ってみましょう。', lit: ['#stage'], glow: [lnAt('shop', 'buriki')], pull: [lnAt('shop', 'buriki'), '#stage'], grab: (z, u) => z === 'shop' && u.id === 'buriki', done: () => me.hand.concat(me.board).some(u => u.golden), nice: '.tok.golden', lag: 2300, go: () => lnTake('shop', me.shop.findIndex(u => u.id === 'buriki')) },
     { h: '同じ団員を3人集める', say: '「極」に|なることで|パワーアップ！/1つの枠で|2倍の働きが|できるよ！', ask: '「極」の団員を|舞台まで|引っ張ってみましょう。', glow: [LN_TOK.hand], lit: ['#stage'], ...lnPut1, nice: '.tok.golden', lag: 500 },
-    { ask: 'ごほうびに|好きな団員を|1人|選んでみましょう。', yes: '選んだ団員が|控えに|入りました！', at: lnUp, can: ['pick'], tap: '[data-act=pick][data-i="1"]', done: () => !me.discover && ln.did > 0, nice: () => me.hand.filter(u => !ln.h0.includes(u.uid)).map(u => tokOf(u.uid)), go: () => { discOpen(); act('pick', { i: 1 }); } },
-    { at: LN_MID, h: '出店のランクを上げる', say: 'より強い団員が|出店に|並ぶようになる', ask: '「ランクを上げる」を|押してみましょう。', glow: ['[data-act=up]'], lit: [LN_TOK.shop], tap: '[data-act=up]', can: ['up'], done: () => me.rank > 2, go: () => act('up') },
-    { at: LN_MID, h: '出店のランクを上げる', say: 'より強い団員が|出店に|並ぶようになる', ask: '「入れ替え」を|押してみましょう。', glow: ['[data-act=reroll]'], lit: [LN_TOK.shop], tap: '[data-act=reroll]', can: ['reroll'], did: lnOut(['jouki', 'yotaka', 'hifuki', 'ibara']), done: () => ln.did > 0, yes: 'ランク3の|団員が|並びました！', nice: LN_TOK.shop, lag: 2400, go: () => act('reroll') }
+    { ask: 'ごほうびに|好きな団員を|1人|選んでみましょう。', yes: '選んだ団員が|控えに|入りました！', at: lnUp, can: ['pick'], tap: '[data-act=pick][data-i="1"]', done: () => !me.discover && ln.did > 0, nice: () => me.hand.filter(u => !ln.h0.includes(u.uid)).map(u => tokOf(u.uid)), go: () => { discOpen(); act('pick', { i: 1 }); } }
   ],
   kiko: () => [
     { on: () => lnSet({ turn: 5, rank: 2, gold: 7, shop: ['zenmai', 'haguruma', 'gyosho', 'mekiki'], board: ['nejimaki', 'haguruma'], hand: ['buriki', 'onigiri'] }), h: 'アイテムと|「合体」を|組み合わせて|巨大に成長', ask: '「ブリキの盾番」を|「ねじ巻き鳥」に|重ねてみましょう。', yes: '合体して|1体に|なりました！', lit: [LN_TOK.board], ...lnTie('buriki', 'nejimaki'), drop: q => !!q.jid, nice: LN_TOK.board, go: () => lnTake('hand', 0, () => doJoin(() => E.merge(g, me, 0, me.board[0].uid), me.board[0].uid)) },
