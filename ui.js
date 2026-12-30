@@ -107,6 +107,7 @@ function selItem() {
 /* ---------- 詳しいルール（文面は rules.js） ---------- */
 const RULES = window.buildRules(E, { esc: esc, img: img, por: por, tokHTML: tokHTML, proto: proto, MARK: KW_MARK, say: say });
 let lastRule = 0;
+const kinTo = k => { const r = document.getElementById('rpage'), t = k ? document.getElementById('kin-' + k) : r.querySelector('.kinl'); let y = 0; for (let e = t; e && e !== r; e = e.offsetParent) y += e.offsetTop; r.scrollTop = y - (k ? 0 : 8); };   // 「年輪・炭など」の説明の頭へ
 
 /* ---------- 説明の吹き出し ---------- */
 const banned = k => !!(me && E.ban(me, k)), freeRoll = () => Math.min(me.freeRerolls, E.rollLeft(me));   // 「入れ替え 禁止」のときは、残りの回数まで
@@ -169,12 +170,13 @@ function burnSay0(L) {
   const t = me.board.find(u => u.uid === L[0].to), one = L.every(f => f.to === L[0].to), a = L.reduce((n, f) => n + f.a, 0), h = L.reduce((n, f) => n + f.h, 0);
   const who = L.length > 1 ? `${L.length}人` : `「${D[L[0].id].name}」`; return one && t ? `${who}をくべて、「${D[t.id].name}」に${say(`+${a}/+${h}`)}が加わりました。` : `${who}をくべて、味方が強くなりました。`;
 }
-const supNote = t => (!E.holds(t) ? '「全種族」なので「かばう」は付与されません。' : t.guard2 ? '「超かばう」はそのまま残ります。' : t.guard ? 'すでに「かばう」を持っているので「超かばう」になります。' : '「かばう」も付与されます。');
+const noHold = (t, k) => `${D[t.id].skilled ? '' : '「全種族」なので'}「${E.KEYWORDS[k].name}」は付与されません。`;
+const supNote = t => (!E.holds(t, 'guard') ? noHold(t, 'guard') : t.guard2 ? '「超かばう」はそのまま残ります。' : t.guard ? 'すでに「かばう」を持っているので「超かばう」になります。' : '「かばう」も付与されます。');
 const RINGUP = ['kataribe', 'ibara', 'tsuta', 'tanemaki', 'okina'];   // 「土中育成」のほかで、年輪を増やす団員
 function growNote(u) {
   if (view !== 'shop' || !me || !g || u.sp) return '';
   const q = x => `「${esc(D[x.id].name)}」`, P = t => `<p class="tritip">${t}</p>`, c = E.compOf(me, u); let h = '';
-  if (c) h += P(`${u.id === 'daiseirei' ? `今は${1 + c.want / 100}倍です。` : ''}例えば今の${q(c.t)}なら、攻撃力が${c.t.atk}→${c.t.atk + c.a}、体力が${c.t.hp}→${c.t.hp + c.h}になります。${c.get < c.want ? (c.get ? `今夜の上限に近いので${+(1 + c.get / 100).toFixed(2)}倍で止まります。` : `今夜はもう上限まで増えたので${c.a || c.h ? '少ししか増えません' : '増えません'}。`) : ''}${u.id === 'eikyu' ? supNote(c.t) : u.id === 'dancho' ? `効果は戦闘の間だけです。${E.holds(c.t) ? '' : '「全種族」なので「連撃」は付与されません。'}` : ''}`);
+  if (c) h += P(`${u.id === 'daiseirei' ? `今は${1 + c.want / 100}倍です。` : ''}例えば今の${q(c.t)}なら、攻撃力が${c.t.atk}→${c.t.atk + c.a}、体力が${c.t.hp}→${c.t.hp + c.h}になります。${c.get < c.want ? (c.get ? `今夜の上限に近いので${+(1 + c.get / 100).toFixed(2)}倍で止まります。` : `今夜はもう上限まで増えたので${c.a || c.h ? '少ししか増えません' : '増えません'}。`) : ''}${u.id === 'eikyu' ? supNote(c.t) : u.id === 'dancho' ? `効果は戦闘の間だけです。${E.holds(c.t, 'twin') ? '' : noHold(c.t, 'twin')}` : ''}`);
   if (u.id === 'kensei') { const n = Math.ceil(u.atk * E.EDGE * (u.golden ? 2 : 1) / 100 - 1e-6); h += P(`次の攻撃で攻撃力が${u.atk}→${u.atk + n}になります。1夜に何度でも増えます。`); }
   if (u.id === 'soken') { const L = me.board.concat(me.board.includes(u) ? [] : [u]), n = E.skillsOf(L), v = E.SOKEN * n * (u.golden ? 2 : 1); h += P(`今${me.board.includes(u) ? 'は' : '舞台に出すと'}味方の技能が${n}つあるので${say(`+${v}/+${v}`)}です（自分の「連撃」も数えます）。効果は戦闘の間だけです。`); }
   if (u.id === 'shiro' && mineNow(u)) { const x = me.hand.concat(me.shop, me.board).find(x => x !== u && !x.sp && E.isC(x, 'kiko')); if (x) { const c = E.castleOf(u, x); h += P(`例えば${q(x)}（${x.atk}/${x.hp}）を素材にすると、味方全員に${say(`+${c.a}/+${c.h}`)}が加わります。`); } }   // 素材にできる機巧が見えていれば、その数で出す
@@ -1178,8 +1180,8 @@ function modalHTML() {
   if (modal.rules != null) {
     const c = RULES[modal.rules], last = modal.rules === RULES.length - 1;
     return `<div class="veil${modal.still ? ' still' : ''}" data-act="close"><div class="dialog wide rules" role="dialog" aria-label="詳しいルール"><div class="dhead"><h2>詳しいルール</h2><button class="btn" data-act="close">閉じる</button></div>
-      <div class="rbody"><div class="rnav" role="tablist" aria-label="ルールの項目">${RULES.map((x, i) => `<button role="tab" id="rtab${i}" aria-selected="${i === modal.rules}" aria-controls="rpage" data-act="rules" data-i="${i}">${x.t}</button>`).join('')}</div>
-      <div class="rpage" id="rpage" role="tabpanel" aria-labelledby="rtab${modal.rules}" tabindex="0"><h2>${c.t}</h2>${c.h()}<div class="rnext">${last ? '' : `<button class="btn" data-act="rules" data-nx="1" data-i="${modal.rules + 1}">次は「${RULES[modal.rules + 1].t}」</button>`}</div></div></div></div></div>`;
+      <div class="rbody${modal.back ? ' hopped' : ''}"><div class="rnav" role="tablist" aria-label="ルールの項目">${RULES.map((x, i) => `<button role="tab" id="rtab${i}" aria-selected="${i === modal.rules}" aria-controls="rpage" data-act="rules" data-i="${i}">${x.t}</button>`).join('')}</div>
+      <div class="rpage" id="rpage" role="tabpanel" aria-labelledby="rtab${modal.rules}" tabindex="0"><h2>${c.t}</h2>${c.h()}<div class="rnext">${last ? '' : `<button class="btn" data-act="rules" data-nx="1" data-i="${modal.rules + 1}">次は「${RULES[modal.rules + 1].t}」</button>`}</div></div>${modal.back ? `<div class="rback"><button type="button" data-act="rules" data-ret="1">「${RULES[modal.back.i].t}」に戻る</button></div>` : ''}</div></div></div>`;
   }
   if (modal.code) return codeHTML();
   if (modal.land && g) return landDlg();
@@ -1739,9 +1741,12 @@ function act(name, ds) {
   if (name === 'howStart') { modal = null; act('toSelect'); return; }
   if (name === 'guideOn') { tutPut(true); pickLv = 'easy'; store.set('edogate-level', pickLv); modal = null; act('toSelect'); return; }
   if (name === 'rules') {
-    const from = modal && modal.rules != null, i = ds.i != null ? +ds.i : lastRule;
-    lastRule = i; modal = { rules: i, still: from }; Sfx.play(from && !ds.nx ? 'click' : 'go'); render();
+    const from = modal && modal.rules != null, rp = () => document.getElementById('rpage'), bk = from && ds.ret ? modal.back : null;
+    const i = ds.hop ? RULES.findIndex(x => x.t === ds.hop) : bk ? bk.i : ds.i != null ? +ds.i : lastRule;
+    const back = from && ds.hop && rp() ? { i: modal.rules, y: rp().scrollTop / rp().scrollHeight } : null;   // 文の中のリンクから来たときだけ、戻る所を覚える
+    lastRule = i; modal = { rules: i, still: from, back }; Sfx.play(from && !ds.nx ? 'click' : 'go'); render();
     const t = document.getElementById('rtab' + i); if (from && t) t.focus({ preventScroll: true });
+    if (bk) rp().scrollTop = bk.y * rp().scrollHeight; else if (ds.to) kinTo(ds.to);
     return;
   }
   if (name === 'stats') { stOpen(); return; }
@@ -1815,7 +1820,7 @@ function act(name, ds) {
   if (name === 'bans') { modal = { bans: 1 }; Sfx.play('go'); render(); return; }
   if (name === 'peek') { modal = { peek: +ds.i }; Sfx.play('go'); render(); return; }
   if (name === 'close') { if (modal) Sfx.play('click'); modal = null; render(); if (newV) setTimeout(toNew, 0); return; }
-  if (name === 'kin') { const r = document.getElementById('rpage'), t = ds.kin ? document.getElementById('kin-' + ds.kin) : r.querySelector('.kinl'); Sfx.play('pick'); { let y = 0; for (let e = t; e && e !== r; e = e.offsetParent) y += e.offsetTop; r.scrollTop = y - (ds.kin ? 0 : 8); } return; }
+  if (name === 'kin') { Sfx.play('pick'); kinTo(ds.kin); return; }
   if (name === 'menu') { hideTip(); sel = null; mode = null; modal = { menu: 1 }; Sfx.play('go'); render(); return; }
   if (name === 'home') { if (!g) return; hideTip(); sel = null; mode = null; modal = { home: 1 }; Sfx.play('click'); render(); const n = document.getElementById('homeNo'); if (n) n.focus({ preventScroll: true }); return; }
   if (name === 'homeYes' && netOn) { Sfx.play('click'); netQuit(); return; }
@@ -2133,14 +2138,14 @@ function nearSay(u, l, r, was) {   // was: 置いたあとなら、置く前の�
   if (!u || u.sp || !NEAR[u.id]) return ''; if (u.been) return was ? '' : '一度舞台に出したので「名乗り」はもう働きません'; if (banned('onplay')) return was ? '' : '禁止カードのため「名乗り」は働きません';
   const at = NEAR[u.id](u.golden), side = { L: l, R: r }, nm = { L: '左', R: '右' }, on = at.split('').filter(k => side[k]), q = k => `${nm[k]}の「${D[side[k].id].name}」`;
   if (!on.length) return `${at.length > 1 ? '' : nm[at]}隣に味方がいないので力は働きま${was ? 'せんでした' : 'せん'}`;
-  if (u.id === 'nakagai') return on.map(k => { const x = side[k], y = (was && was[x.uid]) || x; return !E.holds(x) ? `${q(k)}は全種族なので「護符」を持てません` : y.ward2 ? `${q(k)}はすでに「超護符」を持っています` : y.ward ? `${q(k)}が「超護符」にな${was ? 'りました' : 'ります'}` : `${q(k)}に「護符」が付与され${was ? 'ました' : 'ます'}`; }).join('\n');
+  if (u.id === 'nakagai') return on.map(k => { const x = side[k], y = (was && was[x.uid]) || x; return !E.holds(x, 'ward') ? `${q(k)}は${D[x.id].skilled ? '' : '全種族なので'}「護符」を持てません` : y.ward2 ? `${q(k)}はすでに「超護符」を持っています` : y.ward ? `${q(k)}が「超護符」にな${was ? 'りました' : 'ります'}` : `${q(k)}に「護符」が付与され${was ? 'ました' : 'ます'}`; }).join('\n');
   if (u.id === 'noraneko') {   // 左がのら猫なら、さらに左へたどる
     let k = me.board.indexOf(l), n = u.golden ? 2 : 1; const cat = l.id === 'noraneko'; while (k >= 0 && me.board[k].id === 'noraneko') { n *= me.board[k].golden ? 2 : 1; k--; }
     const t = k >= 0 ? me.board[k] : null, y = me.board.filter(x => x.id === 'yakusha'); if (y.length) n *= y.some(x => x.golden) ? 3 : 2;
     if (!t || !E.has(t, 'onPlay')) return `${cat ? 'のら猫の左に' : `${q('L')}は`}${cat ? '名乗りを持つ団員がいない' : '名乗りを持たない'}ので何も起こりま${was ? 'せんでした' : 'せん'}`;
     return `${cat ? '' : '左の'}「${D[t.id].name}」の名乗りが${n > 1 ? `${n}回` : ''}発動しま${was ? 'した' : 'す'}`;
   }
-  if (u.id === 'ibara') return `${q('R')}が強くな${was ? 'り' : 'って'}、「かばう」${E.holds(r) ? (was ? 'も付与されました' : 'も付与されます') : (was ? 'は付与されませんでした' : 'は付与されません')}`;
+  if (u.id === 'ibara') return `${q('R')}が強くな${was ? 'り' : 'って'}、「かばう」${E.holds(r, 'guard') ? (was ? 'も付与されました' : 'も付与されます') : (was ? 'は付与されませんでした' : 'は付与されません')}`;
   return `${on.map(q).join('と')}が強くな${was ? 'りました' : 'ります'}`;
 }
 function tipSet(d, t) { const e = d.tipEl; if (!e) return; e.classList.toggle('near', !!t); if (e.textContent !== (t || d.tip0)) e.textContent = t || d.tip0; }
