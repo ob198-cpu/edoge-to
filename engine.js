@@ -24,7 +24,7 @@ const TRAITS = {
   kiko:   '機巧にアイテムを使うと、舞台の機巧全員に同じ効果が働く。使った機巧に追加された分だけ、出店に並ぶ機巧にもずっと追加する（機巧強化）。機巧どうしは、重ねて合体できる。',
   mori:   'ターン終了時、攻撃力と体力が「1+年輪」ずつ増える。',
   ushio:  '「護符」が割れるたび、ずっと+3/+3。',
-  homura: 'この団員にほかの団員を重ねると、くべる（1夜に何回でも）。くべるたび、さらに+2/+2。炭が7大きくなるごとに、+80/+80ずつ増える。',
+  homura: 'この団員にほかの団員を重ねると、くべる（1夜に何回でも）。くべるたび、さらに+10/+10。炭が7大きくなるごとに、+200/+200ずつ増える。',
   kage:   '倒れるたび、ずっと+4/+4。',
   hoshi:  '舞台に出すと、「握り飯」を1枚得る。1夜に1回、コイン1枚で「アイテム強化」+（ランク×100）%。',
   all:    'どの種族としても数え、6種族の力をすべて持つ。「護符」「腐食」などの技能は持てない。'
@@ -134,7 +134,7 @@ function starUp(g, p) {
   return null;
 }
 /* 焔族: 自分の団員 f を燃やして、舞台の s が攻撃力・体力・技能（かばうはのぞく）を全部もらう。s が焔族なら、さらに +FLAME（結束と「極」で増える） */
-const FLAME = 2;
+const FLAME = 10;
 const flame = (p, s) => (isC(s, 'homura') ? flameOf(p) * m(s) * bond(p, 'homura') : 0);
 const canBurn = (f, t) => isUnit(f) && isUnit(t) && f !== t && isC(t, 'homura') && !canJoin(f, t);
 function burnPlan(p, f, s) {   // f を s にくべると、どれだけもらえるか
@@ -211,7 +211,7 @@ const halfOf = r => Math.ceil(r / 2), amh = (b, g, r) => (r === undefined ? `「
 const RSTEP = 1, LEAF = 1, leafOf = p => LEAF + Math.floor(ringOf(p) / RSTEP);   // 森霊の力: 年輪1ごとに1増える
 /* 種族の数。札の文にも、本当の力にも、同じ数を使う */
 const coalOf = p => 1 + COALUP * Math.floor((p.burnt || 0) / COAL);   // 今の「炭」の大きさ
-const flameOf = p => FLAME + FUP * Math.floor(coalOf(p) / FSTEP), FSTEP = 7, FUP = 80;   // 焔族の種族の力: 炭が FSTEP 大きくなるごとに FUP ずつ増える
+const flameOf = p => FLAME + FUP * Math.floor(coalOf(p) / FSTEP), FSTEP = 7, FUP = 200;   // 焔族の種族の力: 炭が FSTEP 大きくなるごとに FUP ずつ増える
 const waveOf = p => WAVE + (p.wUp || 0), waveA = p => waveOf(p) + (p.wA || 0), shadeOf = p => SHADE + (p.kUp || 0), shadeA = p => shadeOf(p) + (p.kA || 0);
 const mkA = p => halfOf(p.mkA || 0), mkH = p => halfOf(p.mkH || 0);   // 出店に並ぶ機巧の半分
 const numsOf = p => ({ noTri: noTri(p, 'sumi'), coal: coalOf(p), wave: waveOf(p), waveA: waveA(p), shade: shadeOf(p), shadeA: shadeA(p), mkA: mkA(p), mkH: mkH(p), item: p.itemUp || 0, rank: p.rank });
