@@ -34,14 +34,14 @@ window.buildHowto = function (E, ui) {
         <div class="hrow top">${unit('noraneko')}<div class="hfoe">${unit('kinoko')}<b class="hpop">-${m.atk}</b></div>${unit('taimatsu')}</div>
         <div class="hrow bot">${unit('hinoko')}<div class="hhit">${unit('hibana')}<b class="hpop">-${e.atk}</b></div>${unit('monban')}</div>
         <span class="gong ready">戦闘<br>開始</span><span class="waysw"><i></i><span>自動</span><span>マニュアル</span></span></div>` },
-    { t: '勝利条件', p: '負けた団長は戦闘後に生き残った相手の団員のランクと出店のランクを足した分のダメージを受けます。戦闘を繰り返して相手の体力を0にすると相手を倒すことができます。自分の体力が0になる前にすべての相手を倒すと優勝です！',
+    { t: '勝利条件', p: '戦闘に勝つと生き残った団員と出店のランクの合計分のダメージを相手に与えることができます。戦闘を繰り返して相手の体力を0にすると相手を倒すことができます。自分の体力が0になる前にすべての相手を倒すと優勝です！',
       s: `<div class="hs hlife">${face(E.LEVELS.easy.hp, 'はじめ')}${arrow()}${face(E.LEVELS.easy.hp - 9, '負けると減る', 'hurt')}${arrow()}${face(0, '0になると脱落', 'dead')}</div>` },
     { t: 'アイテムの使い方', p: 'アイテムを選択したり、引っ張って自分の団員に重ねるとアイテムを使用することができます。アイテムの効果はアイテムを選択するとみることができます。',
       s: `<div class="hs hpair"><section><h4>団員に重ねる</h4><div>${item('onigiri')}${arrow()}${unit('hinoko')}</div></section>
         <section><h4>舞台で使う</h4><div>${item('hesokuri')}${arrow()}<span class="hmini">舞台</span></div></section></div>` },
     { t: '出店のボタン', p: 'ランクを上げるのに必要なコインは毎晩1枚ずつ減ります。',
-      s: `<div class="hs hbtns"><p><span class="rankbtn"><span class="rk">1</span><span class="btn">ランクを上げる <b>${E.UP_COST[1]}</b></span></span><span class="hx">出店に並ぶ団員のランクが上がります。</span></p>
-        <p><span class="btn">入れ替え <b>${E.COST_REROLL}</b></span><span class="hx">出店の札をすべて新しい札に入れ替えることができます。</span></p>
+      s: `<div class="hs hbtns"><p><span class="rankbtn"><span class="rk">1</span><span class="btn">ランクを上げる <b>${E.UP_COST[1]}</b></span></span><span class="hx">出店に並ぶ団員のランクが上がります。<i>（上の場合はコインを${E.UP_COST[1]}枚使用します）</i></span></p>
+        <p><span class="btn">入れ替え <b>${E.COST_REROLL}</b></span><span class="hx">出店の団員を全て入れ替えます。<i>（上の場合はコインを${E.COST_REROLL}枚使用します）</i></span></p>
         <p><span class="btn">取り置き</span><span class="hx">出店の札を次の夜まで残しておくことができます。</span></p></div>` },
     { t: '味方の団員を強くしよう！', p: '',
       s: `<div class="hs hpair hgrow"><section><h4>同じ団員を3人集める</h4><div><span class="hthree">${unit('hinoko')}${unit('hinoko')}${unit('hinoko')}</span>${arrow()}${gold}</div><p>${nw('「極」になることでパワーアップ！')}<br>${nw('1つの枠で2倍の働きができるよ！')}</p></section>

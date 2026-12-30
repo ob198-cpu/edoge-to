@@ -257,13 +257,13 @@ function tipHTML(key) {
   const k = key.slice(0, 1), v = key.slice(2);
   if (k === 'd') return unitTip(proto(v));
   if (k === 's') return spellTip(v, 'shop');
-  if (k === 'c') { const c = E.capOf(v); return `<h3>${esc(c.name)}</h3><div class="sub">${E.BOSSES[v] ? 'この章のボス' : '団長'}${c.skill ? '・使う力（1夜に1回）' : '・いつも働く力'}</div><p>${c.skill && c.skill.cost ? `コイン${c.skill.cost}枚: ` : ''}${esc(say(c.text))}</p>${me && g && v === 'suzu' && me.cap === 'suzu' && !banned('captain') ? `<p class="tritip">${E.bellNight(g) ? '今夜は「戦闘開始」を押すともらえます。' : '今夜はもらえません。次は明日の夜です。'}</p>` : ''}${me && g && v === 'mari' && me.cap === 'mari' && !banned('captain') ? `<p class="tritip">${me.mari ? `今夜出店に並ぶ団員の攻撃力と体力は${me.mari}ずつ増えています。` : ''}今のランクなら次の夜は${me.rank + 1}ずつ増えます。</p>` : ''}${me && v === 'hagane' && me.cap === 'hagane' && !banned('captain') ? `<p class="tritip">今はボタンを押すたびに+${E.HAGANE * me.rank}%増えます。</p>` : ''}${me && v === 'hina' && me.cap === 'hina' && !banned('captain') ? `<p class="tritip">今は毎晩${me.pay || 0}枚多くもらえます。</p>` : ''}${me && v === me.cap && banned('captain') ? '<p class="nope">禁止カードのためこの力は働きません。</p>' : ''}${gloss(c.text)}`; }
+  if (k === 'c') { const c = E.capOf(v); return `<h3>${esc(c.name)}</h3><div class="sub">${E.BOSSES[v] ? 'この章のボス' : '団長'}${c.skill ? '・使う力（1夜に1回）' : '・いつも働く力'}</div><p>${c.skill && c.skill.cost ? `コイン${c.skill.cost}枚: ` : ''}${esc(capSay(c, me && g && me.cap === v ? me.maxHp : 0))}</p>${me && g && v === 'suzu' && me.cap === 'suzu' && !banned('captain') ? `<p class="tritip">${E.bellNight(g) ? '今夜は「戦闘開始」を押すともらえます。' : '今夜はもらえません。次は明日の夜です。'}</p>` : ''}${me && g && v === 'mari' && me.cap === 'mari' && !banned('captain') ? `<p class="tritip">${me.mari ? `今夜出店に並ぶ団員の攻撃力と体力は${me.mari}ずつ増えています。` : ''}今のランクなら次の夜は${me.rank + 1}ずつ増えます。</p>` : ''}${me && v === 'hagane' && me.cap === 'hagane' && !banned('captain') ? `<p class="tritip">今はボタンを押すたびに+${E.HAGANE * me.rank}%増えます。</p>` : ''}${me && v === 'hina' && me.cap === 'hina' && !banned('captain') ? `<p class="tritip">今は毎晩${me.pay || 0}枚多くもらえます。</p>` : ''}${me && v === me.cap && banned('captain') ? '<p class="nope">禁止カードのためこの力は働きません。</p>' : ''}${gloss(c.text)}`; }
   if (k === 'x') return banTip();
   if (k === 'q') return stTips[+v] || '';
   if (k === 'm') return CHIP_TIP[v]();
   if (k === 'b') { const t = v === 'coin' && me && me.cap === 'roku' ? TIPS.coin.replace('枚、入れ替え', '枚（今のランクは1枚安い）、入れ替え') : TIPS[v] || ''; return v === 'coin' && me && me.banGot ? t + `<p class="tritip">今夜は禁止カードの代わりに${me.banGot}枚多くもらいました。</p>` : t; }
   if (k === 'y') return landTip();
-  if (k === 'p') { const p = g.players[+v], c = E.capOf(p.cap); return `<h3>${esc(p.name)}</h3><div class="sub">${rankText(+v)}</div>${p.alive && !noRank() ? '<p>順位は体力の多い順に決まります。</p>' : ''}<p>${esc(say(c.text))}</p><p>押すと、最後に見た旅団を確認することができます。</p>`; }
+  if (k === 'p') { const p = g.players[+v], c = E.capOf(p.cap); return `<h3>${esc(p.name)}</h3><div class="sub">${rankText(+v)}</div>${p.alive && !noRank() ? '<p>順位は体力の多い順に決まります。</p>' : ''}<p>${esc(capSay(c, p.maxHp))}</p><p>押すと、最後に見た旅団を確認することができます。</p>`; }
   if (k === 'u') {
     if (v === 'shopspell' && me && me.spell) return spellTip(me.spell, 'shop');
     const all = me ? me.shop.concat(me.board, me.hand) : [];
@@ -578,6 +578,7 @@ const purseHTML1 = i => coinStep(PURSE_WHO[i], pickC[i], 'coinSet', i), NET_WHO 
 function purseMark(i) { const e = app.querySelectorAll('.scw')[i]; if (!e) return; const n = pickC[i], b = e.querySelectorAll('.btn'); e.querySelector('.num b').textContent = n; e.classList.toggle('up', n > E.PURSE); b[0].disabled = n <= E.PURSE; b[1].disabled = n >= E.PURSE_MAX; }
 const purseSay = (w, m) => { const o = m === 1 ? NET_WHO : PURSE_WHO; return w ? '開始コイン ' + w.map((n, i) => o[i] + n).join('・') : ''; };   // 記録と結果の画面。ふつうの3枚どうしなら出さない
 const lvNow = () => (g ? g.level : netCaps() ? N.C.level : level);
+const capSay = (c, hp) => say(c.hp && hp > c.hp ? c.text.replace('体力' + c.hp + 'で始める', '体力' + hp + 'で始める') : c.text);   // 朝飯前のゴンは、体力100で始まる
 const banSay = k => E.BANS[k].text.replace('体力50', '体力' + E.hpFor(null, lvNow(), true));   // 朝飯前では、はじめの体力が多い
 const tutHTML = () => `<button class="tutsw${tutOn() ? ' on' : ''}" style="--i:0" data-act="tut" role="switch" aria-checked="${tutOn()}" aria-label="チュートリアル"><span>チュートリアル</span><i><b>${tutOn() ? 'オン' : 'オフ'}</b></i></button>`;
 function tutMark() { const e = app.querySelector('.tutsw'), on = tutOn(); if (!e) return; e.classList.toggle('on', on); e.setAttribute('aria-checked', on); e.querySelector('b').textContent = on ? 'オン' : 'オフ'; }   // つまみをすべらせるので、そこだけ書きかえる
@@ -925,7 +926,7 @@ document.addEventListener('keydown', e => { if (e.isComposing) return; if (e.key
 window.addEventListener('focus', askNew); window.addEventListener('pageshow', askNew); setInterval(() => { if (!document.hidden) askNew(); }, 60000);
 function selectHTML() {
   const off = bans.includes('captain');
-  return `<div class="select"><h2>団長を選ぶ</h2>${bans.length ? `<div class="banline"><span>禁止</span>${bans.map(k => `<b>${esc(E.BANS[k].name)}</b>`).join('')}</div>` : ''}<div class="caps${off ? ' nopow' : ''}">${capList().map((id, i) => { const c = E.CAPTAINS[id], done = netCaps() && N.C.caps.cap; return `<button class="capcard${done ? (done === id ? ' on' : ' off') : ''}" ${done ? 'disabled' : ''} style="--i:${i}" data-act="start" data-cap="${id}"><span class="cpic">${por(id)}<span class="hpb${!off && E.hpFor(id, lvNow()) > E.START_HP ? ' up' : ''}">${E.hpFor(id, lvNow(), off)}</span><span class="chp">体力</span></span><span class="box"><span class="nm">${esc(c.name)}</span><span class="tag">${off ? '能力は禁止' : c.skill ? (c.skill.cost ? `コイン${c.skill.cost}枚で使う力` : 'コインなしで使う力') : 'いつも働く力'}</span><span class="tx">${off ? `どの団長も能力は使えません。体力${E.hpFor(null, lvNow(), true)}で始まります。` : esc(say(c.text))}</span></span></button>`; }).join('')}</div>${netCaps() ? netCapNote() : '<button class="btn backb" data-act="lvBack">もどる</button>'}</div>`;
+  return `<div class="select"><h2>団長を選ぶ</h2>${bans.length ? `<div class="banline"><span>禁止</span>${bans.map(k => `<b>${esc(E.BANS[k].name)}</b>`).join('')}</div>` : ''}<div class="caps${off ? ' nopow' : ''}">${capList().map((id, i) => { const c = E.CAPTAINS[id], done = netCaps() && N.C.caps.cap; return `<button class="capcard${done ? (done === id ? ' on' : ' off') : ''}" ${done ? 'disabled' : ''} style="--i:${i}" data-act="start" data-cap="${id}"><span class="cpic">${por(id)}<span class="hpb${!off && E.hpFor(id, lvNow()) > E.START_HP ? ' up' : ''}">${E.hpFor(id, lvNow(), off)}</span><span class="chp">体力</span></span><span class="box"><span class="nm">${esc(c.name)}</span><span class="tag">${off ? '能力は禁止' : c.skill ? (c.skill.cost ? `コイン${c.skill.cost}枚で使う力` : 'コインなしで使う力') : 'いつも働く力'}</span><span class="tx">${off ? `どの団長も能力は使えません。体力${E.hpFor(null, lvNow(), true)}で始まります。` : esc(capSay(c, E.hpFor(id, lvNow())))}</span></span></button>`; }).join('')}</div>${netCaps() ? netCapNote() : '<button class="btn backb" data-act="lvBack">もどる</button>'}</div>`;
 }
 
 const joinsOf = it => (it && !it.sp ? me.board.filter(t => t.uid !== it.uid && E.canJoin(it, t)).map(t => t.uid) : []);   // 重ねると合体できる、舞台の機巧
@@ -1203,7 +1204,7 @@ function modalHTML() {
     const p = g.players[modal.peek], c = E.capOf(p.cap);
     const b = p.shown && p.shown.length ? p.shown.map(u => tokHTML(u, { tip: 'd:' + u.id })).join('') : `<span class="empty">この団長の旅団はまだ見ていません。</span>`;
     return `<div class="veil" data-act="close"><div class="dialog wide peekdlg" role="dialog" aria-label="団長の情報"><div class="dhead"><h2>${esc(p.name)}${netOn && p.idx < g.seats ? `<small>${esc(E.capOf(p.cap).name)}</small>` : ''}</h2><button class="btn" data-act="close">閉じる</button></div>
-      <p>${esc(say(c.text))}</p><p>${rankText(p.idx)}${p.shownTurn ? `・第${p.shownTurn}夜の戦闘前の旅団` : ''}</p><div class="row">${b}</div></div></div>`;
+      <p>${esc(capSay(c, p.maxHp))}</p><p>${rankText(p.idx)}${p.shownTurn ? `・第${p.shownTurn}夜の戦闘前の旅団` : ''}</p><div class="row">${b}</div></div></div>`;
   }
   return '';
 }

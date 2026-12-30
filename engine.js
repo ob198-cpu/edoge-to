@@ -661,7 +661,7 @@ function forecast(a, t, first) {
   const blk = x => x.ward, g = blk(t, a) ? 0 : dmgOf(t, a.atk, a, true, false, true).amt, k = first || t.atk <= 0 || blk(a, t) ? 0 : dmgOf(a, t.atk, t, true).amt;
   return { give: g, take: k, half: !!t.guard, ward: blk(t, a), kill: g >= t.hp, lose: k >= a.hp, left: Math.max(0, t.hp - g) };
 }
-/* だれを攻撃するか: 倒せるか・倒されるか・相手の怖さで点を付ける */
+/* だれを攻撃するか: 倒せるか・倒されるか・相手の怖さで点を付ける。強さを測るときに、マニュアルで戦う人の代わり（p.aims）だけが使う。ゲームのコンピューターは使わず、いつも自動（くじ）で戦う */
 const AIM = { kill: 1.31, rise: 0.238, hurt: -0.083, ward: 0.091, waste: 0.106, lose: 1.884, tail: -0.497, live: -0.179 };
 const dread = u => u.atk * (1 + (u.twin2 ? 1.6 : u.twin ? .8 : 0) + (u.cleave2 ? 1.8 : u.cleave ? .6 : 0)) * (u.venom2 ? 1.45 : u.venom ? 1.3 : 1) + u.hp * .6;
 function takeAim(a, can, first, w) {
@@ -947,7 +947,7 @@ function rollShop(g, p, keep, noSpell, exclude) {
 }
 
 const hpOf = cap => (CAPTAINS[cap] && CAPTAINS[cap].hp) || START_HP;   // 団長ごとの、はじめの体力
-const hpFor = (cap, level, off) => { const l = LEVELS[level], b = (l && l.hp) || 0; return off ? (b || START_HP) + 10 : Math.max(hpOf(cap), b); };   // 難易度と、団長の力の禁止（off）も入れた、人の団長の、はじめの体力
+const hpFor = (cap, level, off) => { const l = LEVELS[level], b = (l && l.hp) || 0; return off ? (b || START_HP) + 10 : Math.max(hpOf(cap), b, (l && l.hps && l.hps[cap]) || 0); };   // 難易度と、団長の力の禁止（off）も入れた、人の団長の、はじめの体力
 const hpFoe = (cap, level) => (LEVELS[level] && LEVELS[level].hp && cap !== 'gon' ? START_HP : hpOf(cap));   // コンピューターの団長の、はじめの体力。朝飯前では増やさない
 const taleHp = (ch, cap) => (cap === 'gon' ? hpOf(cap) : TALES[ch].hp + hpOf(cap) - START_HP);   // ストーリーで、自分がえらんだ団長の、はじめの体力
 function newGame(seed, humanCap, opts) {
@@ -1159,8 +1159,8 @@ function* brGen(g, p) {
 }
 /* 難易度: 相手の賢さを決める。朝飯前だけは、人の団長の体力も多い */
 const CARDS = [0, 1, 2, 3];   // えらべる禁止カードの枚数。難易度とは別にえらぶ
-const LEVELS = {   // hp: 人の団長の、はじめの体力（60なら、それより少ない団長は60で始まる）。wise: かしこい相手。mind: 対戦から学んだ頭を使う（slip: 読みちがい、roll: 引き直しを試す回数、swap: 入れ替えを試す人数、love: 受け持ちの種族を集める気持ち、pace: 夜が進むほど、たくさん集める）。foe: 第3夜から、相手がもらうコインの増減。each: 何夜ごとか
-  easy:    { name: '朝飯前', hp: 60, wise: 0, foe: -1, each: 1, say: 'はじめての方でも<br>楽しめる難易度です。', rec: '最初はここから' },
+const LEVELS = {   // hp: 人の団長の、はじめの体力（60なら、それより少ない団長は60で始まる）。hps: 団長ごとの、はじめの体力。wise: かしこい相手。mind: 対戦から学んだ頭を使う（slip: 読みちがい、roll: 引き直しを試す回数、swap: 入れ替えを試す人数、love: 受け持ちの種族を集める気持ち、pace: 夜が進むほど、たくさん集める）。foe: 第3夜から、相手がもらうコインの増減。each: 何夜ごとか
+  easy:    { name: '朝飯前', hp: 60, hps: { gon: 100 }, wise: 0, foe: -1, each: 1, say: 'はじめての方でも<br>楽しめる難易度です。', rec: '最初はここから' },
   normal:  { name: '腕だめし', wise: 1, foe: -1, each: 1, say: 'ここから相手の<br class="w">強さが<br class="n">手ごわく<br class="w">なってきます。' },
   hard:    { name: '真剣勝負', wise: 1, mind: { slip: .025, roll: 1, swap: 1, love: .8, pace: 1 }, foe: -1, each: 1, say: '腕に覚えのある方に<br>向けた難易度です。' },
   super:   { name: '百鬼夜行', wise: 1, mind: { slip: .016, roll: 1, swap: 2, love: .8, pace: 1 }, foe: -1, each: 1, say: '少しの油断が<br>命取りになります。' },
@@ -1791,7 +1791,7 @@ const wiseWeak = p => (p.board.length ? Math.min.apply(null, p.board.map(u => un
 /* 前の夜に見せた旅団と、いまの旅団で戦ってみて、勝つ割合を見積もる */
 function wiseOdds(g, p, L, n) {
   const f = p.nextOpp >= 0 ? g.players[p.nextOpp] : null, q = f && g.seen ? g.seen[f.idx] : null, foe = q ? q.L : f ? f.shown : g.ghost ? g.ghost.board : [], rnd = () => rand(g); if (!foe || !foe.length) return 1;
-  const o = { capA: pw(p), rankA: p.rank, A: infoOf(p), capB: f ? pw(f) : g.ghost.pow, rankB: q ? q.i.rank : f ? f.rank : g.ghost.rank, B: q ? q.i : f ? infoOf(f) : g.ghost.info || {}, aim: [aimOf(p), f && f.wise && !f.isHuman ? AIM : null] }; let s = 0;
+  const o = { capA: pw(p), rankA: p.rank, A: infoOf(p), capB: f ? pw(f) : g.ghost.pow, rankB: q ? q.i.rank : f ? f.rank : g.ghost.rank, B: q ? q.i : f ? infoOf(f) : g.ghost.info || {}, aim: [aimOf(p), null] }; let s = 0;
   for (let k = 0; k < n; k++) { const r = combat(cloneBoard(L), cloneBoard(foe), rnd, false, o); s += r.winner === 0 ? 1 + r.tiers * .02 : r.winner === 1 ? -1 - r.tiers * .02 : 0; }
   return s / n;
 }
@@ -1995,10 +1995,10 @@ function prepFight(g) {   // 全員の夜を終わらせ、戦いの準備をす
   g.prep = g.turn; g.fs = Math.floor(rand(g) * 4294967296) | 0;
 }
 const NOBODY = { board: [], rank: 1, name: '空っぽの屋台', cap: null, idx: -1 };
-const aimOf = p => (p.wise ? (p.w && p.w.aim) || AIM : null);
+const aimOf = p => (p.aims ? (p.w && p.w.aim) || AIM : null);   // コンピューターは、どの難易度でも自動だけ（ご指定 2026-12-30）
 function bout(g, a, b, rnd, log, picks, dry) {
   const gh = b || g.ghost || NOBODY, bd = x => dry ? cloneBoard(x) : x;
-  return combat(bd(a.board), b ? bd(b.board) : cloneBoard(gh.board), rnd, log, { capA: pw(a), capB: b ? pw(b) : gh.pow, rankA: a.rank, rankB: gh.rank, A: infoOf(a), B: b ? infoOf(b) : gh.info || {}, picks: picks, aim: [aimOf(a), b ? aimOf(b) : gh.wise ? AIM : null] });
+  return combat(bd(a.board), b ? bd(b.board) : cloneBoard(gh.board), rnd, log, { capA: pw(a), capB: b ? pw(b) : gh.pow, rankA: a.rank, rankB: gh.rank, A: infoOf(a), B: b ? infoOf(b) : gh.info || {}, picks: picks, aim: [aimOf(a), b ? aimOf(b) : null] });
 }
 const ownRnd = g => { const f = { rs: g.fs }; return () => rand(f); };
 /* 選んだところまでの戦いを、本物の団員は変えずに計算する。続きを選ぶ必要があれば need が付く */
@@ -2058,7 +2058,7 @@ function endShopPhase(g, picks) {
   dead.forEach((p, i) => {
     p.alive = false;
     p.place = before - i;
-    g.ghost = { board: cloneBoard(p.board), rank: p.rank, name: p.name, cap: p.cap, pow: pw(p), idx: p.idx, info: infoOf(p), wise: p.wise };
+    g.ghost = { board: cloneBoard(p.board), rank: p.rank, name: p.name, cap: p.cap, pow: pw(p), idx: p.idx, info: infoOf(p) };
     dropWait(g, p); p.board.concat(p.hand, p.shop).forEach(u => toPool(g, u));
     p.shop = []; p.hand = []; p.spell = null;
     report.eliminated.push(p.idx);
