@@ -1286,6 +1286,7 @@ function lnNext() {   // 「つぎへ」
   const s = lnS(); if (!s || ending || (drag && drag.on)) return;
   if (view === 'combat' && !combatDone) { if (inAsk()) { const c = lnBest(); if (man.sel) man.done(man.sel); else man.done(c.uid); } else if (!man) act('skip'); return; }
   if (ln.ok) { if (s.lag !== 0) { clearTimeout(ln.t); lnGoOn(); } return; }
+  if (s.must) { lnNo(); return; }   // must: 自分で操作するまで「つぎへ」では進めない
   if (s.leave) { lnSleep(); return; }
   if (s.done) {   // まだ操作していないときは、代わりに動かして見せる。2.5秒たっても進んでいなければ、次の段へ進む
     const now = performance.now(), L = ln, k = ln.k; if (ln.no && now - ln.no > 2500 && view === 'shop') { lnGoOn(); return; } if (!ln.no) ln.no = now;
@@ -1359,7 +1360,7 @@ function lnDraw(again) {
     if (!same) ln.min = 0; lnBox.style.minHeight = ''; lnBox.querySelectorAll('.lp').forEach(lnLay); ln.min = Math.max(ln.min, lnBox.offsetHeight); if (war) lnBox.style.minHeight = ln.min + 'px';   // 戦闘中は、文が変わっても枠の高さを変えない
     if (!same && !byTouch() && !s.done) nx.focus({ preventScroll: true });
   }
-  const a = lnQ('.la'); a.classList.toggle('ok', !!ln.ok && s.lag !== 0); nx.classList.toggle('callme', call); lnSpot();
+  const a = lnQ('.la'); a.classList.toggle('ok', !!ln.ok && s.lag !== 0); nx.classList.toggle('callme', call); { const off = !!s.must && !ln.ok; nx.style.opacity = off ? '.4' : ''; nx.setAttribute('aria-disabled', off); } lnSpot();
 }
 function lnSpot() {   // 枠の置き場所。up: 舞台のすぐ上、bot: 画面の下
   const up = lnBox.classList.contains('up'), t = up && app.querySelector(isPort() ? '#stage' : '.phase-shop .mid'); lnBox.style.bottom = t ? innerHeight - t.getBoundingClientRect().top + 8 * parseFloat(document.documentElement.style.getPropertyValue('--p')) + 'px' : '';
@@ -1444,7 +1445,7 @@ const LN = {
       lnGo({ on: () => { ln.man = false; lnSet({ turn: 3, rank: 2, gold: 5, shop: sh, board: [X, 'nakagai', 'monban'] }); }, say: '戦闘開始を|押すと|戦闘画面へ|進みます。', ask: '「戦闘開始」を|押してみましょう。', nums: lnNo1, war: war }),
       lnFight({ say: '自動では|左の団員から|順番に|攻撃します。', nums: lnNo1 }),
       { say: '勝ちました！/マニュアルも|試してみましょう。', btn: '次の夜へ' },
-      { on: () => { ln.man = false; lnNight({ gold: 6 }); me.hand = []; }, say: '戦闘画面には|自動と|マニュアルがあり、|マニュアルを|選ぶと|好きな相手を|選んで|攻撃できます。', ask: '「マニュアル」を|押してみましょう。', can: ['way'], glow: ['.waysw'], lit: ['#stage'], tap: '.waysw span:nth-of-type(2)', done: () => ln.man, lag: 800, go: () => act('way') },
+      { on: () => { ln.man = false; lnNight({ gold: 6 }); me.hand = []; }, say: '戦闘画面には|自動と|マニュアルがあり、|マニュアルを|選ぶと|好きな相手を|選んで|攻撃できます。', ask: '「マニュアル」を|押してみましょう。', can: ['way'], glow: ['.waysw'], lit: ['#stage'], tap: '.waysw span:nth-of-type(2)', done: () => ln.man, must: true, lag: 800, go: () => act('way') },
       lnGo({ ask: '次は|「戦闘開始」を|押してみましょう。', war: war }),
       lnFight({ hand: 1, say: '相手に|「かばう」を|持った|団員が|いると|先に|その団員を|倒す|必要が|あります。', ask: () => { const c = man && man.ask && cmap[man.ask.from]; if (!c) return ln.foe ? '相手の番です。|相手は|自動で|攻撃します。' : ln.last || ''; return (ln.last = man.picks.length ? `「${D[c.id].name}」の|番です。|好きな敵まで|引っ張ってみましょう。` : `${first(c.id)}「${D[c.id].name}」を|敵の団員まで|引っ張ってみましょう。`); } }),
       { say: '勝ちました！/本番の戦闘でも|同じように|攻撃できます。' }
@@ -1456,7 +1457,7 @@ const LN = {
     const rest = () => g.players.forEach((p, i) => { if (i > 1) Object.assign(p, { alive: false, hp: 0, place: i + 1 }); if (i === 1) Object.assign(p, { hp: 18, rank: 3 }); });
     return [
       lnGo({ on: () => { ln.man = false; lnSet({ turn: 10, rank: 3, gold: 10, hp: 31, shop: ['jouki', 'kinoko', 'hibana', 'mekiki'], board: [['nakagai', { atk: 9, hp: 14 }], ['yojinbo', { atk: 7, hp: 12 }], ['jouki', { atk: 9, hp: 15 }]], more: rest }); }, say: say, ask: '「戦闘開始」を|押してみましょう。', war: war }),
-      lnFight({ say: say }),
+      lnFight({}),   // ダメージの説明は戦闘開始の前に出したので、くり返さない
       { say: more, btn: '次の夜へ' },
       lnGo({ on: () => lnNight({ gold: 10 }), say: more, ask: 'もう一度|「戦闘開始」を|押してみましょう。', war: war }),
       lnFight({ say: more }),
@@ -1940,11 +1941,11 @@ function rankOn(first) {   // 生き残った団員のランクの星を光ら�
   const h = report.human, w = h.winner, gm = app.querySelector('.phase-combat'), row = w >= 0 && h.why && !(w === 0 && h.ghost) && document.getElementById(w ? 'rowB' : 'rowA'); if (!row) return; if (gm) gm.classList.toggle('rkw', !w);
   Array.from(row.children).forEach((e, i) => { const t = e.querySelector('.t-tier'); if (!t) return; e.classList.add('rkon'); e.classList.toggle('rkin', !!first); e.style.setProperty('--ri', i); if (!e.querySelector('.rkg')) t.insertAdjacentHTML('beforebegin', '<i class="rkg"></i>'); });
 }
-function finishCombatUI(first) {
+function finishCombatUI(first) {   // calc: 「勝利条件」の練習では、戦闘の前にダメージの説明をしたので、計算をくり返さない
   tuneNow();
-  const h = report.human, msg = setMsg, why = endWhy(), wb = why && document.getElementById(why.win ? 'stall' : 'stage'); app.querySelectorAll('.endwhy').forEach(x => x.remove());
+  const h = report.human, msg = setMsg, why = endWhy(), calc = !(ln && !ln.c && ln.p === 3), wb = why && document.getElementById(why.win ? 'stall' : 'stage'); app.querySelectorAll('.endwhy').forEach(x => x.remove());
   const outs = report.eliminated.filter(i => i !== ME).map(i => g.players[i].name);
-  if (wb) wb.insertAdjacentHTML('beforeend', `<div class="endwhy${why.win ? ' win' : h.winner === 1 ? ' lose' : ''}${first ? ' in' : ''}" role="status"><p class="t">${why.t}</p><p>${why.p}</p>${outs.length && !isPort() ? `<p class="o">${esc(outs.join('、'))}が脱落しました。</p>` : ''}</div>`);
+  if (wb) wb.insertAdjacentHTML('beforeend', `<div class="endwhy${why.win ? ' win' : h.winner === 1 ? ' lose' : ''}${first ? ' in' : ''}" role="status"><p class="t">${why.t}</p>${calc ? `<p>${why.p}</p>` : ''}${outs.length && !isPort() ? `<p class="o">${esc(outs.join('、'))}が脱落しました。</p>` : ''}</div>`);
   rankOn(first); const gm0 = app.querySelector('.phase-combat'); if (gm0) gm0.classList.add('done'); if (first) [900, 2300].forEach(t => setTimeout(FX.fresh, t));
   if (h.winner === 0) { msg(h.ghost ? '勝ち！' : `勝ち！相手の体力を${h.dmg}減らしました`, 'win'); if (first) { Sfx.play('win'); strike(true); } }
   else if (h.winner === 1) { msg(`負け…体力が${h.dmg}減りました`, 'lose'); if (first) { Sfx.play('lose'); strike(false); } }
