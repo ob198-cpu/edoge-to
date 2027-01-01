@@ -10,14 +10,14 @@ const UP_COST = [0, 5, 7, 8, 9, 10];           // ランクr→r+1の基本費�
 const POOL_COPIES = [0, 15, 13, 11, 9, 7, 5];
 
 const CLANS = {
-  kiko:   { name: '機巧', col: '#9fb2c4' },
-  mori:   { name: '森霊', col: '#8ed46f' },
-  ushio:  { name: '潮族', col: '#6cc0ea' },
-  homura: { name: '焔族', col: '#f59052' },
-  kage:   { name: '影',   col: '#8f7ac8' },
-  hoshi:  { name: '星霊', col: '#f4d35e' },
-  all:    { name: '全種族', col: '#ffb3f0' },
-  none:   { name: '無所属', col: '#e8c9a0' }
+  kiko:   { name: '機巧', col: '#a3b1bf' },
+  mori:   { name: '森霊', col: '#a1cc90' },
+  ushio:  { name: '潮族', col: '#87bdd9' },
+  homura: { name: '焔族', col: '#e29a72' },
+  kage:   { name: '影',   col: '#9a8cc4' },
+  hoshi:  { name: '星霊', col: '#e9d590' },
+  all:    { name: '全種族', col: '#f0bde6' },
+  none:   { name: '無所属', col: '#e1cbae' }
 };
 
 const TRAITS = {

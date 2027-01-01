@@ -33,7 +33,7 @@ window.buildHowto = function (E, ui) {
     { t: '出店のボタン', ln: 1 },
     { t: '味方の団員を強くしよう！', ln: 1 },
     { t: '種族ごとの特徴', p: `<button class="lnk" data-act="rules">詳しいルールを読む</button>`,
-      s: `<div class="hs hkin">${[['kiko', 'アイテムと「合体」を組み合わせて<span class="nw">巨大に成長</span>'], ['mori', '「土中育成」で<span class="nw">控えにいる時も</span>グングン育つ'], ['ushio', '割合ダメージの「腐食」と<span class="nw">ダメージ無効の「護符」</span>が得意な<span class="nw">トリッキーな種族</span>'], ['homura', '全体攻撃と「くべる」が得意な<span class="nw">パワフルな種族</span>'], ['kage', nw('倒しても倒しても', 'しつこいほど', '復活する', '厄介な存在。', 'しかも', '毎回一回り', '大きくなっている')], ['hoshi', '唯一アイテムを強化できる貴重な種族。アイテム強化だけでなく<span class="nw">アイテムの生成も担っている</span>']].map(x => `<button data-act="howto" data-i="9" data-c="${x[0]}"><b style="--c:${x[0] === 'kage' ? '#b99cff' : E.CLANS[x[0]].col}">${E.CLANS[x[0]].name}<i class="hkt">試す</i></b><span>${x[1]}</span></button>`).join('')}</div>` }
+      s: `<div class="hs hkin">${[['kiko', 'アイテムと「合体」を組み合わせて<span class="nw">巨大に成長</span>'], ['mori', '「土中育成」で<span class="nw">控えにいる時も</span>グングン育つ'], ['ushio', '割合ダメージの「腐食」と<span class="nw">ダメージ無効の「護符」</span>が得意な<span class="nw">トリッキーな種族</span>'], ['homura', '全体攻撃と「くべる」が得意な<span class="nw">パワフルな種族</span>'], ['kage', nw('倒しても倒しても', 'しつこいほど', '復活する', '厄介な存在。', 'しかも', '毎回一回り', '大きくなっている')], ['hoshi', '唯一アイテムを強化できる貴重な種族。アイテム強化だけでなく<span class="nw">アイテムの生成も担っている</span>']].map(x => `<button data-act="howto" data-i="9" data-c="${x[0]}"><b style="--c:${x[0] === 'kage' ? '#b5a5e3' : E.CLANS[x[0]].col}">${E.CLANS[x[0]].name}<i class="hkt">試す</i></b><span>${x[1]}</span></button>`).join('')}</div>` }
   ];
   pages.finger = finger; return pages;
 };

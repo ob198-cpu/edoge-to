@@ -19,7 +19,7 @@ const add = p => { if (P.length < 900) { p.t = 0; P.push(p); } };
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now;
   cx.clearRect(0, 0, W, H);
-  if (ambient && !calm && !document.hidden) { amb += dt; while (amb > .16) { amb -= .16; add({ k: 'dot', x: R(0, W), y: H + 8, vx: R(-12, 18), vy: R(-55, -20), r: R(1.5, 4), life: R(5, 10), c: Math.random() < .8 ? '255,170,70' : '150,190,255', a: .55, sway: R(0, 6) }); } }
+  if (ambient && !calm && !document.hidden) { amb += dt; while (amb > .4) { amb -= .4; add({ k: 'dot', x: R(0, W), y: H + 8, vx: R(-12, 18), vy: R(-55, -20), r: R(1.5, 4), life: R(5, 10), c: Math.random() < .8 ? '255,170,70' : '150,190,255', a: .55, sway: R(0, 6) }); } }
   let n = 0;
   for (const p of P) {
     p.t += dt; const q = p.t / p.life; if (q >= 1) continue; if (q < 0) { P[n++] = p; continue; }
