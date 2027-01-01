@@ -2,7 +2,7 @@
 (function () {
 'use strict';
 window.buildRules = function (E, ui) {
-  const D = E.DEFS, S = E.SPELLS, { esc, img, por, tokHTML, proto, MARK } = ui;
+  const D = E.DEFS, S = E.SPELLS, { esc, img, por, tokHTML, proto, MARK, ONE } = ui;
   const KIN = E.CLANS;
   const spec = (id, o) => Object.assign(proto(id), o || {}, { uid: 'r-' + id + Math.random() });
   const card = (id, o) => tokHTML(spec(id, o), { tip: 'd:' + id });
@@ -85,6 +85,8 @@ window.buildRules = function (E, ui) {
     { t: '技能とは', h: () => `
       <p class="lead">「技能」は団員が持つ特別な能力のことです。</p>
       <p>${E.KW.map(k => `「${E.KEYWORDS[k].name}」`).join('')}の${E.KW.length}つがあります。持っている技能の名前は札の右側に表示されます。</p>
+      <p>1人の団員が持てる技能の数はランクと同じ数までです。例えばランク6の団員は6個まで持つことができます。「超」になっても数は増えません。舞台と控えの札にはあと何個持てるかが「技あと4」のように表示されます。控えの札が重なっているときは札を選ぶと表示されます。</p>
+      <p>技能が多い札では、技能の名前が1文字の印に変わります。</p>
       <div class="marks">${[
         ['ward', 'shiomaneki', '最初に受けるダメージを0にします。「腐食」も防ぐことができます。1回防ぐと割れますが、次の夜には元に戻ります。'],
         ['guard', 'monban', '他の団員のダメージを代わりに受けます。その時のダメージは半分になります。「全体攻撃」は半分にできますが、自分で攻撃した場合と「腐食」については半分にできません。'],
@@ -92,7 +94,7 @@ window.buildRules = function (E, ui) {
         ['twin', 'nagare', '2回続けて攻撃します。1回目の攻撃ではダメージを受けません。'],
         ['cleave', 'dairyu', '攻撃した相手の両隣にも同じダメージを与えます。打ち返してくるのは攻撃した相手だけです。'],
         ['revive', 'kageboshi', `倒れても1度だけ体力1で復活します。攻撃力と他の技能はそのまま残ります。持っていた「護符」も元に戻ります。`]
-      ].map(r => `<section><div class="mc">${card(r[1])}</div><div><h3>${mark(r[0])}</h3><p>${r[2]}</p></div></section>`).join('')}</div>
+      ].map(r => `<section><div class="mc">${card(r[1])}</div><div><h3>${mark(r[0])}<i class="mk mk1 k-${r[0]}">${ONE[r[0]]}</i></h3><p>${r[2]}</p></div></section>`).join('')}</div>
       <h3>技能の「超」</h3>
       <p>すでに持っている技能をもう一度付与されると「超」になります。</p>
       ${defs([
@@ -114,7 +116,7 @@ window.buildRules = function (E, ui) {
         ['薙ぎ払い', names(['hidori', 'dairyu']) + 'が持っています。くべると引き継ぐことができます。']
       ])}
       <p>${names(['yose'])}は舞台に出すとランダムに技能を1つ得ます。</p>
-      <p>焔族が団員をくべたときと機巧が合体したときは、相手が持っていた技能も引き継ぎます。ただし、くべた団員の「かばう」は引き継ぎません。</p>
+      <p>焔族が団員をくべたときと機巧が合体したときは、相手が持っていた技能も引き継ぎます。ただし、くべた団員の「かばう」は引き継ぎません。技能がランクの数でいっぱいになったときも、残りは引き継ぎません。</p>
       <h3>力が働くとき</h3>
       ${defs([
         ['名乗り', '舞台に出したときに1度だけ働きます。'],
@@ -147,7 +149,7 @@ window.buildRules = function (E, ui) {
 
     { t: '種族の力', h: () => `
       <p class="lead">札に書かれている力とは別に、種族ごとの力がいつも働いています。</p>
-      ${defs(E.RACES.map(c => [kin(c), ui.kinText(c)]))}
+      ${defs(E.RACES.map(c => [ui.kinMon(c) + kin(c), ui.kinText(c)]))}
       <p>「年輪」は舞台全体で1つだけたまる数です。舞台や控えに森霊を置くと増えます。「炭」はくべるための団員です。どちらも次の${pg('年輪・炭など')}のページで詳しく説明します。</p>
       <p>「極」の団員はこの力も2倍になります。ただし、機巧の力は変わりません。</p>
       <h3>結束</h3>
@@ -191,7 +193,7 @@ window.buildRules = function (E, ui) {
       <ul><li><b>増やす団員</b>: ${names(['amimoto', 'odoriko', 'okami', 'kaijin', 'banto', 'shinen'])}</li><li><b>攻撃力だけを増やす団員</b>: ${names(['shiomaneki'])}</li><li><b>一緒に大きくなる力</b>: ${names(E.WAVERS)}</li></ul>
       <h3 class="kinh" id="kin-homura">炭（焔族）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
       <h4>くべる</h4>
-      <p>焔族は炭や団員を「くべる」ことができます。舞台の焔族に重ねると、くべた団員の攻撃力と体力、技能がすべてその焔族に加わります。ただし、「かばう」は引き継ぎません。元に戻すことはできません。</p>
+      <p>焔族は炭や団員を「くべる」ことができます。舞台の焔族に重ねると、くべた団員の攻撃力と体力、技能がすべてその焔族に加わります。ただし、「かばう」は引き継ぎません。元に戻すことはできません。控えからくべるときは「本当にくべますか？」と確認が出ます。</p>
       <ul><li>1夜に何度でもくべることができます。</li><li><b>炭</b>: 焔族に重ねて離すと、すぐにくべることができます。</li><li><b>他の札</b>: 焔族に重ねて少し待ち、「くべる」と表示されたら離します。</li><li><b>舞台の団員</b>: 押して「くべる」を選び、強くしたい焔族を押します。</li><li>焔族はくべるたびに、さらに${ui.say(`+${E.FLAME}/+${E.FLAME}`)}が加わります。「極」や結束で増えます。</li><li>控えの「極」もくべることができます。舞台に出したときと同じごほうびがもらえます。</li></ul>
       <h4>炭</h4>
       <p>焔族にくべるための団員です。はじめは攻撃力1・体力1です。${E.COAL}人くべるごとに、次に出てくる炭の攻撃力と体力が${E.COALUP}ずつ大きくなります。</p>
