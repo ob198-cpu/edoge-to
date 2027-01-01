@@ -198,7 +198,7 @@ function swell(u, r, lo, lh, id) { r = room(u, r, id); buff(u, pct(u.atk, r, lo)
 const WAVE = 3, SHADE = 4;   // 潮族・影の力で増える量のもと
 /* 森霊: 年輪。旅団に1つだけの数で、1たまるごとに、年輪の力で追加する量が1増える。団員が売られても、入れ替わっても減らない。
    夜のあいだに増えた分は ringNew にためておき、全員の力が働いたあとで足す（同じ夜は、全員が同じ数で働く。札の数と本当の数をそろえるため） */
-const GROW = 2, GROW2 = 4, GROW3 = 3;   // 舞台で1回働くたびに増える年輪（花咲かの翁は GROW2、古樹の語り部と茨の番人は GROW3）
+const GROW = 2, GROW2 = 3, GROW3 = 2;   // 舞台で1回働くたびに増える年輪（花咲かの翁は GROW2、古樹の語り部と茨の番人は GROW3）
 const REST = 2, restOf = p => REST * p.rank;   // 控えの団員（土中育成・種まき娘）1人が毎晩増やす年輪は「出店のランク×2」
 const ringOf = p => p.ring || 0;
 function ringUp(p, n) { p.ringNew = (p.ringNew || 0) + n; }

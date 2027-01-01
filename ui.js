@@ -1243,8 +1243,9 @@ function lnClear() {   // 動いている途中の物を、すべて止める
   playToken++; man = null; gate = null; ending = null; pullOff(); if (drag) { drag = null; dragLayer.innerHTML = ''; } clearTimeout(discHold); discHold = null; clearTimeout(ln.t);
   fxLayer.innerHTML = ''; FX.clear(); UG.clear(); lastBoards = null; bannerEl.className = ''; hideTip(); sel = null; mode = null; toast = ''; noteKey = null; skip = false; speed = 1; hold = null; combatDone = false; catchUp = false;
 }
+let lnTill = 0, lnOsu = null, lnOsi = null; const lnHold = () => { const t = performance.now(); lnOsi = lnOsu; lnOsu = null; lnTill = lnOsi ? t + 1500 : 0; if (lnOsi) requestAnimationFrame(() => requestAnimationFrame(() => { lnTill = Math.max(t + 450, performance.now() + 250); })); };
 function lnStop() {   // 練習を終えて、元の画面に戻す。窓を出すか閉じるかは、呼んだ側が決めて描き直す
-  if (!ln) return; const k = ln.keep; lnClear(); cancelAnimationFrame(ln.raf); ln = null; lnPut(k); modal = null; lnBox.hidden = true; lnFx.innerHTML = '';
+  if (!ln) return; lnHold(); const k = ln.keep; lnClear(); cancelAnimationFrame(ln.raf); ln = null; lnPut(k); modal = null; lnBox.hidden = true; lnFx.innerHTML = '';
 }
 function lnShut() { lnStop(); if (lvOn) { act('lvNext', { y: 1, b: 1 }); return; } Sfx.play('click'); render(); if (newV) setTimeout(toNew, 0); }
 
@@ -1411,8 +1412,9 @@ function lnMove(h, p) {   // 引っ張る見本の動き。行き先が変わる
   if (ln.mv) ln.mv.cancel(); ln.mv = null; if (!p) return; const to = `translate(${p[2]}px, ${p[3]}px)`, k = (offset, transform, opacity) => ({ offset: offset, transform: transform, opacity: opacity, easing: 'ease-in-out' });
   ln.mv = h.animate([k(0, 'none', 0), k(.14, 'scale(1.06)', 1), k(.22, 'scale(1.06)', 1), k(.66, to + ' scale(1.06)', 1), k(.82, to + ' scale(1.06)', 1), k(.94, to, 0), k(1, to, 0)], { duration: 2600, iterations: Infinity });
 }
+app.addEventListener('click', e => { if (lnOsi && e.timeStamp < lnTill && Math.hypot(e.clientX - lnOsi[0], e.clientY - lnOsi[1]) < 48) { e.stopPropagation(); e.preventDefault(); } }, true);   // 練習の「もどる」「つぎへ」を2回押した指が、開いたばかりの窓の外やほかのボタンに当たっても、何も起こさない。見るのは同じ場所（48px以内）の押しだけで、ほかのボタンはすぐ押せる（押した時刻で見る。窓を描くのに時間がかかる端末では、画面に出てから0.25秒まで）
 lnBox.addEventListener('click', e => {
-  const b = e.target.closest('[data-ln]'); if (!b || !ln) return; const k = b.dataset.ln;
+  const b = e.target.closest('[data-ln]'); if (!b || !ln) return; const k = b.dataset.ln; lnOsu = [e.clientX, e.clientY];
   if (k === 'close') lnShut(); else if (k === 'next') lnNext(); else if (k === 'back') lnBack(); else if (k === 'dot' && (+b.dataset.i !== ln.p || ln.c)) lnPage(+b.dataset.i, +b.dataset.i < ln.p);
 });
 window.addEventListener('resize', () => { if (ln) lnDraw(true); });
@@ -1902,9 +1904,10 @@ async function tell(e) {   // 相手の番: だれが、だれを攻撃するか
    どちらも、始まる前に「攻撃する札＝金」「受ける札＝赤」のふちで、誰が誰をねらうかを見せる。数字は必ずその札の上に出し、次の攻撃が始まる前に消す。
    絵のない団員の技能・全体攻撃・開始の力・形見・復活も同じ決まり: 働いた札＝金、受ける札＝赤、中央の帯に「だれの・何か」を1行。
    画面のゆれ・寄り・火花・煙は使わない。音は今の戦闘のまま（showHit）。絵は img/ug_*.webp（元は e_moto/）、体の中心と当たる点は ug.json、ゲームに入れるのは ugoki_ui.py。
+   絵が1枚だけの団員（ug.json に b がない）は、a の絵のまま前へ傾いて当たる。a の4〜6番目が、当たる点と傾き（度）
    window.UGOFF = 1 にすると、前の動きにもどる（見くらべる時に使う） */
 const UG = (() => {
-  const M = {"gouka":{"a":[0.47,0.5,1.0],"b":[0.43,0.52,1.1,0.84,0.81],"c":[0.48,0.48,1.04]},"kumanushi":{"a":[0.45,0.55,1.06],"b":[0.48,0.5,1.08,0.82,0.8],"c":[0.48,0.48,1.1]},"tsukimi":{"a":[0.55,0.58,0.98],"b":[0.42,0.48,1.1,0.83,0.84],"c":[0.52,0.5,0.94]},"karitori":{"a":[0.52,0.48,1.04],"b":[0.47,0.46,1.1,0.76,0.8],"c":[0.48,0.46,1.08]},"oago":{"a":[0.5,0.52,1.02],"b":[0.46,0.5,1.12,0.85,0.84],"c":[0.52,0.45,1.18]},"buriki":{"a":[0.58,0.52,0.96],"b":[0.44,0.46,1.06,0.92,0.46],"c":[0.47,0.47,1.02]}}, R = {"arc_homura":[0.4506,0.4811,0.4256,-1.4885,1.4833],"arc_kage":[0.4419,0.4839,0.4316,-1.422,1.5512],"arc_hoshi":[0.3272,0.4784,0.4303,-1.1177,1.2554],"arc_ushio":[0.4813,0.4781,0.4258,-1.4588,1.5557],"arc_kiko":[0.2443,0.4911,0.454,-0.9297,1.0599]}, ARC = { homura: 'arc_homura', kage: 'arc_kage', hoshi: 'arc_hoshi', ushio: 'arc_ushio', kiko: 'arc_kiko' }, SUPN = { twin: 'twin2', cleave: 'cleave2', venom: 'venom2' };   // M: 絵のある団員（体の中心・大きさ・当たる点） R: 技の弧
+  const M = {"gouka":{"a":[0.47,0.5,1.0],"b":[0.43,0.52,1.1,0.84,0.81],"c":[0.48,0.48,1.04]},"kumanushi":{"a":[0.45,0.55,1.06],"b":[0.48,0.5,1.08,0.82,0.8],"c":[0.48,0.48,1.1]},"tsukimi":{"a":[0.55,0.58,0.98],"b":[0.42,0.48,1.1,0.83,0.84],"c":[0.52,0.5,0.94]},"karitori":{"a":[0.52,0.48,1.04],"b":[0.47,0.46,1.1,0.76,0.8],"c":[0.48,0.46,1.08]},"oago":{"a":[0.5,0.52,1.02],"b":[0.46,0.5,1.12,0.85,0.84],"c":[0.52,0.45,1.18]},"buriki":{"a":[0.58,0.52,0.96],"b":[0.44,0.46,1.06,0.92,0.46],"c":[0.47,0.47,1.02]},"hoshikuzu":{"a":[0.5,0.52,1.0,0.8,0.5,24]},"haikaburi":{"a":[0.45,0.5,1.0,0.93,0.56,12]},"nagare":{"a":[0.5,0.52,1.02,0.82,0.42,24]},"hitodama":{"a":[0.5,0.52,0.96,0.9,0.55,14]},"dokutoge":{"a":[0.5,0.5,0.92,0.88,0.5,24]},"kisho":{"a":[0.42,0.5,1.02,0.96,0.38,18]},"futago":{"a":[0.47,0.58,1.04,0.82,0.55,20]},"tamakui":{"a":[0.48,0.46,1.06,0.92,0.3,16]},"sumiuri":{"a":[0.5,0.5,0.96,0.82,0.48,22]},"entei":{"a":[0.47,0.52,1.0,0.94,0.52,10]},"hinoko":{"a":[0.48,0.46,1.04,0.82,0.42,18]},"kensei":{"a":[0.5,0.5,1.04,0.82,0.42,24]},"kaijin":{"a":[0.38,0.5,1.04,0.95,0.66,6]},"hidori":{"a":[0.42,0.5,1.06,0.87,0.55,10]},"soken":{"a":[0.5,0.55,1.04,0.8,0.42,24]}}, R = {"arc_homura":[0.4506,0.4811,0.4256,-1.4885,1.4833],"arc_kage":[0.4419,0.4839,0.4316,-1.422,1.5512],"arc_hoshi":[0.3272,0.4784,0.4303,-1.1177,1.2554],"arc_ushio":[0.4813,0.4781,0.4258,-1.4588,1.5557],"arc_kiko":[0.2443,0.4911,0.454,-0.9297,1.0599]}, ARC = { homura: 'arc_homura', kage: 'arc_kage', hoshi: 'arc_hoshi', ushio: 'arc_ushio', kiko: 'arc_kiko' }, SUPN = { twin: 'twin2', cleave: 'cleave2', venom: 'venom2' };   // M: 絵のある団員（体の中心・大きさ・当たる点） R: 技の弧
   const arcOf = id => ARC[D[id].clan] || 'arc_kiko', nm = id => `「${D[id].name}」`, kwSay = (u, k) => `「${(u[SUPN[k]] ? E.TERMS[SUPN[k]] : E.KEYWORDS[k]).name}」`;
   const SIZE = 1.2;   // 姿の大きさ（札の幅の何倍か）
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, IM = {}; let box = null, F = null, tk = -1;   // F: いま出ている1人
@@ -1955,8 +1958,8 @@ const UG = (() => {
   function sweep(id, up, dir, L) {   // 当たる札の列を、横に1本だけなでる（「薙ぎ払い」と全体攻撃）。列が2つあれば、1本ずつ
     const n = arcOf(id), Q = []; if (!R[n] || !has(n)) return; L.map(u => cel(u)).filter(Boolean).map(rect).forEach(b => { const q = Q.find(x => Math.abs(x[0].y - b.y) < b.h * .3); if (q) q.push(b); else Q.push([b]); }); layer();
     Q.forEach(B => {
-      const x0 = Math.min(...B.map(b => b.x - b.w * .5)), x1 = Math.max(...B.map(b => b.x + b.w * .5)), w = Math.max(x1 - x0, B[0].w * 1.6) + B[0].w * .16, y = B[0].y - B[0].h * .12, S = w / .58, d = document.createElement('div'), i = pic(n), H = Math.min(.36, B[0].h * .42 / (w * .3));
-      d.className = 'ugs'; d.style.cssText = `left:${(x0 + x1) / 2 - w / 2}px;top:${y - w * .15}px;width:${w}px;height:${w * .3}px;transform:scale(${dir},${up ? H : -H})`; i.style.cssText = `width:${S}px;height:${S}px;left:${w / 2 - S / 2}px;top:${w * .15 - S * .5}px;transform:rotate(-90deg) translate(${-S * .24}px,0)`; d.appendChild(i); box.insertBefore(d, box.firstChild);
+      const x0 = Math.min(...B.map(b => b.x - b.w * .5)), x1 = Math.max(...B.map(b => b.x + b.w * .5)), w = Math.max(x1 - x0, B[0].w * 1.6) + B[0].w * .16, y = B[0].y - B[0].h * .12, S = w / .58, d = document.createElement('div'), g2 = document.createElement('div'), i = pic(n), H = Math.min(.36, B[0].h * .42 / (w * .3)), [cx, cy, r] = R[n], e2 = 'linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%)';   // 弧の全体が枠に入る高さに合わせ、両はしは薄く消す（ふちがまっすぐ切れて見えないように）
+      d.className = 'ugs'; d.style.cssText = `left:${(x0 + x1) / 2 - w / 2}px;top:${y - w * .21}px;width:${w}px;height:${w * .42}px;transform:scale(${dir},${up ? H : -H})`; g2.style.cssText = `position:absolute;left:0;top:0;width:100%;height:100%;-webkit-mask-image:${e2};mask-image:${e2}`; i.style.cssText = `width:${S}px;height:${S}px;left:${w / 2 - S / 2}px;top:${w * .21 - S * .5}px;transform:rotate(-90deg) translate(${-S * (cx - .5 + .866 * r)}px,${S * (.5 - cy)}px)`; g2.appendChild(i); d.appendChild(g2); box.insertBefore(d, box.firstChild);
       const g = 'linear-gradient(90deg, transparent 0, #000 22%, #000 70%, transparent 100%)'; d.style.cssText += `;-webkit-mask-image:${g};mask-image:${g};-webkit-mask-size:240% 100%;mask-size:240% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat`;
       d.style.opacity = 0; d.animate([{ webkitMaskPosition: '172% 0', maskPosition: '172% 0', opacity: 1 }, { webkitMaskPosition: '-72% 0', maskPosition: '-72% 0', opacity: 1 }], { duration: 380 / speed, easing: 'cubic-bezier(.25,.5,.6,1)' }); setTimeout(() => d.remove(), 400 / speed);
     });
@@ -2013,7 +2016,7 @@ const UG = (() => {
   /* ----- 技能の攻撃。当たる瞬間まで ----- */
   async function attack(e, hit) {
     tk = playToken; last = e.from; const K = skill(e, hit), el = cel(e.from), U = cmap[e.from], from = held(e.from), t = cel(e.to), H = rect(el), T = rect(t); T.ay = T.y - T.h * .02; const L = foes(e, hit); wide = K.includes('cleave'); kind = K; big = false; aim(L); const again = F && F.uid === e.from && F.v; if (F && !again) close(F);
-    const f = again ? F : (F = make(e.from, el, H)), b = f.m.b, ox = (b[3] - b[0]) * f.S * b[2], oy = (b[4] - b[1]) * f.S * b[2], fit = d => { const x = T.x - d * ox; return x > f.S * .36 && x < innerWidth - f.S * .36; };
+    const f = again ? F : (F = make(e.from, el, H)), b = f.m.b || f.m.a, lean = f.m.b ? 0 : b[5], lc = Math.cos(lean / 57.2958), ls = Math.sin(lean / 57.2958), bx = (b[3] - b[0]) * f.S * b[2], by = (b[4] - b[1]) * f.S * b[2], ox = bx * lc - by * ls, oy = bx * ls + by * lc, fit = d => { const x = T.x - d * ox; return x > f.S * .36 && x < innerWidth - f.S * .36; };
     let dir = T.x > H.x + T.w * .3 ? 1 : T.x < H.x - T.w * .3 ? -1 : mine(el) ? 1 : -1; if (!fit(dir) && fit(-dir)) dir = -dir; f.dir = dir; f.to = [T.x - dir * ox, T.ay - oy];
     el.style.zIndex = 9; el.classList.add('fx', 'uq'); const lead = again ? 90 : 190 + 170 + 130, leap = again ? 200 : 235, hitAt = lead + leap; tell1(U, K, el, hitAt + 260); kake(el, H.x, hitAt / speed); Sfx.play('swing', { x: H.x, r: Math.min(1.7, Math.sqrt(speed)), d: Math.max(0, hitAt - 150) / 1000 / speed });
     if (!again) {   // 札と技能の印が光る → 札の上に小さく出る → ひと呼吸
@@ -2022,16 +2025,16 @@ const UG = (() => {
       fly(f, 130, q => { const k = io(q); return [H.x - dir * f.S * .03 * k, y1 + f.S * .035 * k, 1, -dir * 7 * k]; }); await wait(130); if (gone()) { clear(); return; }
     } else { pose(f, 'a'); const [x, y] = f.v; fly(f, 90, q => [x - dir * f.S * .04 * out(q), y + f.S * .02 * out(q), 1, -dir * 7 * out(q)]); await wait(90); if (gone()) { clear(); return; } }
     const [sx, sy] = f.v, [X, Y] = f.to, far = Math.hypot(X - sx, Y - sy), cx = mix(sx, X, .45), cy = Math.min(sy, Y) - Math.min(far * .12, f.S * .3), at = .7;   // 低い弧を描いて、相手の札の上へ
-    fly(f, leap, q => { const h = q < .5 ? .5 * Math.pow(2 * q, 1.6) : 1 - .5 * Math.pow(2 - 2 * q, 1.35), i = 1 - h; return [i * i * sx + 2 * i * h * cx + h * h * X, i * i * sy + 2 * i * h * cy + h * h * Y, 1, dir * mix(-7, 4, h) * (q < at ? 1 : 1 - (q - at) / (1 - at))]; });
+    fly(f, leap, q => { const h = q < .5 ? .5 * Math.pow(2 * q, 1.6) : 1 - .5 * Math.pow(2 - 2 * q, 1.35), i = 1 - h; return [i * i * sx + 2 * i * h * cx + h * h * X, i * i * sy + 2 * i * h * cy + h * h * Y, 1, dir * (lean ? mix(-7, lean, h) : mix(-7, 4, h) * (q < at ? 1 : 1 - (q - at) / (1 - at)))]; });
     await wait(leap * at); if (gone()) { clear(); return; } pose(f, 'b'); if (wide) sweep(f.id, mine(f.card), f.dir, L); else swing(f, T); await wait(leap * (1 - at));
   }
   /* 当たったあと。数字は showHit が出すので、待たずに並んで進める */
   async function after(e, nx) {
-    combo = !!(kind.includes('twin') && nx && last === nx.from); if (!combo) setTimeout(() => aim([]), 260 / speed); const f = F; if (!f) return; const u = e.boards.reduce((r, L) => r || L.find(x => x.uid === f.uid), null), dead = !u || u.hp <= 0, stay = !dead && nx && nx.from === f.uid, dir = f.dir, [X, Y] = f.v;
-    if (dead) { pose(f, 'c'); fly(f, 420, q => { const k = out(q); return [X - dir * f.S * .2 * k, Y - f.S * .1 * Math.sin(Math.PI * Math.min(1, q * 1.2) * .8), 1 - .06 * q, -dir * 13 * k, 1, 1, q < .45 ? 1 : 1 - (q - .45) / .55]; }); await wait(420); if (F === f) { f.card.classList.remove('ugo'); close(f); } return; }
+    combo = !!(kind.includes('twin') && nx && last === nx.from); if (!combo) setTimeout(() => aim([]), 260 / speed); const f = F; if (!f) return; const u = e.boards.reduce((r, L) => r || L.find(x => x.uid === f.uid), null), dead = !u || u.hp <= 0, stay = !dead && nx && nx.from === f.uid, dir = f.dir, [X, Y] = f.v, R = f.v[3] || 0;   // R: 絵が1枚の団員の、当たったときの傾き。もどる間に0にする
+    if (dead) { pose(f, 'c'); fly(f, 420, q => { const k = out(q); return [X - dir * f.S * .2 * k, Y - f.S * .1 * Math.sin(Math.PI * Math.min(1, q * 1.2) * .8), 1 - .06 * q, R * (1 - k) - dir * 13 * k, 1, 1, q < .45 ? 1 : 1 - (q - .45) / .55]; }); await wait(420); if (F === f) { f.card.classList.remove('ugo'); close(f); } return; }
     await wait(stay ? 200 : 250); if (gone() || F !== f) { if (F === f) clear(); return; }
-    if (stay) { pose(f, 'a'); fly(f, 200, q => { const k = io(q); return [X - dir * f.S * .3 * k, Y + f.S * .02 * k - f.S * .1 * Math.sin(Math.PI * q), 1, 0]; }); return; }
-    const H = f.H; pose(f, 'a'); fly(f, 170, q => { const k = q * q; return [mix(X, H.x, .3 * k), mix(Y, H.y, .3 * k), 1 - .4 * k, 0, 1, 1, 1 - Math.pow(q, 1.4)]; }); await wait(70); f.card.classList.remove('ugo'); await wait(100); if (F !== f) return; close(f);
+    if (stay) { pose(f, 'a'); fly(f, 200, q => { const k = io(q); return [X - dir * f.S * .3 * k, Y + f.S * .02 * k - f.S * .1 * Math.sin(Math.PI * q), 1, R * (1 - k)]; }); return; }
+    const H = f.H; pose(f, 'a'); fly(f, 170, q => { const k = q * q; return [mix(X, H.x, .3 * k), mix(Y, H.y, .3 * k), 1 - .4 * k, R * (1 - k), 1, 1, 1 - Math.pow(q, 1.4)]; }); await wait(70); f.card.classList.remove('ugo'); await wait(100); if (F !== f) return; close(f);
     if (!gone() && f.card.isConnected) f.card.animate([{ transform: 'none' }, { transform: 'scale(1.035)', offset: .35 }, { transform: 'none' }], { duration: 200 / speed });
   }
 

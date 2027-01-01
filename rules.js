@@ -182,7 +182,7 @@ window.buildRules = function (E, ui) {
       <p>例えば「${D.kumanushi.name}」が自分に追加する量、「${D.wakagi.name}」が味方に追加する量、種族の力は次のように変わります。</p>
       ${table(['年輪', '森の主', '若木', '種族'], [0, 10, 20, 40].map(n => [String(n), '+' + E.RMULT.kumanushi * (E.RBASE.kumanushi + n), '+' + E.RMULT.wakagi * (E.RBASE.wakagi + n), '+' + E.leafOf({ ring: n })]))}
       <h4>年輪の増やし方</h4>
-      <ul><li><b>舞台</b>: ${names(['mebuki', 'kinoko', 'kumanushi', 'tsuta', 'ootsuno', 'wakagi'])}の力が働くたびに${E.GROW}増えます。${names(['kataribe', 'ibara'])}の力では${E.GROW3}増えます。${names(['okina'])}は毎晩${2 * E.GROW2}増やします（年輪を${E.GROW2}増やす力が2回働くためです）。</li><li><b>控え</b>: ${names(Object.keys(D).filter(id => D[id].rest).concat('tanemaki'))}を置くと、1人につき毎晩「出店のランク×${E.REST}」ずつ増えます。ランク3なら${3 * E.REST}、ランク6なら${6 * E.REST}です。置いた人数の分だけ増えます。</li><li>「極」の団員は、強くなる量も年輪を増やす量も2倍です。</li><li>今夜増えた年輪は、舞台の団員には次の夜から働きます。</li></ul>
+      <ul><li><b>舞台</b>: ${names(['mebuki', 'kinoko', 'kumanushi', 'tsuta', 'ootsuno', 'wakagi', 'kataribe', 'ibara'])}の力が働くたびに${E.GROW}増えます。${names(['okina'])}は毎晩${2 * E.GROW2}増やします（年輪を${E.GROW2}増やす力が2回働くためです）。</li><li><b>控え</b>: ${names(Object.keys(D).filter(id => D[id].rest).concat('tanemaki'))}を置くと、1人につき毎晩「出店のランク×${E.REST}」ずつ増えます。ランク3なら${3 * E.REST}、ランク6なら${6 * E.REST}です。置いた人数の分だけ増えます。</li><li>「極」の団員は、強くなる量も年輪を増やす量も2倍です。</li><li>今夜増えた年輪は、舞台の団員には次の夜から働きます。</li></ul>
       <h4>土中育成</h4>
       <p>この言葉を持つ団員を控えに置くと、毎晩年輪が「出店のランク×${E.REST}」ずつ増えます。そのあとに自分の攻撃力と体力も年輪の数だけ増えます。</p>
       <ul><li>${names(['sennen'])}は控えにいても、毎晩「ターン終了時」の力で舞台の味方を強くします。</li><li>${names(E.SAPS)}は、年輪が1たまるごとに倍率が${E.SAP / 100}倍ずつ上がります。</li><li>控えの団員は戦闘に参加しません。舞台がいっぱいの夜は控えに置いておくと効果的です。</li></ul>
