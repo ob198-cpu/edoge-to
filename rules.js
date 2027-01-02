@@ -168,9 +168,9 @@ window.buildRules = function (E, ui) {
       <p>名前を押すとその説明へ進みます。今の数は出店の画面に<span class="nw">「年輪 35」</span><span class="nw">「炭 5」</span>のように表示されます。</p>
       <div class="kinl"><button type="button" data-act="kin" data-kin="kiko"><b>機巧強化</b>${kin('kiko')}<i>出店に並ぶ機巧が強くなる量です。機巧にアイテムを使うと増えます。</i></button><button type="button" data-act="kin" data-kin="mori"><b>年輪</b>${kin('mori')}<i>舞台全体で1つだけたまる数です。森霊を舞台や控えに置くと増えます。</i></button><button type="button" data-act="kin" data-kin="ushio"><b>潮の力</b>${kin('ushio')}<i>「護符」が割れたときに、その潮族の攻撃力と体力が増える量です。</i></button><button type="button" data-act="kin" data-kin="homura"><b>炭</b>${kin('homura')}<i>くべるための団員です。${E.COAL}人くべるごとに大きくなります。</i></button><button type="button" data-act="kin" data-kin="kage"><b>影の力</b>${kin('kage')}<i>影が倒れたときに、その影の攻撃力と体力が増える量です。</i></button><button type="button" data-act="kin" data-kin="hoshi"><b>アイテム強化</b>${kin('hoshi')}<i>アイテムの効果が増える割合です。コイン1枚で増やすことができます。</i></button><button type="button" data-act="kin" data-kin="rank"><b>出店のランク</b><span>そのほか</span><i>種族に関係なく団員の力を大きくします。</i></button></div>
       <h3 class="kinh" id="kin-kiko">機巧強化（機巧）<button type="button" class="kinup" data-act="kin">一覧へ</button></h3>
-      <p>舞台の機巧にアイテムを使うと、舞台の機巧全員に同じ効果が働きます。技能を付与するアイテムも同じです。</p>
+      <p>舞台の機巧にアイテムを使うと、舞台の機巧全員の攻撃力と体力に同じ効果が働きます。「護符」や「かばう」などの技能は使った団員だけに付きます。</p>
       <p>さらに、使った機巧が強くなった分だけ、出店に並ぶ機巧もずっと強くなります。</p>
-      <ul><li>${nm('s', 'utsushie')}だけは選んだ1人にしか働きません。</li><li>「機巧強化 +5/7」は、出店に並ぶ機巧の攻撃力が5、体力が7増えるという意味です。</li><li>${nm('s', 'ozara')}のように味方全員に働くアイテムは、1人分だけ数えます。</li><li>${names(['zenmai', 'haihin'])}が戦闘中に出す機巧には、この半分が付きます。</li><li>${names(['kumitate', 'seikou'])}が出す歯車兵の強さは、出した団員の強さで決まります。合体して強くするほど歯車兵も強くなります。</li><li>${names(['bakuretsu'])}のダメージは自分の攻撃力の半分です。合体して攻撃力を上げるほど大きくなります。</li></ul>
+      <ul><li>${nm('s', 'utsushie')}は選んだ1人にしか働きません。</li><li>「機巧強化 +5/7」は、出店に並ぶ機巧の攻撃力が5、体力が7増えるという意味です。</li><li>${nm('s', 'ozara')}のように味方全員に働くアイテムは、1人分だけ数えます。</li><li>${names(['zenmai', 'haihin'])}が戦闘中に出す機巧には、この半分が付きます。</li><li>${names(['kumitate', 'seikou'])}が出す歯車兵の強さは、出した団員の強さで決まります。合体して強くするほど歯車兵も強くなります。</li><li>${names(['bakuretsu'])}のダメージは自分の攻撃力の半分です。合体して攻撃力を上げるほど大きくなります。</li></ul>
       <h4>合体</h4>
       <p>出店か控えの機巧を舞台の機巧に重ねると、合体して1体になります。攻撃力と体力、技能、力がすべて合わさります。元に戻すことはできません。</p>
       <ul><li>舞台の機巧どうしを合体させるときは、片方を押して「合体する」を選び、残したい機巧を押します。</li><li>重ねたときも「名乗り」は働きます。</li><li>舞台がいっぱいでも合体することができます。</li><li>${names(['nejimaki'])}に重ねると、重ねた機巧の攻撃力と体力がもう一度加わります。</li><li>重ねたほうの機巧を「素材」と呼びます。${names(['shiro'])}がいると、素材の攻撃力と体力の一部が味方全員に加わります。</li></ul>
@@ -227,7 +227,7 @@ window.buildRules = function (E, ui) {
       ${defs([['はじめの夜', '種族にこだわらず強い団員を雇います。'], [`ランク${E.FAVOR[0]}から`, `種族を決めて${E.BOND[0]}人そろえます。`], [`ランク${E.FAVOR[1]}から`, `${E.BOND[1]}人そろえて種族の力を${E.bondOf(E.BOND[1])}倍にします。`]])}
       <h3>種族ごとの戦い方</h3>
       ${defs([
-        ['kiko', ['haguruma', 'drone', 'nejimaki', 'taisho'], 'アイテムの効果が舞台の機巧全員に働くので、まとめて強くすることができます。合体して「かばう」を持った強い1体を作ると効果的です。'],
+        ['kiko', ['haguruma', 'drone', 'nejimaki', 'taisho'], 'アイテムで増える攻撃力と体力が舞台の機巧全員に加わるので、まとめて強くすることができます。合体して「かばう」を持った強い1体を作ると効果的です。'],
         ['mori', ['kumanushi', 'wakagi', 'kataribe', 'okina'], '年輪をためると、毎晩強くなる量が大きくなります。「土中育成」を持つ団員は控えに置いておきましょう。'],
         ['ushio', ['miko', 'okami', 'oago', 'banto', 'kaijin'], '「護符」が割れるたびに強くなります。たくさんの団員に「護符」を付与して、「潮の力」も大きくしていきましょう。'],
         ['homura', ['sumiuri', 'hifuki', 'gouka', 'entei'], '炭や団員をくべると強くなります。炭が大きくなると「全体攻撃」で敵全員に大きなダメージを与えることができます。'],

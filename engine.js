@@ -21,7 +21,7 @@ const CLANS = {
 };
 
 const TRAITS = {
-  kiko:   '機巧にアイテムを使うと、舞台の機巧全員に同じ効果が働く。使った機巧に追加された分だけ、出店に並ぶ機巧にもずっと追加する（機巧強化）。機巧どうしは、重ねて合体できる。',
+  kiko:   '機巧にアイテムを使うと、舞台の機巧全員の攻撃力と体力に同じ効果が働く。技能は、使った機巧だけに付与する。使った機巧に追加された分だけ、出店に並ぶ機巧にもずっと追加する（機巧強化）。機巧どうしは、重ねて合体できる。',
   mori:   'ターン終了時、攻撃力と体力が「1+年輪」ずつ増える。',
   ushio:  '「護符」が割れるたび、ずっと+3/+3。',
   homura: 'この団員にほかの団員を重ねると、くべる（1夜に何回でも）。くべるたび、さらに+10/+10。炭が7大きくなるごとに、+200/+200ずつ増える。',
@@ -63,7 +63,8 @@ const KW = ['guard', 'ward', 'venom', 'twin', 'cleave', 'revive'];
 /* 持っている技能がもう1度付くと「超」になる（ご指定 2026-12-28）。from: 技能を受けつぐときの、もとの団員 */
 const SUP = { guard: 'guard2', ward: 'ward2', venom: 'venom2', twin: 'twin2', cleave: 'cleave2', revive: 'rise2' }, SUPS = Object.keys(SUP).map(k => SUP[k]);
 const kwUp = (t, k, from) => !!SUP[k] && !t[SUP[k]] && (!!t[k] || !!(from && from[SUP[k]]));   // k がもう1度付くと、超になるか
-function endow(t, k, from) { if (!holds(t, k)) return; if (kwUp(t, k, from)) t[SUP[k]] = true; t[k] = true; }
+let noShare = false;   // ほかの機巧へ分けている間は、技能を付けない
+function endow(t, k, from) { if (noShare || !holds(t, k)) return; if (kwUp(t, k, from)) t[SUP[k]] = true; t[k] = true; }
 const kwOf = (u, k) => (u[SUP[k]] && TERMS[SUP[k]]) || KEYWORDS[k], kwName = (u, k) => kwOf(u, k).name;   // 札に出す名前と、その説明
 const kwNew = (u, o) => KW.filter(k => u[k] && (!o[k] || kwName(u, k) !== kwName(o, k))).map(k => kwName(u, k));   // o のときより増えた技能の名前
 const skillsOf = L => L.reduce((n, u) => n + KW.filter(k => u[k]).length, 0);   // 札の右側に出ている技能の数
@@ -1317,14 +1318,14 @@ function aimSpell(p, sid, targetUid) {   // 使う相手を調べる。{ t } か
 /* 2回目も効くアイテム。出店を替える鈴と、変化の七宝は入れない。技能を付けるものは、2回目で「超」になる */
 const STACK = ['onigiri', 'toishi', 'kinotate', 'hesokuri', 'kubiwa', 'nefuda', 'ozara', 'hoshisuna', 'utsushie', 'ryuhige', 'senryo', 'dokubin', 'omamori', 'waraji', 'hane'];
 const twiceOf = (p, sid) => ((p.twice || 0) >= TWICE || (sid && !STACK.includes(sid)) ? 1 : repeat(p.board, 'futago'));   // 双子星の姉妹で、今何回働くか
-/* 機巧の種族の力: 舞台の機巧 t にアイテムを使うと、舞台のほかの機巧にも同じ効果が働く。「写し絵」は、選んだ1人だけ */
+/* 機巧の種族の力: 舞台の機巧 t にアイテムを使うと、舞台のほかの機巧にも、攻撃力と体力の分だけ同じ効果が働く。技能と「写し絵」は、選んだ1人だけ */
 const SOLO = ['utsushie'];
-const kinOf = (p, sid, t) => (t && SPELLS[sid].target === 'ally' && !SOLO.includes(sid) && isC(t, 'kiko') ? p.board.filter(b => b !== t && isC(b, 'kiko') && (!SPELLS[sid].ok || SPELLS[sid].ok(b))) : []);
+const kinOf = (p, sid, t) => (t && SPELLS[sid].target === 'ally' && !SOLO.includes(sid) && !SPELLS[sid].kw && isC(t, 'kiko') ? p.board.filter(b => b !== t && isC(b, 'kiko') && (!SPELLS[sid].ok || SPELLS[sid].ok(b))) : []);
 const alsoOf = (p, sid, t) => kinOf(p, sid, t).concat(t && !SOLO.includes(sid) ? p.board.filter(b => b.id === 'suisei' && b !== t && !(isC(t, 'kiko') && isC(b, 'kiko'))) : []);   // t に使うと、いっしょに効果を受ける団員（彗星の騎士も）
 function runSpell(g, p, sid, t) {
   const n = twiceOf(p, sid); if (n > 1) p.twice = (p.twice || 0) + 1;
   const w = t ? (isC(t, 'kiko') ? t : null) : p.board.find(u => isC(u, 'kiko')), a0 = w ? w.atk : 0, h0 = w ? w.hp : 0;
-  const a1 = t ? t.atk : 0, h1 = t ? t.hp : 0, kin = kinOf(p, sid, t); times(n, () => SPELLS[sid].fx(g, p, t)); kin.forEach(b => times(n, () => SPELLS[sid].fx(g, p, b)));
+  const a1 = t ? t.atk : 0, h1 = t ? t.hp : 0, kin = kinOf(p, sid, t); times(n, () => SPELLS[sid].fx(g, p, t)); noShare = true; kin.forEach(b => times(n, () => SPELLS[sid].fx(g, p, b))); noShare = false;
   if (p.isHuman) p.kin = kin.length;
   if (w && (w.atk > a0 || w.hp > h0)) { const k = bondK(p); addMk(p, Math.ceil((w.atk - a0) * k), Math.ceil((w.hp - h0) * k)); }   // 機巧の力
   if (t && !SOLO.includes(sid)) p.board.slice().forEach(b => { if (b.id === 'suisei' && b !== t) times(n * m(b), () => SPELLS[sid].fx(g, p, b)); });
@@ -1581,7 +1582,7 @@ const botPed = (p, id) => PED[id];
 const g0 = null;
 function botItem(p) {   // 変化の七宝で、いま一番うれしいアイテム
   const n = p.board.length, top = p.board.reduce((x, u) => Math.max(x, u.atk), 0), pair = p.board.some(u => !u.golden && !D[u.id].token && ownedCount(p, u.id) >= 2);
-  const R = robN(p), v = { ryuhige: n ? 14 * R : 0, senryo: 3.2 * n, ozara: 1.6 * n, waraji: n ? 6 + Math.max(top, robKw(p, 'waraji')) * .4 : 0, hane: n ? 6 + Math.max(top, robKw(p, 'hane')) * .25 : 0, dokubin: n ? 6 * R : 0, omamori: n ? 5 + Math.max(top, robKw(p, 'omamori')) * .15 : 0, hoshisuna: n ? itemWorth(g0, p, 'hoshisuna') : 0, utsushie: pair ? 24 : n ? 5 : 0, kubiwa: n ? 3 * R : 0, kinotate: n ? 2 * R : 0, toishi: n ? 2.8 * R : 0, onigiri: n ? 2.6 * R : 0, hesokuri: 3, nefuda: 3, yobisuzu: 1, shokyu: gateWorth(p, 'shokyu'), chukyu: gateWorth(p, 'chukyu'), shippo: PED_SHIPPO };
+  const R = robN(p), v = { ryuhige: n ? 14 * R : 0, senryo: 3.2 * n, ozara: 1.6 * n, waraji: n ? 6 + top * .4 : 0, hane: n ? 6 + top * .25 : 0, dokubin: n ? 6 : 0, omamori: n ? 5 + top * .15 : 0, hoshisuna: n ? itemWorth(g0, p, 'hoshisuna') : 0, utsushie: pair ? 24 : n ? 5 : 0, kubiwa: n ? 3 * R : 0, kinotate: n ? 2 * R : 0, toishi: n ? 2.8 * R : 0, onigiri: n ? 2.6 * R : 0, hesokuri: 3, nefuda: 3, yobisuzu: 1, shokyu: gateWorth(p, 'shokyu'), chukyu: gateWorth(p, 'chukyu'), shippo: PED_SHIPPO };
   if (p.peddler) p.discover.forEach(id => { v[id] = gateHeld(p, id) ? -1 : botPed(p, id); });
   let b = 0; p.discover.forEach((id, i) => { if ((v[id] || 0) > (v[p.discover[b]] || 0)) b = i; }); return b;
 }
@@ -1589,8 +1590,6 @@ const GATE_V = { shokyu: 26, chukyu: 44 };   // コンピューターが見る�
 const gateWait = (p, sid) => !!SPELLS[sid].gate && SPELLS[sid].gate.some(t => t >= p.rank);   // 止めるランクより上がるまで、使わずに持っておく
 function gateWorth(p, sid) { return SPELLS[sid].gate.every(t => t < p.rank) ? GATE_V[sid] * Math.max(0, 1 - Math.max(0, (p.night || 1) - 6) / 8) : 0; }
 const robots = p => p.board.filter(x => isC(x, 'kiko')), robN = p => Math.max(1, robots(p).length);
-const TRAIT_ITEM = { waraji: 'twin', hane: 'revive', dokubin: 'venom', omamori: 'ward', kubiwa: 'guard', kinotate: 'guard' };
-const robKw = (p, sid) => { const q = TRAIT_ITEM[sid], L = robots(p).filter(u => holds(u, q) && !u[SUP[q]]); return L.length > 1 ? L.reduce((n, u) => n + u.atk * (u[q] ? .5 : 1), 0) : 0; };   // 技能を付けるアイテムで、機巧全員が得をする分（持っていない機巧の攻撃力の合計）
 /* 星の砂を x に使うと、いくつ分の得か。機巧なら、ほかの機巧も1.5倍になり、使った機巧に付いた分が、出店の機巧にも付く */
 function sunaGain(p, x) {
   const q = u => (u.atk + u.hp) * SUNA / 100, t = p.night || 1, h = t <= 6 ? 3 : t <= 10 ? 2.4 : 1.7;
@@ -1630,7 +1629,6 @@ function botCastAll(g, p) {
       else if (sid === 'toishi') t = best(u => u.hp + (u.ward ? 5 : 0) + (u.twin ? 6 : 0) + (u.cleave ? 5 : 0));
       else t = best(u => unitValue(u, p));
       if (t && sid !== 'hoshisuna' && !isC(t, 'kiko') && KIKO_ITEMS.includes(sid) && (p.fav === 'kiko' || b.filter(u => isC(u, 'kiko')).length > 1)) t = best(u => unitValue(u, p) - ((sid === 'kubiwa' || sid === 'kinotate') && u.guard ? 6 : 0), u => isC(u, 'kiko')) || t;
-      if (TRAIT_ITEM[sid] && !(t && isC(t, 'kiko')) && robKw(p, sid) > (t ? t.atk : 0)) t = best(u => u.atk, u => isC(u, 'kiko') && holds(u, TRAIT_ITEM[sid]) && !u[TRAIT_ITEM[sid]]) || t;   // 技能を付けるアイテムは、機巧に使えば全員に付く
       if (!t) t = best(u => unitValue(u, p), s.ok);
       if (!t) { p.hand.splice(hi, 1); continue; }
       if (t.id === 'suisei' && sid !== 'utsushie') t = best(u => unitValue(u, p), u => u.id !== 'suisei' && (!s.ok || s.ok(u))) || t;
@@ -1850,7 +1848,7 @@ function wiseItem(p, sid) {   // アイテム1枚の値打ち
   if (SPELLS[sid].gate) return gateWorth(p, sid);
   const n = p.board.length, top = p.board.reduce((x, u) => Math.max(x, u.atk), 0); if (!n) return 0;
   const none = k => p.board.reduce((x, u) => (u[SUP[k]] || !holds(u, k) ? x : Math.max(x, u.atk * (u[k] ? .6 : 1))), 0);
-  const v = { waraji: 6 + Math.max(none('twin'), robKw(p, 'waraji')) * .4, hane: 4 + Math.max(none('revive'), robKw(p, 'hane')) * .3, dokubin: 5 * robN(p), omamori: 4 + Math.max(none('ward'), robKw(p, 'omamori')) * .3, utsushie: p.board.some(u => !u.golden && !D[u.id].token && ownedCount(p, u.id) >= 2) ? 24 : 5, hesokuri: 3, nefuda: 3, yobisuzu: 1, shippo: 8 }[sid] || 0;
+  const v = { waraji: 6 + none('twin') * .4, hane: 4 + none('revive') * .3, dokubin: 5, omamori: 4 + none('ward') * .3, utsushie: p.board.some(u => !u.golden && !D[u.id].token && ownedCount(p, u.id) >= 2) ? 24 : 5, hesokuri: 3, nefuda: 3, yobisuzu: 1, shippo: 8 }[sid] || 0;
   return Math.max(v, itemWorth(null, p, sid));
 }
 /* 舞台に出番のない控えの団員は、売ってコインにする */
