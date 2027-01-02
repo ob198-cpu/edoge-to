@@ -75,7 +75,7 @@ const CAPTAINS = {
   mina:    { name: '値切りのミナ', text: '毎晩、最初の入れ替えが2回無料。', art: { sp: 'fox', c: '#f08a4b', item: 'fan', hat: 'flower' } },
   roku:    { name: '目利きのロク', text: '出店に並ぶ団員に今のランクを1人追加。今のランクの団員は、雇う時のコインが1枚安い。', art: { sp: 'owl', c: '#9a8f86', item: 'mirror', hat: 'top' } },
   hagane:  { name: '鍛冶師ハガネ', text: '「アイテム強化」のボタンを無料で使え、星霊がいない夜も1回使える。増える割合に「出店のランク×50」%を追加する。', art: { sp: 'human', c: '#e8b48c', h: '#3a2a22', item: 'hammer', hat: 'band', outfit: 1, a: '#7a4a2b' } },
-  zeni:    { name: '金庫番ゼニー', text: '第4夜から、通常よりコイン+2枚もらえる。', art: { sp: 'raccoon', c: '#8c8c9c', item: 'coin', hat: 'top' } },
+  zeni:    { name: '金庫番ゼニー', text: '第6夜から、通常よりコイン+2枚もらえる。', art: { sp: 'raccoon', c: '#8c8c9c', item: 'coin', hat: 'top' } },
   asa:     { name: '早起きのアサ', text: 'ランクを上げる値段が、いつもコイン2枚安い。', art: { sp: 'bird', c: '#f6ecd6', a: '#e5484d', item: 'bell' } },
   tsumugi: { name: '糸紡ぎのツムギ', hp: 60, text: 'ターン終了時、いちばん左の味方の攻撃力を1.5倍にする。', art: { sp: 'human', c: '#f3d2b3', h: '#5b3b6b', item: 'scroll', hat: 'flower', outfit: 1, a: '#c05a9a' } },
   raiden:  { name: '用心棒ライデン', hp: 60, text: '戦闘開始時、「護符」のない味方のうち、いちばん左の1人に「護符」を付与する。', art: { sp: 'dog', c: '#d9b27a', item: 'shield', hat: 'helm', a: '#f6a93f' } },
@@ -1228,7 +1228,7 @@ function startTurn(g) {
   g.turn++;
   if (g.players.some(p => p.wise) || (g.level && !g.tale && LEVELS[g.level].wise)) g.seen = g.players.map(p => ({ L: p.shown, i: infoOf(p) }));
   alivePlayers(g).forEach(p => {
-    p.gold = Math.min(10, (p.purse || PURSE) - 1 + g.turn) + (pw(p) === 'zeni' && g.turn >= 4 ? 2 : 0) + (p.pay || 0) + (p.banGot = banPay(p)) + foeGold(g, p) + (g.tale ? taleGold(g, p) : 0) + p.nextGold;
+    p.gold = Math.min(10, (p.purse || PURSE) - 1 + g.turn) + (pw(p) === 'zeni' && g.turn >= 6 ? 2 : 0) + (p.pay || 0) + (p.banGot = banPay(p)) + foeGold(g, p) + (g.tale ? taleGold(g, p) : 0) + p.nextGold;
     p.board.concat(p.hand).forEach(u => { freshUnit(u); if (u.upN) { u.upN = 0; u.up = (u.up || 0) + 1; } }); p.nextGold = 0; p.spellsCast = 0; p.twice = 0; p.lastTriple = null; p.kinds = {}; p.ended = false; p.skillUsed = false; p.fed = 0; p.freeBuy = 0; p.night = g.turn;
     p.bought = 0; p.rolled = 0; if (p.rank < rankMax(p)) p.upCost = Math.max(0, p.upCost - 1);
     p.mari = p.mariUp || 0; p.mariUp = 0; const kept = p.frozen ? p.shop.slice() : []; rollShop(g, p, p.frozen);   // マリの力は、新しく並ぶ団員に shopFit で付く
